@@ -934,8 +934,17 @@ Likewise, completing a constructor passes its tag and argument stack to its retu
 The known-value workers preserve the strict fields of 'CekValue'. This prevents thunks from
 being allocated for fields that the next step immediately inspects. The discharged term of
 a builtin remains lazy: successful saturated applications do not need to discharge arguments.
-Their phased NOINLINE pragmas permit later constructor specialization, including unboxing a
-constructor tag. The generic computing and returning workers retain permanent barriers.
+
+All recursive workers use NOINLINE [0]. This keeps them from inlining before phase 0, then
+permits ordinary heuristic inlining. Unlike permanent NOINLINE, it also leaves them eligible
+for SpecConstr. This matters even for generic workers: an unknown returned value can still
+have a known context, and a computing transition can have a known term constructor.
+The known-value workers can specialize further on their fields, including unboxing a
+constructor tag.
+
+Phase 0 conservatively delays unfolding until after the surrounding transition machinery
+has simplified. NOINLINE [2] would permit earlier unfolding; it is not needed merely to
+enable SpecConstr. This choice does not establish that phase 0 gives the best performance.
 
 The assembled returning step exposes forcing, while application remains a shared operation
 that GHC can specialize for the known function and argument constructors. This bounds code
@@ -1034,7 +1043,7 @@ enterComputeCek =
         ctx
         env
         term
-    {-# NOINLINE computeCekRec #-}
+    {-# NOINLINE [0] computeCekRec #-}
 
     returnCekRec :: CekReturn uni fun ann s
     returnCekRec ctx val =
@@ -1042,7 +1051,7 @@ enterComputeCek =
         (returningWithForce computeCekRec recursiveReturns applyEvaluate)
         ctx
         val
-    {-# NOINLINE returnCekRec #-}
+    {-# NOINLINE [0] returnCekRec #-}
 
     returnConRec
       :: Context uni fun ann
