@@ -27,6 +27,7 @@ import PlutusCore.Evaluation.Machine.ExBudget
   , ExRestrictingBudget (..)
   , minusExBudget
   )
+import PlutusCore.Evaluation.Machine.ExBudgetStream (ExBudgetStream (..))
 import PlutusCore.Evaluation.Machine.ExBudgetingDefaults qualified as Plc
 import PlutusCore.Evaluation.Machine.Exception
 import PlutusCore.Evaluation.Machine.MachineParameters
@@ -93,6 +94,7 @@ test_machines =
           . _cekReportResult
           . SCek.runCekDeBruijn Plc.defaultCekParametersForTesting restrictingEnormous noEmitter
     , test_transitions
+    , test_builtinBudgetOrder
     ]
 
 -- Compare all observable output, including the remaining budget and logs on failure.
@@ -148,6 +150,49 @@ testCaseBranches machine eval =
   where
     value = mkConstant () (42 :: Integer)
     unused = Error ()
+
+-- A result must remain unevaluated until its entire budget has been spent. An exception
+-- detects premature evaluation even when ordinary result-and-budget comparisons would pass.
+test_builtinBudgetOrder :: TestTree
+test_builtinBudgetOrder =
+  testGroup
+    "builtin budget before result"
+    [ testCase (streamName ++ "/" ++ name) $ do
+        let result = BuiltinCostedResult budgets (throw BuiltinErrorCall)
+            runtime =
+              if forced
+                then BuiltinExpectForce result
+                else BuiltinExpectArgument (const result)
+            params =
+              MachineParameters def $
+                MachineVariantParameters
+                  Plc.defaultCekMachineCostsForTesting
+                  (BuiltinsRuntime $ const runtime)
+            mode = restricting $ ExRestrictingBudget $ ExBudget 1000000 1000000
+            report = Cek.runCekDeBruijn params mode logEmitter term
+        case cekResultToEither $ _cekReportResult report of
+          Left (ErrorWithCause (OperationalError (CekOutOfExError _)) _) -> pure ()
+          other -> assertFailure $ "Expected budget exhaustion, got: " ++ displayPlc other
+    | (streamName, budgets) <- streams
+    , (name, term, forced) <- terms
+    ]
+  where
+    excessive = ExBudget 1000000000000 1000000000000
+    streams =
+      [ ("single cost", ExBudgetLast excessive)
+      , ("unevaluated cost tail", ExBudgetCons excessive $ throw BuiltinErrorCall)
+      ]
+
+    one :: Term NamedDeBruijn DefaultUni DefaultFun ()
+    one = mkConstant () (1 :: Integer)
+    builtinTerm = Builtin () AddInteger
+    terms =
+      [ ("apply", Apply () builtinTerm one, False)
+      , ("force", Force () builtinTerm, True)
+      , ("apply under function", Apply () (Apply () builtinTerm one) one, False)
+      , ("force under function", Apply () (Force () builtinTerm) one, True)
+      , ("evaluated arguments", Case () (Constr () 0 [one, one]) $ fromList [builtinTerm], False)
+      ]
 
 -- The steppable machine provides an independent reference for changes to CEK transitions.
 -- Returning a value directly and returning it through a builtin can take different optimized
