@@ -9,7 +9,6 @@ import PlutusBenchmark.Marlowe.BenchUtil
   , readFlat
   , rolePayoutBenchmarks
   , semanticsBenchmarks
-  , validatorFile
   )
 import PlutusBenchmark.Marlowe.Types qualified as M
 import PlutusLedgerApi.V2 (scriptContextTxInfo, txInfoId)
@@ -29,11 +28,11 @@ runBenchmarks benchmarker = do
   dir <- getDataDir
 
   -- Read the semantics benchmark files.
-  marloweValidator <- readFlat $ validatorFile (dir </> "marlowe/scripts/semantics") "sop.flat"
+  marloweValidator <- readFlat $ dir </> "marlowe/scripts/semantics/validator/sop.flat"
   semanticsMBench <- either error id <$> semanticsBenchmarks
 
   -- Read the role payout benchmark files.
-  rolePayoutValidator <- readFlat $ validatorFile (dir </> "marlowe/scripts/rolepayout") "sop.flat"
+  rolePayoutValidator <- readFlat $ dir </> "marlowe/scripts/rolepayout/validator/sop.flat"
   rolePayoutMBench <- either error id <$> rolePayoutBenchmarks
 
   let

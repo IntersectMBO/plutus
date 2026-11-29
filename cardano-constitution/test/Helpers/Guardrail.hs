@@ -62,8 +62,7 @@ module Helpers.Guardrail
 import Helpers.TestBuilders hiding (Range (..))
 
 import Data.Aeson
-import Data.List (sortOn)
-import Data.List qualified as List
+import Data.List (foldl', sortOn)
 import Helpers.Farey
 import Helpers.Intervals
 import PlutusTx.IsData.Class
@@ -756,7 +755,7 @@ negateOneConstraint
   :: [(String, RangeConstraint a)]
   -> Integer
   -> (String, [RangeConstraint a])
-negateOneConstraint xs ix = List.foldl' f ("", []) $ zip xs [0 ..]
+negateOneConstraint xs ix = foldl' f ("", []) $ zip xs [0 ..]
   where
     f
       :: (String, [RangeConstraint a])
