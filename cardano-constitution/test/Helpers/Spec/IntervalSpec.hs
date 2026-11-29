@@ -7,7 +7,7 @@ import Helpers.Intervals
 import Test.Tasty
 
 -- import Test.QuickCheck.Property (Result(testCase))
-import Data.List qualified as List
+import Data.List (foldl')
 import Data.Ratio
 import Helpers.TestBuilders
 import Test.Tasty.HUnit
@@ -24,7 +24,7 @@ intervalTest domain' constraints expected =
       @?= expected
   where
     testStr = inputStr ++ " => " ++ expectedStr
-    inputStr = removeLastAnd $ List.foldl' f "not: " constraints
+    inputStr = removeLastAnd $ foldl' f "not: " constraints
     f acc (NL a) = acc ++ "(< " ++ show a ++ ") && "
     f acc (NG a) = acc ++ "( > " ++ show a ++ ") && "
     f acc (NEQ a) = acc ++ "(!= " ++ show a ++ ") && "
