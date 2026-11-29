@@ -83,7 +83,7 @@ module PlutusPrelude
   , tabulateArray
   , unArray
   , lengthArray#
-  , indexWord64Array#
+  , indexWord64_Array#
   , unsafeIndexArray#
   , (?)
   , ensure
@@ -277,14 +277,14 @@ lengthArray# array = I# (sizeofArray# array)
 {-# INLINE lengthArray# #-}
 
 -- | Look up a primitive array element by a @Word64@ index, returning @Nothing@ if out of bounds.
-indexWord64Array# :: Array# a -> Word64 -> Maybe a
-indexWord64Array# array i
+indexWord64_Array# :: Array# a -> Word64 -> Maybe a
+indexWord64_Array# array i
   -- The length is a non-negative @Int@, so it fits in @Word64@ on 32- and 64-bit platforms.
   | i < fromIntegral (lengthArray# array) =
       -- @i@ is non-negative and smaller than the array's @Int@ length, so it fits in @Int@.
       Just $ unsafeIndexArray# array (fromIntegral i)
   | otherwise = Nothing
-{-# INLINE indexWord64Array# #-}
+{-# INLINE indexWord64_Array# #-}
 
 {-| Index a primitive array without bounds checking. The index must be non-negative and
 smaller than the array's length. -}
