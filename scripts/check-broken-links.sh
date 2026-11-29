@@ -19,7 +19,7 @@ IGNORE_URLS=(
 )
 
 check_links() {
-    linkchecker --no-warnings --recursion-level 0 --output failures --check-extern --stdin
+    linkchecker --no-warnings --recursion-level 0 --output failures --check-extern --threads 3 --stdin
 }
 
 grep_links() {
