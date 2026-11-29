@@ -255,7 +255,7 @@ where `<version>` is the GHC major version with the decimal points removed (eg
 something similar.  You can also just type `nix develop .#ghc<version>` to get a
 nix shell with the appropriate version of GHC.
 
-`scripts/regen-goldens.sh` does this for every sub-project under both supported GHC versions.
+`scripts/regen-goldens.sh` does this for every sub-project under both supported GHC versions, except for the test suites that only build with GHC 9.6 (marked `buildable: False` for other versions), which it runs under GHC 9.6 only.
 
 == Working conventions
 
