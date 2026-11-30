@@ -373,7 +373,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni ExtensionFun where
     where
       -- The type signature is just for clarity, it's not required.
       unsafeCoercePlc :: Opaque val a -> Opaque val b
-      unsafeCoercePlc = Opaque . unOpaque
+      unsafeCoercePlc (Opaque v) = Opaque v
   toBuiltinMeaning _semvar UnsafeCoerceEl =
     makeBuiltinMeaning
       unsafeCoerceElPlc

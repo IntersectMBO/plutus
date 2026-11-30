@@ -1,6 +1,8 @@
 -- editorconfig-checker-disable-file
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE PolyKinds #-}
+{-# LANGUAGE StandaloneKindSignatures #-}
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE UndecidableInstances #-}
@@ -31,6 +33,7 @@ import PlutusCore.Value (Value)
 import PlutusCore.Value qualified as Value
 
 import Data.ByteString qualified as BS
+import Data.Kind (Constraint)
 import Data.Map.Strict qualified as Map
 import Data.Proxy
 import Data.SatInt
@@ -39,6 +42,7 @@ import Data.Text.Internal qualified as TI
 import Data.Vector.Strict (Vector)
 import Data.Vector.Strict qualified as Vector
 import Data.Word
+import GHC.Exts (RuntimeRep (BoxedRep), TYPE)
 import GHC.Natural
 import GHC.Num.Integer (integerLog2)
 import Universe
@@ -159,6 +163,7 @@ flattenCostRose (CostRose cost []) = CostLast cost
 flattenCostRose (CostRose cost (rose : forest)) = CostCons cost $ flattenCostRoseGo rose forest
 {-# INLINE flattenCostRose #-}
 
+type ExMemoryUsage :: forall {l}. TYPE ('BoxedRep l) -> Constraint
 class ExMemoryUsage a where
   -- Inlining the implementations of this method gave us a 1-2% speedup.
   memoryUsage :: a -> CostRose

@@ -146,18 +146,19 @@ testCekValueLaziness =
   where
     one :: Term NamedDeBruijn DefaultUni DefaultFun ()
     one = mkConstant () (1 :: Integer)
-    value = CekValue (VCon $ someValue (1 :: Integer))
+
     partial = Apply () (Builtin () AddInteger) one
-    costedSuccess = BuiltinCostedResult (ExBudgetLast mempty) . BuiltinSuccess
+    freeResult = BuiltinCostedResult (ExBudgetLast mempty)
     runtime AddInteger = BuiltinExpectArgument $ \_ ->
-      costedSuccess $
-        CekValue
+      freeResult $
+        BuiltinSuccessU
           ( VBuiltin
               SubtractInteger
               (Prelude.error "Discharged builtin term was forced")
               (runtime SubtractInteger)
           )
-    runtime SubtractInteger = BuiltinExpectArgument $ \_ -> costedSuccess value
+    runtime SubtractInteger = BuiltinExpectArgument $ \_ ->
+      freeResult (BuiltinSuccessU (VCon $ someValue (1 :: Integer)))
     runtime _ = Prelude.error "Unexpected builtin"
     limited = restricting $ ExRestrictingBudget $ ExBudget 1000000 1000000
     expensive _ = BuiltinExpectArgument $ \_ ->
@@ -215,7 +216,7 @@ testCekEnvironment =
 
 testBudget
   :: (Ix fun, Show fun, Hashable fun, Pretty fun, Typeable fun)
-  => BuiltinsRuntime fun (CekValue DefaultUni fun ())
+  => BuiltinsRuntime fun (CekValueU DefaultUni fun ())
   -> TestName
   -> Term Name DefaultUni fun ()
   -> TestNested

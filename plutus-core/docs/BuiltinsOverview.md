@@ -301,21 +301,23 @@ Here's how the type of runtime denotations is defined:
 -- 'BuiltinRuntime'.
 --
 -- 'BuiltinCostedResult' contains the cost (an 'ExBudgetStream') and the result (a
--- @BuiltinResult val@) of the builtin application. The cost is stored strictly, since
+-- @BuiltinResultU val@) of the builtin application. The cost is stored strictly, since
 -- the evaluator is going to look at it and the result is stored lazily, since it's not supposed to
 -- be forced before accounting for the cost of the application. If the cost exceeds the available
 -- budget, the evaluator discards the result of the builtin application without ever forcing it and
 -- terminates with evaluation failure. Allowing the user to compute something that they don't have
 -- the budget for would be a major bug.
-data BuiltinRuntime val
-    = BuiltinResult ExBudgetStream ~(BuiltinResult val)
+data BuiltinRuntime (val :: UnliftedType)
+    = BuiltinCostedResult ExBudgetStream ~(BuiltinResultU val)
     | BuiltinExpectArgument (val -> BuiltinRuntime val)
     | BuiltinExpectForce (BuiltinRuntime val)
 ```
 
 When a partial builtin application represented as a `BuiltinRuntime` is being forced at runtime, this results in the `BuiltinExpectForce` being peeled off of that `BuiltinRuntime` (if the outermost constructor is not `BuiltinExpectForce`, then it's an evaluation failure).
 
-Similarly, when evaluation stumbles upon a built-in function applied to an argument, the `BuiltinExpectArgument` is peeled off of the `BuiltinRuntime` representing the possibly already partially applied builtin (giving an evaluation failure if the outermost constructor is not `BuiltinExpectArgument`) and the continuation stored in that constructor gets fed the argument. This way we collect all arguments first and only upon reaching `BuiltinResult` those arguments get unlifted and fed to the Haskell denotation of the builtin. The denotation then gets evaluated and its result gets lifted into a `val` in the `BuiltinResult` monad providing access to the error and logging effects (only these two), since built-in functions have the capacity to fail and to emit log messages.
+Similarly, when evaluation stumbles upon a built-in function applied to an argument, the `BuiltinExpectArgument` is peeled off of the `BuiltinRuntime` representing the possibly already partially applied builtin (giving an evaluation failure if the outermost constructor is not `BuiltinExpectArgument`) and the continuation stored in that constructor gets fed the argument. This way we collect all arguments first and only upon reaching `BuiltinCostedResult` those arguments get unlifted and fed to the Haskell denotation of the builtin. Once the machine has spent the budget, it evaluates the denotation. `makeKnown` produces a `BuiltinResultU` containing the native value or an error, along with any logs.
+
+The CK uses `CkValueU`. Both CEK machines use `CekValueU`. The constant folders pass syntax trees through `Evaluated`, an unlifted container for a lifted term.
 
 Each built-in function gets its own `BuiltinRuntime`, since the runtime behavior of different built-in functions is distinct. However for script evaluation we need a data type for "all built-in functions from the given set have a `BuiltinRuntime`" and for that we use this unimaginative definition:
 
@@ -355,7 +357,7 @@ In order to make it possible to evaluate an application of, say, the `AddInteger
 `ReadKnownIn` is defined like this:
 
 ```haskell
-class uni ~ UniOf val => ReadKnownIn uni val a where
+class uni ~ UniOf val => ReadKnownIn uni (val :: UnliftedType) a where
     -- | Convert a PLC value to the corresponding Haskell value.
     -- The inverse of 'makeKnown'.
     readKnown :: val -> ReadKnownM a
@@ -384,6 +386,7 @@ but here we're only interested in one, `HasConstantIn`, defined in the `PlutusCo
 -- We name it @term@ rather than @val@, because various @Term@ (UPLC/TPLC/PIR) data types have
 -- 'Constant'-like constructors too and we lift to / unlift from those in tests.
 -- | Ensures that @term@ has a 'Constant'-like constructor to lift values to and unlift values from.
+type HasConstant :: forall {l}. TYPE ('BoxedRep l) -> Constraint
 class HasConstant term where
     -- | Unwrap from a 'Constant'-like constructor throwing an 'UnliftingError' if the provided
     -- @term@ is not a wrapped Haskell value.
@@ -402,7 +405,8 @@ Here's an example instance (where `Term` is the type of TPLC terms):
 ```haskell
 instance HasConstant (Term TyName Name uni fun ()) where
     asConstant (Constant _ val) = pure val
-    asConstant _                = throwError notAConstant
+    asConstant _ = throwError notAConstant
+    fromConstant = Constant ()
 ```
 
 Unlifting of constants then is just a matter of unwrapping a value as a constant and checking that the constant is of the right type, which is what the default implementation of `readKnown` does:
@@ -416,18 +420,18 @@ readKnownConstant val = asConstant val >>= <...>
 `MakeKnownIn` is very similar:
 
 ```haskell
-class uni ~ UniOf val => MakeKnownIn uni val a where
+class uni ~ UniOf val => MakeKnownIn uni (val :: UnliftedType) a where
     -- | Convert a Haskell value to the corresponding PLC value.
     -- The inverse of 'readKnown'.
-    makeKnown :: a -> BuiltinResult val
-    default makeKnown :: KnownBuiltinType val a => a -> BuiltinResult val
-    makeKnown x = pure . fromValue $! x
+    makeKnown :: a -> BuiltinResultU val
+    default makeKnown :: KnownBuiltinType val a => a -> BuiltinResultU val
+    makeKnown !x = BuiltinSuccessU (fromConstant (someValue x))
 ```
 
-except it's for lifting rather than unlifting and `makeKnown` runs in its own `BuiltinResult` monad, which is a bit richer than `ReadKnownM`:
+A builtin denotation can use the following monad to emit logs or report failure.
 
 ```haskell
--- | The monad that 'makeKnown' runs in.
+-- | The monad for builtin denotations that can fail or emit logs.
 -- Equivalent to @ExceptT BuiltinError Emitter@, except optimized in two ways:
 --
 -- 1. everything is strict
@@ -440,13 +444,13 @@ data BuiltinResult a
     | BuiltinFailure (DList Text) BuiltinError
 ```
 
-The implementation of the default method uses `fromValue`, which is defined in terms of `fromConstant` from the `HasConstant` class.
+The default `makeKnown` builds a successful runtime result directly from the native constant.
 
 `MakeKnownIn` has more instances than `ReadKnownIn`, because for certain types only lifting makes sense and not unlifting. A notable example is `BuiltinResult` itself:
 
 ```haskell
 instance MakeKnownIn uni val a => MakeKnownIn uni val (BuiltinResult a) where
-    makeKnown res = res >>= makeKnown
+    makeKnown res = bindBuiltinResultU res makeKnown
 
 instance
         ( TypeError ('Text "‘BuiltinResult’ cannot appear in the type of an argument")

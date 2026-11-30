@@ -61,29 +61,29 @@ evaluateBuiltins preserveLogging binfo costModel term = transformOf termSubterms
 
     -- Nothing means "leave the original term as it was"
     eval
-      :: BuiltinRuntime (Term tyname name uni fun ())
+      :: BuiltinRuntime (Evaluated (Term tyname name uni fun ()))
       -> AppContext tyname name uni fun a
       -> Maybe (Term tyname name uni fun ())
     eval (BuiltinCostedResult _ getFXs) AppContextEnd =
       case getFXs of
-        BuiltinSuccess y -> Just y
+        BuiltinSuccessU (Evaluated y) -> Just y
         -- Evaluates successfully, but does logging. If we're being conservative
         -- then we should leave these in, so we don't remove people's logging!
         -- Otherwise `trace "hello" x` is a prime candidate for evaluation!
-        BuiltinSuccessWithLogs _ y -> if preserveLogging then Nothing else Just y
+        BuiltinSuccessWithLogsU _ (Evaluated y) -> if preserveLogging then Nothing else Just y
         -- Evaluation failure. This can mean that the evaluation legitimately
         -- failed (e.g. `divideInteger 1 0`), or that it failed because the
         -- argument terms are not currently in the right form (because they're
         -- not evaluated, we're in the middle of a term here!). Since we can't
         -- distinguish these, we have to assume it's the latter case and just leave
         -- things alone.
-        BuiltinFailure {} -> Nothing
+        BuiltinFailureU {} -> Nothing
     -- See Note [Evaluating builtins with impure arguments]
     eval (BuiltinExpectArgument toRuntime) (TermAppContext arg _ ctx)
       | isPure binfo vinfo arg =
           -- Builtin evaluation does not work with annotations, so we have to throw
           -- the argument annotation away here
-          eval (toRuntime $ void arg) ctx
+          eval (toRuntime (Evaluated (void arg))) ctx
     eval (BuiltinExpectForce runtime) (TypeAppContext _ _ ctx) =
       eval runtime ctx
     -- arg mismatch, including under-application, just leave it alone

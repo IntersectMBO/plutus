@@ -57,7 +57,9 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , unsafeSplitStructuralOperational
   , runCekDeBruijn
   , dischargeCekValue
+  , dischargeCekValueU
   , throwErrorWithValue
+  , throwErrorWithValueU
   , Context (..)
   , CekValEnv
   , GivenCekReqs
@@ -253,7 +255,7 @@ but functions are not printable and hence we provide a dummy instance.
 -}
 
 -- See Note [Show instance for BuiltinRuntime].
-instance Show (BuiltinRuntime (CekValue uni fun ann)) where
+instance Show (BuiltinRuntime (CekValueU uni fun ann)) where
   show _ = "<builtin_runtime>"
 
 {-| A LIFO stack of 'CekValue's, used to record multiple arguments that need to be pushed
@@ -292,12 +294,13 @@ deriving stock instance
 {- Note [Unlifted CEK values]
 The evaluator passes @CekValueU@ directly between transitions and stores it in the
 environment. Variable lookup passes each value to a continuation because @CekM@ requires
-a lifted result. Builtins and typeclass instances use the lifted wrapper @CekValue@.
-Frames and argument stacks unpack it, so a stored value occupies one pointer.
+a lifted result. Builtin arguments and results also use @CekValueU@. The lifted wrapper
+@CekValue@ supports printing. Frames and argument stacks unpack it, so a stored value
+occupies one pointer.
 
 The discharged term in @VBuiltin@ stays lazy even though the outer value is unlifted.
-The wrapper also permits @BuiltinCostedResult@ to delay its result until the evaluator
-has spent the entire budget stream.
+The result thunk in @BuiltinCostedResult@ delays construction of @BuiltinResultU@
+until the evaluator has spent the entire budget stream.
 -}
 
 -- | Values for the CEK machine. See Note [Unlifted CEK values].
@@ -325,7 +328,7 @@ data CekValueU uni fun ann
       be returned in the result. The laziness is important, because the arguments are discharged
       values and discharging is expensive, so we don't want to do it unless we really have
       to. Making this field strict resulted in a 3-4.5% slowdown at the time of writing. -}
-      !(BuiltinRuntime (CekValue uni fun ann))
+      !(BuiltinRuntime (CekValueU uni fun ann))
       {-^ The partial application and its costing function.
       Check the docs of 'BuiltinRuntime' for details.
       | A constructor value, including fully computed arguments and the tag. -}
@@ -599,7 +602,7 @@ they don't actually take the context as an argument even at the source level.
 -}
 
 -- | Implicit parameter for the builtin runtime.
-type GivenCekRuntime uni fun ann = (?cekRuntime :: BuiltinsRuntime fun (CekValue uni fun ann))
+type GivenCekRuntime uni fun ann = (?cekRuntime :: BuiltinsRuntime fun (CekValueU uni fun ann))
 
 type GivenCekCaserBuiltin uni = (?cekCaserBuiltin :: CaserBuiltin uni)
 
@@ -854,14 +857,14 @@ dischargeCekValueU value0 = DischargeNonConstant $ goValue value0
 instance (PrettyUni uni, Pretty fun) => PrettyBy PrettyConfigPlc (CekValue uni fun ann) where
   prettyBy cfg = prettyBy cfg . dischargeResultToTerm . dischargeCekValue
 
-type instance UniOf (CekValue uni fun ann) = uni
+type instance UniOf (CekValueU uni fun ann) = uni
 
-instance HasConstant (CekValue uni fun ann) where
-  asConstant (CekValue (VCon val)) = pure val
+instance HasConstant (CekValueU uni fun ann) where
+  asConstant (VCon val) = pure val
   asConstant _ = throwError notAConstant
   {-# INLINE asConstant #-}
 
-  fromConstant val = CekValue (VCon val)
+  fromConstant = VCon
   {-# INLINE fromConstant #-}
 
 {-|
@@ -901,8 +904,8 @@ deriving stock instance
   => Show (Context uni fun ann)
 
 -- See Note [ExMemoryUsage instances for non-constants].
-instance (Closed uni, uni `Everywhere` ExMemoryUsage) => ExMemoryUsage (CekValue uni fun ann) where
-  memoryUsage (CekValue value) = case value of
+instance (Closed uni, uni `Everywhere` ExMemoryUsage) => ExMemoryUsage (CekValueU uni fun ann) where
+  memoryUsage = \case
     VCon c -> memoryUsage c
     VDelay {} -> singletonRose 1
     VLamAbs {} -> singletonRose 1
@@ -927,7 +930,7 @@ directly to the head of the application. Which is why 'transferSpine' is a right
 runCekM
   :: forall cost uni fun ann
    . ThrowableBuiltins uni fun
-  => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+  => MachineParameters CekMachineCosts fun (CekValueU uni fun ann)
   -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
   -> (forall s. GivenCekReqs uni fun ann s => CekM uni fun s (DischargeResult uni fun))
@@ -1145,7 +1148,7 @@ enterComputeCek = computeCek
         -- It's only possible to apply a builtin application if the builtin expects a term
         -- argument next.
         BuiltinExpectArgument f ->
-          evalBuiltinApp ctx fun term' $ f (CekValue arg)
+          evalBuiltinApp ctx fun term' $ f arg
         _ ->
           throwErrorWithValueU (StructuralError UnexpectedBuiltinTermArgumentMachineError) builtin
     applyEvaluate !_ val _ =
@@ -1203,7 +1206,7 @@ enterComputeCek = computeCek
       :: Context uni fun ann
       -> fun
       -> NTerm uni fun ()
-      -> BuiltinRuntime (CekValue uni fun ann)
+      -> BuiltinRuntime (CekValueU uni fun ann)
       -> CekM uni fun s (DischargeResult uni fun)
     evalBuiltinApp ctx fun term runtime = case runtime of
       BuiltinCostedResult budgets0 getFXs -> do
@@ -1213,12 +1216,12 @@ enterComputeCek = computeCek
               spendBudget exCat budget *> spendBudgets budgets
         spendBudgets budgets0
         case getFXs of
-          BuiltinSuccess y ->
-            returnCek ctx (unCekValue y)
-          BuiltinSuccessWithLogs logs y -> do
+          BuiltinSuccessU y ->
+            returnCek ctx y
+          BuiltinSuccessWithLogsU logs y -> do
             ?cekEmitter logs
-            returnCek ctx (unCekValue y)
-          BuiltinFailure logs err -> do
+            returnCek ctx y
+          BuiltinFailureU logs err -> do
             ?cekEmitter logs
             throwBuiltinErrorWithCause (Builtin () fun) err
       _ -> returnCek ctx (VBuiltin fun term runtime)
@@ -1249,7 +1252,7 @@ enterComputeCek = computeCek
 -- | Evaluate a term using the CEK machine and keep track of costing, logging is optional.
 runCekDeBruijn
   :: ThrowableBuiltins uni fun
-  => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+  => MachineParameters CekMachineCosts fun (CekValueU uni fun ann)
   -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
   -> NTerm uni fun ann

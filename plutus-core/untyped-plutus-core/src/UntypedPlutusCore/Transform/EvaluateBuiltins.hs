@@ -47,18 +47,18 @@ evaluateBuiltins preserveLogging binfo costModel =
   pure . transformOf termSubterms processTerm
   where
     eval
-      :: BuiltinRuntime (Term name uni fun ())
+      :: BuiltinRuntime (Evaluated (Term name uni fun ()))
       -> AppCtx name uni fun a
       -> Maybe (Term name uni fun ())
     eval (BuiltinCostedResult _ getFXs) AppCtxEnd =
       case getFXs of
-        BuiltinSuccess y -> Just y
-        BuiltinSuccessWithLogs _ y -> if preserveLogging then Nothing else Just y
-        BuiltinFailure {} -> Nothing
+        BuiltinSuccessU (Evaluated y) -> Just y
+        BuiltinSuccessWithLogsU _ (Evaluated y) -> if preserveLogging then Nothing else Just y
+        BuiltinFailureU {} -> Nothing
     -- See Note [Evaluating builtins with impure arguments] in PlutusIR.Transform.EvaluateBuiltins
     eval (BuiltinExpectArgument toRuntime) (AppCtxTerm _ arg ctx)
       | isPure (binfo ^. biSemanticsVariant) arg =
-          eval (toRuntime $ void arg) ctx
+          eval (toRuntime (Evaluated (void arg))) ctx
     eval (BuiltinExpectForce runtime) (AppCtxType _ ctx) =
       eval runtime ctx
     eval _ _ = Nothing

@@ -23,6 +23,7 @@ import PlutusCore.Core.Type
 import Data.Kind qualified as GHC
 import Data.Type.Bool
 import Data.Type.Equality
+import GHC.Exts (UnliftedType)
 import GHC.TypeLits
 
 {-| Check if two values of different kinds are in fact the same value (with the same kind).
@@ -182,7 +183,7 @@ instance {-# INCOHERENT #-} TrySpecializeAsVar i j mw a => TrySpecializeAsUnappl
 that using 'HandleHoles'.
 @i@ is a fresh id and @j@ is a final one as in 'TrySpecializeAsVar', but since 'HandleHole' can
 specialize multiple variables, @j@ can be equal to @i + n@ for any @n@ (including @0@). -}
-type HandleHole :: (GHC.Type -> GHC.Type) -> Nat -> Nat -> GHC.Type -> Hole -> GHC.Constraint
+type HandleHole :: (GHC.Type -> GHC.Type) -> Nat -> Nat -> UnliftedType -> Hole -> GHC.Constraint
 class HandleHole uni i j val hole | uni i val hole -> j
 
 -- In the Rep context @x@ is attempted to be specialized as a 'TyVarRep'.
@@ -201,7 +202,8 @@ instance
 
 {-| Call 'HandleHole' over each hole from the list, threading the state (the fresh unique) through
 the calls. -}
-type HandleHolesGo :: (GHC.Type -> GHC.Type) -> Nat -> Nat -> GHC.Type -> [Hole] -> GHC.Constraint
+type HandleHolesGo
+  :: (GHC.Type -> GHC.Type) -> Nat -> Nat -> UnliftedType -> [Hole] -> GHC.Constraint
 class HandleHolesGo uni i j val holes | uni i val holes -> j
 
 instance i ~ j => HandleHolesGo uni i j val '[]
@@ -220,7 +222,7 @@ type family ThrowOnStuckList err xs where
   ThrowOnStuckList _ (x ': xs) = x ': xs
   ThrowOnStuckList err _ = err
 
-type UnknownTypeError :: forall a any. GHC.Type -> a -> any
+type UnknownTypeError :: forall a any. UnliftedType -> a -> any
 type family UnknownTypeError val x where
   UnknownTypeError val x =
     TypeError
@@ -242,7 +244,13 @@ type family UnknownTypeError val x where
 -- | Get the holes of @x@ and recurse into them.
 type HandleHoles
   :: forall a
-   . (GHC.Type -> GHC.Type) -> Nat -> Nat -> GHC.Type -> (GHC.Type -> GHC.Type) -> a -> GHC.Constraint
+   . (GHC.Type -> GHC.Type)
+  -> Nat
+  -> Nat
+  -> UnliftedType
+  -> (GHC.Type -> GHC.Type)
+  -> a
+  -> GHC.Constraint
 type HandleHoles uni i j val hole x =
   -- Here we detect a stuck application of 'ToHoles' and throw 'UnknownTypeError' on it.
   -- See https://blog.csongor.co.uk/report-stuck-families for a detailed description of how
@@ -255,5 +263,5 @@ type HandleHoles uni i j val hole x =
 @i@ is a fresh id and @j@ is a final one as in 'TrySpecializeAsVar', but since 'HandleHole' can
 specialize multiple variables, @j@ can be equal to @i + n@ for any @n@ (including @0@). -}
 type ElaborateFromTo
-  :: (GHC.Type -> GHC.Type) -> Nat -> Nat -> GHC.Type -> GHC.Type -> GHC.Constraint
+  :: (GHC.Type -> GHC.Type) -> Nat -> Nat -> UnliftedType -> GHC.Type -> GHC.Constraint
 type ElaborateFromTo uni i j val a = HandleHole uni i j val (TypeHole a)

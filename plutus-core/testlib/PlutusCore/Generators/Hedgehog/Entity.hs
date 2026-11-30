@@ -126,7 +126,7 @@ withTypedBuiltinGen
   :: Monad m
   => Proxy fun
   -> ( forall a
-        . (KnownTypeAst TyName DefaultUni a, MakeKnown (Plain Term DefaultUni fun) a)
+        . (KnownTypeAst TyName DefaultUni a, MakeKnown (Evaluated (Plain Term DefaultUni fun)) a)
        => TypeRep a -> GenT m c
      )
   -> GenT m c
@@ -153,7 +153,7 @@ genIterAppValue (Denotation object embed meta scheme) = result
     result = go scheme (embed object) id meta
 
     go
-      :: TypeScheme (Plain Term uni fun) args res
+      :: TypeScheme (Evaluated (Plain Term uni fun)) args res
       -> Plain Term uni fun
       -> ([Plain Term uni fun] -> [Plain Term uni fun])
       -> FoldArgs args res

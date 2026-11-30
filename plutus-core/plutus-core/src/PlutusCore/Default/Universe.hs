@@ -554,7 +554,7 @@ manually.
 makeKnownCoerce
   :: forall b term a
    . (MakeKnownIn DefaultUni term b, Coercible a b)
-  => a -> BuiltinResult term
+  => a -> BuiltinResultU term
 makeKnownCoerce = coerceArg $ makeKnown @_ @_ @b
 {-# INLINE makeKnownCoerce #-}
 
@@ -563,7 +563,7 @@ readKnownCoerce
   :: forall b term a
    . (ReadKnownIn DefaultUni term b, Coercible b a)
   => term -> ReadKnownM a
-readKnownCoerce = fmap coerce #. readKnown @_ @_ @b
+readKnownCoerce v = coerce (readKnown @_ @term @b v)
 {-# INLINE readKnownCoerce #-}
 
 {-| For deriving 'KnownTypeAst' instances via 'Integer' (no constructor, because we don't need any
@@ -579,7 +579,7 @@ instance KnownTypeAst tyname DefaultUni (AsInteger a) where
 makeKnownAsInteger
   :: forall term a
    . (KnownBuiltinTypeIn DefaultUni term Integer, Integral a)
-  => a -> BuiltinResult term
+  => a -> BuiltinResultU term
 makeKnownAsInteger = makeKnown . toInteger
 {-# INLINE makeKnownAsInteger #-}
 
@@ -896,7 +896,7 @@ instance
   where
   makeKnown (CInteger i)
     | i > maxBoundInteger || i < minBoundInteger =
-        BuiltinFailure
+        BuiltinFailureU
           (pure "Integer out of bounds")
           BuiltinEvaluationFailure
     | otherwise = makeKnown i
@@ -923,7 +923,7 @@ instance
   where
   makeKnown (CByteString s)
     | B.length s > maxBoundByteString =
-        BuiltinFailure
+        BuiltinFailureU
           (pure "Bytestring overflow")
           BuiltinEvaluationFailure
     | otherwise = makeKnown s

@@ -45,5 +45,5 @@ builtinArity
   -> fun
   -> Arity
 builtinArity _ semvar fun =
-  case toBuiltinMeaning @uni @fun @(Term TyName Name uni fun ()) semvar fun of
+  case toBuiltinMeaning @uni @fun @(Evaluated (Term TyName Name uni fun ())) semvar fun of
     BuiltinMeaning sch _ _ -> typeSchemeArity sch
