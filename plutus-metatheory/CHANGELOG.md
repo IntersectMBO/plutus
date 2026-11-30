@@ -1,4 +1,32 @@
 
+<a id='changelog-1.73.0.0'></a>
+# 1.73.0.0 — 2026-11-30
+
+## Added
+
+- Adds casing on data to the CEK implementation in the metatheory.
+
+- Implemented the semantics of `BuiltinArray` and its corresponding Batch 6 and Batch 7 builtins. Proved some properties about the functions.
+
+- Added a simple ByteString library, with a focus on the basic operations necessary for formalizing the semantics of Cardano-specific builtins. The library also contains proofs for the correctness of these operations. It is not intended to be efficient as the focus is on the ease of writing specifications and proofs.
+- Added formalizations of the "programmatic" (non-crypto, non-serialization) Cardano builtins in Agda, together with the relevant documentation extracted from the PDF spec.
+
+- Added `Value∞`, a mathematical model of values with no bounds on key lengths or quantities, as the foundation of the `Value` builtin type, with its operations and their properties: values are determined by their quantities, form a commutative group and a module over the integers, and are equivalent to their nested representation.
+- Added a formalization of the `Value` builtin type and the semantics of its builtin functions (`insertCoin`, `lookupCoin`, `unionValue`, `valueContains`, `scaleValue`, `valueData`, `unValueData`, `policies`, `assetCount`, `keepPolicies` and `dropPolicies`), with proofs of their main properties.
+- Added a formalization of the `Data` builtin type over the pure ByteString library, with decidable equality and the semantics of the `Data` builtin functions other than `serialiseData`.
+
+- Added `Builtin.CByteString`, which formalises Cardano ByteStrings: ByteStrings of at most 65536 bytes. Also added wrappers for the ByteString builtins that require their arguments to be within this bound.
+
+## Changed
+
+- Generalized the lexicographic order on ByteStrings and redefined it using the standard library, in the new `Builtin.ByteString.Order` module.
+
+- Made the bound proofs in `CInteger` irrelevant.
+
+## Fixed
+
+- `writeBits` in the Agda CEK machine now fails on inputs longer than 4096 bytes, as the Plutus Core evaluator does.
+
 <a id='changelog-1.72.0.0'></a>
 # 1.72.0.0 — 2026-10-15
 

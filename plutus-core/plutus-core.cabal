@@ -1,6 +1,6 @@
 cabal-version:      3.0
 name:               plutus-core
-version:            1.72.0.0
+version:            1.73.0.0
 license:            Apache-2.0
 license-files:
   LICENSE
@@ -461,7 +461,7 @@ test-suite plutus-core-test
     , hedgehog
     , mmorph
     , mtl
-    , plutus-core                      ^>=1.72
+    , plutus-core                      ^>=1.73
     , plutus-core:flat
     , plutus-core:plutus-core-testlib
     , prettyprinter
@@ -573,7 +573,7 @@ library untyped-plutus-core-testlib
     , lens
     , megaparsec
     , mtl
-    , plutus-core                      ^>=1.72
+    , plutus-core                      ^>=1.73
     , plutus-core:flat
     , plutus-core:plutus-core-testlib
     , pretty-show
@@ -681,7 +681,7 @@ library plutus-ir
     , monoidal-containers
     , mtl
     , parser-combinators   >=0.4.0
-    , plutus-core          ^>=1.72
+    , plutus-core          ^>=1.73
     , plutus-core:flat
     , prettyprinter        >=1.1.0.1
     , profunctors
@@ -750,7 +750,7 @@ test-suite plutus-ir-test
     , hedgehog
     , lens
     , mtl
-    , plutus-core                      ^>=1.72
+    , plutus-core                      ^>=1.73
     , plutus-core:flat
     , plutus-core:plutus-core-testlib
     , plutus-core:plutus-ir
@@ -830,7 +830,7 @@ library plutus-core-testlib
     , mmorph
     , mtl
     , multiset
-    , plutus-core                 ^>=1.72
+    , plutus-core                 ^>=1.73
     , plutus-core:plutus-ir
     , pretty-simple
     , prettyprinter               >=1.1.0.1
@@ -868,7 +868,7 @@ library plutus-ir-cert
   exposed-modules:  PlutusIR.Certifier
   build-depends:
     , base
-    , plutus-core            ^>=1.72
+    , plutus-core            ^>=1.73
     , plutus-core:plutus-ir
 
 ----------------------------------------------
@@ -920,7 +920,7 @@ executable cost-model-budgeting-bench
     , hedgehog
     , mtl
     , optparse-applicative
-    , plutus-core            ^>=1.72
+    , plutus-core            ^>=1.73
     , QuickCheck
     , quickcheck-instances
     , random
@@ -959,7 +959,7 @@ executable generate-cost-model
     , directory
     , inline-r              >=1.0.1
     , optparse-applicative
-    , plutus-core           ^>=1.72
+    , plutus-core           ^>=1.73
     , text
 
   --    , exceptions
@@ -1003,7 +1003,7 @@ benchmark cost-model-test
     , hedgehog
     , inline-r          >=1.0.1
     , mmorph
-    , plutus-core       ^>=1.72
+    , plutus-core       ^>=1.73
     , template-haskell
     , text
 
@@ -1020,7 +1020,7 @@ executable print-cost-model
     , aeson
     , base         >=4.9   && <5
     , bytestring
-    , plutus-core  ^>=1.72
+    , plutus-core  ^>=1.73
 
 -- Golden file generator for Flat encoding stability tests.
 ----------------------------------------------

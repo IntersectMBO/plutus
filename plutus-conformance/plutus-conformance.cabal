@@ -61,10 +61,10 @@ library
     , directory
     , filepath
     , mtl
-    , plutus-core                      ^>=1.72
+    , plutus-core                      ^>=1.73
     , plutus-core:flat
     , plutus-core:plutus-core-testlib
-    , plutus-ledger-api                ^>=1.72
+    , plutus-ledger-api                ^>=1.73
     , tagged
     , tasty
     , tasty-expected-failure
@@ -88,7 +88,7 @@ test-suite haskell-conformance
   build-depends:
     , base                >=4.9   && <5
     , plutus-conformance
-    , plutus-core         ^>=1.72
+    , plutus-core         ^>=1.73
 
 test-suite haskell-steppable-conformance
   import:         lang, os-support
@@ -100,7 +100,7 @@ test-suite haskell-steppable-conformance
   build-depends:
     , base                >=4.9   && <5
     , plutus-conformance
-    , plutus-core         ^>=1.72
+    , plutus-core         ^>=1.73
 
 test-suite agda-conformance
   import:         lang, os-support, ghc-version-support
@@ -113,8 +113,8 @@ test-suite agda-conformance
     , aeson
     , base                >=4.9   && <5
     , plutus-conformance
-    , plutus-core         ^>=1.72
-    , plutus-metatheory   ^>=1.72
+    , plutus-core         ^>=1.73
+    , plutus-metatheory   ^>=1.73
     , transformers
 
 executable generate-agda-conformance
@@ -128,8 +128,8 @@ executable generate-agda-conformance
     , directory
     , filepath
     , plutus-conformance
-    , plutus-core         ^>=1.72
-    , plutus-metatheory   ^>=1.72
+    , plutus-core         ^>=1.73
+    , plutus-metatheory   ^>=1.73
     , text
     , transformers
 
@@ -150,7 +150,7 @@ test-suite generated-conformance-cases-roundtrip
     , directory
     , filepath
     , plutus-conformance
-    , plutus-core                              ^>=1.72
+    , plutus-core                              ^>=1.73
     , plutus-core:untyped-plutus-core-testlib
     , plutus-executables:conformance-gen
     , QuickCheck
@@ -169,7 +169,7 @@ test-suite conformance-consistency
     , directory
     , filepath
     , plutus-conformance
-    , plutus-core         ^>=1.72
+    , plutus-core         ^>=1.73
     , tasty
     , tasty-golden
     , tasty-hunit

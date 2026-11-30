@@ -1,4 +1,49 @@
 
+<a id='changelog-1.73.0.0'></a>
+# 1.73.0.0 — 2026-11-30
+
+## Added
+
+- `NFData` instances for PIR programs, terms, bindings, datatypes, recursivity,
+  and strictness, for PLC variable and type-variable declarations, and for `Ann`,
+  `Inline`, `Case`, `Provenance` and `DatatypeComponent`.
+
+## Changed
+
+- Sped up evaluation (-5% for `validation` and -7% for `nofib`) by adjusting GHC pragmas
+  in the CEK machine
+
+- `keepPolicies` and `dropPolicies` fail on a list of more than 256 policy ids (`policyFilterMaxIds`), repeated ids and ids longer than 32 bytes included. Their limit of 8191 policies on the `Value` is removed.
+
+- UPLC optimizer: hoisting builtins is only done if the builtin may be called multiple times.
+
+`Data.RandomAccessList.SkewBinary.contIndexOne` now takes a single continuation
+instead of separate failure and success arguments. Its type changed from:
+
+```haskell
+contIndexOne :: forall a b. b -> (a -> b) -> RAList a -> Word64 -> b
+```
+
+to:
+
+```haskell
+contIndexOne :: forall a b. (Maybe a -> b) -> RAList a -> Word64 -> b
+```
+
+The continuation receives `Nothing` for an out-of-bounds index or `Just x` for a
+successful lookup. Callers should construct their failure result in the `Nothing`
+branch to avoid wasting allocations on successful lookups.
+
+- The default CPU cost of `unionValue` was recalibrated to charge the same amount in both argument orders.
+
+- UPLC `Case` and CEK `FrameCases` now store branches in `Data.Primitive.Array.Array`
+  instead of `Data.Vector.Vector`.
+- `caseBuiltin` and `unCaserBuiltin` now take `Array#` branches instead of `Vector`.
+
+## Fixed
+
+- The `EvaluateBuiltins` passes in PIR and UPLC no longer evaluate builtin applications that have impure arguments.
+
 <a id='changelog-1.72.0.0'></a>
 # 1.72.0.0 — 2026-10-15
 
