@@ -11,7 +11,7 @@ module UntypedPlutusCore.Core.Zip
 
 import Control.Monad (void, when)
 import Control.Monad.Except (MonadError, throwError)
-import GHC.IsList (fromList, toList)
+import Data.Vector
 import UntypedPlutusCore.Core.Instance.Eq ()
 import UntypedPlutusCore.Core.Type
 
