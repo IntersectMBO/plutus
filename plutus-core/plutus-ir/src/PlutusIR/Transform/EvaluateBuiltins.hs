@@ -1,5 +1,6 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE ScopedTypeVariables #-}
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE ViewPatterns #-}
 
 {-| A pass that tries to evaluate builtin applications in the program.
@@ -65,7 +66,7 @@ evaluateBuiltins preserveLogging binfo costModel term = transformOf termSubterms
       -> AppContext tyname name uni fun a
       -> Maybe (Term tyname name uni fun ())
     eval (BuiltinCostedResult _ getFXs) AppContextEnd =
-      case getFXs of
+      case getFXs (# #) of
         BuiltinSuccessU (Evaluated y) -> Just y
         -- Evaluates successfully, but does logging. If we're being conservative
         -- then we should leave these in, so we don't remove people's logging!

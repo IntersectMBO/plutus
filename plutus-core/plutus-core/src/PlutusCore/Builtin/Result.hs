@@ -4,9 +4,13 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE RankNTypes #-}
+{-# LANGUAGE StandaloneKindSignatures #-}
 {-# LANGUAGE StrictData #-}
+{-# LANGUAGE UnboxedSums #-}
 {-# LANGUAGE UnliftedDatatypes #-}
+{-# LANGUAGE UnliftedNewtypes #-}
 
 module PlutusCore.Builtin.Result
   ( EvaluationError (..)
@@ -14,7 +18,7 @@ module PlutusCore.Builtin.Result
   , UnliftingEvaluationError (..)
   , BuiltinError (..)
   , BuiltinResult (..)
-  , BuiltinResultU (..)
+  , BuiltinResultU (BuiltinSuccessU, BuiltinSuccessWithLogsU, BuiltinFailureU)
   , bindBuiltinResultU
   , builtinErrorLogs
   , notAConstant
@@ -93,10 +97,24 @@ data BuiltinResult a
 
 {-| The final result of a builtin, with an evaluated machine value in each success.
 The runtime keeps the entire outcome lazy until it has accounted for the cost. -}
-data BuiltinResultU (v :: UnliftedType)
-  = BuiltinSuccessU v
-  | BuiltinSuccessWithLogsU (DList Text) v
-  | BuiltinFailureU (DList Text) BuiltinError
+newtype BuiltinResultU (v :: UnliftedType)
+  = BuiltinResultU
+      (# v | BuiltinEffects v #)
+
+-- Both alternatives of the unboxed sum carry one unlifted pointer.
+type BuiltinEffects :: UnliftedType -> UnliftedType
+data BuiltinEffects v = WithLogs (DList Text) v | Failed (DList Text) BuiltinError
+
+pattern BuiltinSuccessU :: v -> BuiltinResultU v
+pattern BuiltinSuccessU value = BuiltinResultU (# value | #)
+
+pattern BuiltinSuccessWithLogsU :: DList Text -> v -> BuiltinResultU v
+pattern BuiltinSuccessWithLogsU logs value = BuiltinResultU (# | WithLogs logs value #)
+
+pattern BuiltinFailureU :: DList Text -> BuiltinError -> BuiltinResultU v
+pattern BuiltinFailureU logs err = BuiltinResultU (# | Failed logs err #)
+
+{-# COMPLETE BuiltinSuccessU, BuiltinSuccessWithLogsU, BuiltinFailureU #-}
 
 -- | Lift an effectful denotation into the runtime, preserving the order of emitted logs.
 bindBuiltinResultU :: BuiltinResult a -> (a -> BuiltinResultU v) -> BuiltinResultU v

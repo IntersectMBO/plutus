@@ -1,4 +1,5 @@
 -- editorconfig-checker-disable-file
+{-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE LambdaCase #-}
@@ -9,6 +10,7 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 
 module Evaluation.Spec (test_evaluation) where
 
@@ -120,7 +122,7 @@ prop_builtinEvaluation
   -- ^ A function making a generator for @fun@'s arguments.
   -> ( fun
        -> [Term uni fun]
-       -> Either SomeException (BuiltinResultU (Evaluated (Term uni fun)))
+       -> Either SomeException ()
        -> PropertyT IO ()
      )
   {-^ A function that takes a builtin function, a list of arguments, and the evaluation
@@ -132,9 +134,9 @@ prop_builtinEvaluation runtimes bn mkGen f = property $ do
     eval
       :: [Term uni fun]
       -> BuiltinRuntime (Evaluated (Term uni fun))
-      -> BuiltinResultU (Evaluated (Term uni fun))
-    eval [] (BuiltinCostedResult _ y) =
-      y
+      -> ()
+    eval [] (BuiltinCostedResult _ finish) = case finish (# #) of
+      !_ -> ()
     eval (arg : args) (BuiltinExpectArgument toRuntime) =
       eval args (toRuntime (Evaluated arg))
     eval args (BuiltinExpectForce runtime) =

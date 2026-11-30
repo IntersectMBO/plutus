@@ -2,6 +2,7 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 
 module Evaluation.Machines
   ( test_machines
@@ -150,7 +151,7 @@ testCekValueLaziness =
     partial = Apply () (Builtin () AddInteger) one
     freeResult = BuiltinCostedResult (ExBudgetLast mempty)
     runtime AddInteger = BuiltinExpectArgument $ \_ ->
-      freeResult $
+      freeResult $ \_ ->
         BuiltinSuccessU
           ( VBuiltin
               SubtractInteger
@@ -158,13 +159,13 @@ testCekValueLaziness =
               (runtime SubtractInteger)
           )
     runtime SubtractInteger = BuiltinExpectArgument $ \_ ->
-      freeResult (BuiltinSuccessU (VCon $ someValue (1 :: Integer)))
+      freeResult (\_ -> BuiltinSuccessU (VCon $ someValue (1 :: Integer)))
     runtime _ = Prelude.error "Unexpected builtin"
     limited = restricting $ ExRestrictingBudget $ ExBudget 1000000 1000000
     expensive _ = BuiltinExpectArgument $ \_ ->
       BuiltinCostedResult
         (ExBudgetCons mempty $ ExBudgetLast $ ExBudget 2000000 0)
-        (Prelude.error "Unbudgeted builtin result was forced")
+        (\_ -> Prelude.error "Unbudgeted builtin result function was called")
     eval mode meanings term =
       cekResultToEither . _cekReportResult $
         runCekDeBruijn

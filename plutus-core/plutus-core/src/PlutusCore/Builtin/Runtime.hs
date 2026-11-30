@@ -4,6 +4,7 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE StrictData #-}
 {-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE UnboxedTuples #-}
 
 module PlutusCore.Builtin.Runtime where
 
@@ -22,18 +23,14 @@ builtin application (i.e. just the builtin with no arguments).
 Applying or type-instantiating a builtin peels off the corresponding constructor from its
 'BuiltinRuntime'.
 
-'BuiltinCostedResult' contains the cost (an 'ExBudgetStream') and the result (a
-@BuiltinResultU val@) of the builtin application. The cost is stored strictly, since
-the evaluator is going to look at it and the result is stored lazily, since it's not supposed to
-be forced before accounting for the cost of the application. If the cost exceeds the available
-budget, the evaluator discards the result of the builtin application without ever forcing it and
-terminates with evaluation failure. Allowing the user to compute something that they don't have
-the budget for would be a major bug.
+'BuiltinCostedResult' stores the cost and a function that computes the unboxed outcome.
+The evaluator calls this function only after spending the entire budget stream. If the
+budget runs out, it discards the function without evaluating the denotation.
 
 Evaluators that ignore the entire concept of costing (e.g. the CK machine) may of course force
 the result of the builtin application unconditionally. -}
 data BuiltinRuntime (val :: UnliftedType)
-  = BuiltinCostedResult ExBudgetStream ~(BuiltinResultU val)
+  = BuiltinCostedResult ExBudgetStream ((# #) -> BuiltinResultU val)
   | BuiltinExpectArgument (val -> BuiltinRuntime val)
   | BuiltinExpectForce (BuiltinRuntime val)
 
@@ -53,10 +50,7 @@ instance NoThunks (BuiltinRuntime val) where
         -- This is a workaround to make it build (default is buildable:False). See `cabal.project`
         BuiltinCostedResult _ _    -> pure . Just $ ThunkInfo ctx
 #endif
-        -- This one doesn't do much. It only checks that the function stored in the 'BuiltinArrow'
-        -- is in WHNF. The function may contain thunks inside of it. Not sure if it's possible to do
-        -- better, since the final 'BuiltinCostedResult' contains a thunk for the result of the
-        -- builtin application anyway.
+        -- Check the argument function itself. Its closure may capture unevaluated terms.
         BuiltinExpectArgument f    -> noThunks ctx (OnlyCheckWhnfNamed @"builtin argument function" f)
         BuiltinExpectForce runtime -> noThunks ctx runtime
 
@@ -113,7 +107,7 @@ instance (Bounded fun, Enum fun) => NoThunks (BuiltinsRuntime fun val) where
   showTypeOf = const "PlutusCore.Builtin.Runtime.BuiltinsRuntime"
 
 builtinRuntimeFailure :: BuiltinError -> BuiltinRuntime val
-builtinRuntimeFailure err = BuiltinCostedResult (ExBudgetLast mempty) (BuiltinFailureU (builtinErrorLogs err) err)
+builtinRuntimeFailure err = BuiltinCostedResult (ExBudgetLast mempty) (\_ -> BuiltinFailureU (builtinErrorLogs err) err)
 -- See Note [INLINE and OPAQUE on error-related definitions].
 {-# OPAQUE builtinRuntimeFailure #-}
 

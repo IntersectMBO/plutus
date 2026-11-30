@@ -555,7 +555,7 @@ makeKnownCoerce
   :: forall b term a
    . (MakeKnownIn DefaultUni term b, Coercible a b)
   => a -> BuiltinResultU term
-makeKnownCoerce = coerceArg $ makeKnown @_ @_ @b
+makeKnownCoerce x = makeKnown @_ @_ @b (coerce x)
 {-# INLINE makeKnownCoerce #-}
 
 -- | Call 'readKnown', then 'coerce' the argument.
@@ -580,7 +580,7 @@ makeKnownAsInteger
   :: forall term a
    . (KnownBuiltinTypeIn DefaultUni term Integer, Integral a)
   => a -> BuiltinResultU term
-makeKnownAsInteger = makeKnown . toInteger
+makeKnownAsInteger x = makeKnown (toInteger x)
 {-# INLINE makeKnownAsInteger #-}
 
 readKnownAsInteger

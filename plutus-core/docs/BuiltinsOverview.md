@@ -300,15 +300,9 @@ Here's how the type of runtime denotations is defined:
 -- Applying or type-instantiating a builtin peels off the corresponding constructor from its
 -- 'BuiltinRuntime'.
 --
--- 'BuiltinCostedResult' contains the cost (an 'ExBudgetStream') and the result (a
--- @BuiltinResultU val@) of the builtin application. The cost is stored strictly, since
--- the evaluator is going to look at it and the result is stored lazily, since it's not supposed to
--- be forced before accounting for the cost of the application. If the cost exceeds the available
--- budget, the evaluator discards the result of the builtin application without ever forcing it and
--- terminates with evaluation failure. Allowing the user to compute something that they don't have
--- the budget for would be a major bug.
+-- The evaluator calls the result function after spending the budget stream.
 data BuiltinRuntime (val :: UnliftedType)
-    = BuiltinCostedResult ExBudgetStream ~(BuiltinResultU val)
+    = BuiltinCostedResult ExBudgetStream ((# #) -> BuiltinResultU val)
     | BuiltinExpectArgument (val -> BuiltinRuntime val)
     | BuiltinExpectForce (BuiltinRuntime val)
 ```

@@ -9,6 +9,7 @@
 {-# LANGUAGE StandaloneKindSignatures #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE UndecidableInstances #-}
 {-# LANGUAGE UnliftedDatatypes #-}
 
@@ -290,7 +291,7 @@ evalBuiltinApp
   -> BuiltinRuntime (CkValueU uni fun)
   -> CkM uni fun s (Term TyName Name uni fun ())
 evalBuiltinApp stack term runtime = case runtime of
-  BuiltinCostedResult _ getFXs -> case getFXs of
+  BuiltinCostedResult _ getFXs -> case getFXs (# #) of
     BuiltinSuccessU y -> stack <| y
     BuiltinSuccessWithLogsU logs y -> emitCkM logs *> (stack <| y)
     BuiltinFailureU logs err -> emitCkM logs *> throwBuiltinErrorWithCause term err

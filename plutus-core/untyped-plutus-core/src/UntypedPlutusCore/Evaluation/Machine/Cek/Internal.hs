@@ -19,6 +19,7 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE UndecidableInstances #-}
 {-# LANGUAGE UnliftedDatatypes #-}
 {-# LANGUAGE ViewPatterns #-}
@@ -299,15 +300,16 @@ a lifted result. Builtin arguments and results also use @CekValueU@. The lifted 
 occupies one pointer.
 
 The discharged term in @VBuiltin@ stays lazy even though the outer value is unlifted.
-The result thunk in @BuiltinCostedResult@ delays construction of @BuiltinResultU@
-until the evaluator has spent the entire budget stream.
+The result function in @BuiltinCostedResult@ returns its unboxed outcome after the
+evaluator has spent the entire budget stream.
 -}
 
 -- | Values for the CEK machine. See Note [Unlifted CEK values].
 type CekValueU :: (GHC.Type -> GHC.Type) -> GHC.Type -> GHC.Type -> UnliftedType
 data CekValueU uni fun ann
   = -- This bang gave us a 1-2% speed-up at the time of writing.
-    VCon !(Some (ValueOf uni))
+    -- Store a builtin's universe tag and payload directly in the machine value.
+    VCon {-# UNPACK #-} !(Some (ValueOf uni))
   | VDelay !(NTerm uni fun ann) !(CekValEnv uni fun ann)
   | VLamAbs !NamedDeBruijn !(NTerm uni fun ann) !(CekValEnv uni fun ann)
   | {-| A partial builtin application, accumulating arguments for eventual full application.
@@ -1215,7 +1217,7 @@ enterComputeCek = computeCek
             spendBudgets (ExBudgetCons budget budgets) =
               spendBudget exCat budget *> spendBudgets budgets
         spendBudgets budgets0
-        case getFXs of
+        case getFXs (# #) of
           BuiltinSuccessU y ->
             returnCek ctx y
           BuiltinSuccessWithLogsU logs y -> do

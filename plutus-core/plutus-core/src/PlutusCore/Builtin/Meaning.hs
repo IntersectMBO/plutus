@@ -263,7 +263,9 @@ instance
       -- computation inside, but that would slow things down a bit and the current strategy is
       -- reasonable enough.
       builtinRuntimeFailure
-      (\(x, cost) -> BuiltinCostedResult cost $ makeKnown x)
+      -- The evaluator calls the result function once after spending the cost. With
+      -- oneShot, GHC can compute x inside it and avoid a separate thunk for the denotation.
+      (\(x, cost) -> BuiltinCostedResult cost (oneShot (\_ -> makeKnown x)))
   {-# INLINE toMonoF #-}
 
 {- Note [One-shotting runtime denotations]

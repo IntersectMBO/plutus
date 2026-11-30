@@ -15,6 +15,7 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 {-| The CEK machine.
@@ -482,7 +483,7 @@ evalBuiltinApp ctx fun term runtime = case runtime of
         spendBudgets (ExBudgetCons budget budgets) =
           spendBudget exCat budget *> spendBudgets budgets
     spendBudgets budgets0
-    case getFXs of
+    case getFXs (# #) of
       BuiltinSuccessU y ->
         returnCek ctx y
       BuiltinSuccessWithLogsU logs y -> do

@@ -1,4 +1,5 @@
 {-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE ViewPatterns #-}
 
 {-| This module mirrors 'PlutusIR.Transform.EvaluateBuiltins', adapted for UPLC's
@@ -51,7 +52,7 @@ evaluateBuiltins preserveLogging binfo costModel =
       -> AppCtx name uni fun a
       -> Maybe (Term name uni fun ())
     eval (BuiltinCostedResult _ getFXs) AppCtxEnd =
-      case getFXs of
+      case getFXs (# #) of
         BuiltinSuccessU (Evaluated y) -> Just y
         BuiltinSuccessWithLogsU _ (Evaluated y) -> if preserveLogging then Nothing else Just y
         BuiltinFailureU {} -> Nothing
