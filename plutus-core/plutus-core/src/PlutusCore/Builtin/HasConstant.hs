@@ -5,6 +5,7 @@
 
 module PlutusCore.Builtin.HasConstant
   ( BuiltinError (..)
+  , UnliftingEvaluationError (..)
   , notAConstant
   , HasConstant (..)
   , HasConstantIn
@@ -35,9 +36,9 @@ see Note [The CostingPart constraint in mkMachineVariantParameters].
 -- | Ensures that @term@ has a 'Constant'-like constructor to lift values to and unlift values from.
 class HasConstant term where
   -- Switching from 'MonadError' to 'Either' here gave us a speedup of 2-4%.
-  {-| Unwrap from a 'Constant'-like constructor throwing an 'UnliftingError' if the provided
-  @term@ is not a wrapped Haskell value. -}
-  asConstant :: term -> Either BuiltinError (Some (ValueOf (UniOf term)))
+  {-| Unwrap the Haskell value from a 'Constant'-like constructor. Return an unlifting error if
+  the @term@ has a different constructor. -}
+  asConstant :: term -> Either UnliftingEvaluationError (Some (ValueOf (UniOf term)))
 
   -- | Wrap a Haskell value as a @term@.
   fromConstant :: Some (ValueOf (UniOf term)) -> term

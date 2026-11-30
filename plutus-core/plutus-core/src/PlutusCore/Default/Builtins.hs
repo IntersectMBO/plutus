@@ -55,7 +55,6 @@ import PlutusCore.Crypto.Secp256k1
   )
 
 import Codec.Serialise (serialise)
-import Control.Monad.Except (throwError)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Lazy qualified as BSL
@@ -815,7 +814,7 @@ check that the value inside of it is a list (by matching on the type tag):
             nullListDenotation (SomeConstant (Some (ValueOf uniListA xs))) = do
                 case uniListA of
                     DefaultUniList _ -> pure $ null xs
-                    _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
+                    _ -> throwStructuralUnliftingError "Expected a list but got something else"
             {-# INLINE nullListDenotation #-}
         in makeBuiltinMeaning
             nullListDenotation
@@ -836,7 +835,7 @@ Here's a similar built-in function:
                     DefaultUniPair uniA _ ->              -- [1]
                         pure . fromValueOf uniA $ fst xy  -- [2]
                     _ ->
-                        throwError $ structuralUnliftingError "Expected a pair but got something else"
+                        throwStructuralUnliftingError "Expected a pair but got something else"
             {-# INLINE fstPairDenotation #-}
         in makeBuiltinMeaning
             fstPairDenotation
@@ -856,7 +855,7 @@ manual unlifting for arguments having non-monomorphized polymorphic built-in typ
                     DefaultUniList _ -> pure $ case xs of
                         []    -> a
                         _ : _ -> b
-                    _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
+                    _ -> throwStructuralUnliftingError "Expected a list but got something else"
             {-# INLINE chooseListDenotation #-}
         in makeBuiltinMeaning
             chooseListDenotation
@@ -880,9 +879,9 @@ Our final example is this:
                     DefaultUniList uniA' -> case uniA `geq` uniA' of       -- [1]
                         Just Refl ->                                       -- [2]
                             pure . fromValueOf uniListA $ x : xs           -- [3]
-                        Nothing -> throwError $ structuralUnliftingError
+                        Nothing -> throwStructuralUnliftingError
                             "The type of the value does not match the type of elements in the list"
-                    _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
+                    _ -> throwStructuralUnliftingError "Expected a list but got something else"
             {-# INLINE mkConsDenotation #-}
         in makeBuiltinMeaning
             mkConsDenotation
@@ -1068,10 +1067,8 @@ do it quite yet, even though it worked (the Plutus Tx part wasn't implemented).
 -}
 
 {- Note [Structural vs operational errors within builtins]
-See the Haddock of 'EvaluationError' to understand why we sometimes use use @throwing
-_StructuralUnliftingError@ (to throw a "structural" evaluation error) and sometimes use 'fail' (to
-throw an "operational" evaluation error). Please respect the distinction when adding new built-in
-functions.
+Builtins use @throwStructuralUnliftingError@ for structural errors and @fail@ for operational
+errors. See the Haddock of 'EvaluationError' for the distinction.
 -}
 
 instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
@@ -1660,7 +1657,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             DefaultUniPair uniA _ -> pure . fromValueOf uniA $ fst xy
             _ ->
               -- See Note [Structural vs operational errors within builtins].
-              throwError $ structuralUnliftingError "Expected a pair but got something else"
+              throwStructuralUnliftingError "Expected a pair but got something else"
         {-# INLINE fstPairDenotation #-}
      in makeBuiltinMeaning
           fstPairDenotation
@@ -1672,7 +1669,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             DefaultUniPair _ uniB -> pure . fromValueOf uniB $ snd xy
             _ ->
               -- See Note [Structural vs operational errors within builtins].
-              throwError $ structuralUnliftingError "Expected a pair but got something else"
+              throwStructuralUnliftingError "Expected a pair but got something else"
         {-# INLINE sndPairDenotation #-}
      in makeBuiltinMeaning
           sndPairDenotation
@@ -1687,7 +1684,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
               _ : _ -> b
             _ ->
               -- See Note [Structural vs operational errors within builtins].
-              throwError $ structuralUnliftingError "Expected a list but got something else"
+              throwStructuralUnliftingError "Expected a list but got something else"
         {-# INLINE chooseListDenotation #-}
      in makeBuiltinMeaning
           chooseListDenotation
@@ -1703,10 +1700,9 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
               DefaultUniList uniA' -> case uniA `geq` uniA' of
                 Just Refl -> pure . fromValueOf uniListA $ x : xs
                 Nothing ->
-                  throwError $
-                    structuralUnliftingError
-                      "The type of the value does not match the type of elements in the list"
-              _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
+                  throwStructuralUnliftingError
+                    "The type of the value does not match the type of elements in the list"
+              _ -> throwStructuralUnliftingError "Expected a list but got something else"
         {-# INLINE mkConsDenotation #-}
      in makeBuiltinMeaning
           mkConsDenotation
@@ -1718,7 +1714,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             DefaultUniList uniA -> case xs of
               [] -> fail "Expected a non-empty list but got an empty one"
               x : _ -> pure $ fromValueOf uniA x
-            _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
+            _ -> throwStructuralUnliftingError "Expected a list but got something else"
         {-# INLINE headListDenotation #-}
      in makeBuiltinMeaning
           headListDenotation
@@ -1731,7 +1727,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
               case xs of
                 [] -> fail "Expected a non-empty list but got an empty one"
                 _ : xs' -> pure $ fromValueOf uniListA xs'
-            _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
+            _ -> throwStructuralUnliftingError "Expected a list but got something else"
         {-# INLINE tailListDenotation #-}
      in makeBuiltinMeaning
           tailListDenotation
@@ -1741,7 +1737,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         nullListDenotation (SomeConstant (Some (ValueOf uniListA xs))) =
           case uniListA of
             DefaultUniList _uniA -> pure $ null xs
-            _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
+            _ -> throwStructuralUnliftingError "Expected a list but got something else"
         {-# INLINE nullListDenotation #-}
      in makeBuiltinMeaning
           nullListDenotation
@@ -2384,11 +2380,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
                 -- again, we wouldn't be able to capitalize on such a speedup anyway.
                 IP _ -> case drop maxBound xs of
                   [] -> pure []
-                  _ ->
-                    throwError $
-                      structuralUnliftingError
-                        "Panic: unreachable clause executed"
-            _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
+                  _ -> throwStructuralUnliftingError "Panic: unreachable clause executed"
+            _ -> throwStructuralUnliftingError "Expected a list but got something else"
         {-# INLINE dropListDenotation #-}
      in makeBuiltinMeaning
           dropListDenotation
@@ -2398,7 +2391,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         lengthOfArrayDenotation (SomeConstant (Some (ValueOf uni vec))) =
           case uni of
             DefaultUniArray _uniA -> pure $ Vector.length vec
-            _ -> throwError $ structuralUnliftingError "Expected an array but got something else"
+            _ -> throwStructuralUnliftingError "Expected an array but got something else"
         {-# INLINE lengthOfArrayDenotation #-}
      in makeBuiltinMeaning lengthOfArrayDenotation (runCostingFunOneArgument . paramLengthOfArray)
   toBuiltinMeaning _semvar ListToArray =
@@ -2407,7 +2400,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           case uniListA of
             DefaultUniList uniA ->
               pure $ fromValueOf (DefaultUniArray uniA) $ Vector.fromListN (length xs) xs
-            _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
+            _ -> throwStructuralUnliftingError "Expected a list but got something else"
         {-# INLINE listToArrayDenotation #-}
      in makeBuiltinMeaning listToArrayDenotation (runCostingFunOneArgument . paramListToArray)
   toBuiltinMeaning _semvar IndexArray =
@@ -2422,7 +2415,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
               -- See Note [Structural vs operational errors within builtins].
               -- The arguments are going to be printed in the "cause" part of the error
               -- message, so we don't need to repeat them here.
-              throwError $ structuralUnliftingError "Expected an array but got something else"
+              throwStructuralUnliftingError "Expected an array but got something else"
         {-# INLINE indexArrayDenotation #-}
      in makeBuiltinMeaning indexArrayDenotation (runCostingFunTwoArguments . paramIndexArray)
   toBuiltinMeaning _semvar Bls12_381_G1_multiScalarMul =
@@ -2509,7 +2502,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             DefaultUniArray uniA ->
               fromValueOf (DefaultUniList uniA) <$> Arrays.multiIndexArray vec indices
             _ ->
-              throwError $ structuralUnliftingError "Expected an array but got something else"
+              throwStructuralUnliftingError "Expected an array but got something else"
         {-# INLINE multiIndexArrayDenotation #-}
      in makeBuiltinMeaning
           multiIndexArrayDenotation

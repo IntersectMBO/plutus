@@ -16,6 +16,7 @@ module PlutusCore.Builtin.Result
   , underTypeError
   , operationalUnliftingError
   , structuralUnliftingError
+  , throwStructuralUnliftingError
   , emit
   , withLogs
   , throwing
@@ -49,7 +50,7 @@ newtype UnliftingEvaluationError = MkUnliftingEvaluationError
   deriving stock (Show, Eq)
   deriving newtype (NFData)
 
--- | The type of errors that 'readKnown' and 'makeKnown' can return.
+-- | The errors that can occur during builtin application.
 data BuiltinError
   = BuiltinUnliftingEvaluationError UnliftingEvaluationError
   | BuiltinEvaluationFailure
@@ -104,9 +105,9 @@ instance Pretty BuiltinError where
   pretty BuiltinEvaluationFailure = "Builtin evaluation failure"
 
 {- Note [INLINE and OPAQUE on error-related definitions]
-We mark error-related definitions such as prisms like 'structuralUnliftingError' and regular
-functions like 'notAConstant' with @INLINE@, because this produces significantly less cluttered
-GHC Core. Not doing so results in 20+% larger Core for builtins.
+We mark error-related definitions such as 'structuralUnliftingError' and 'notAConstant' with
+@INLINE@ because this produces significantly less cluttered GHC Core. Without it, Core for builtins is over
+20% larger.
 
 However in a few specific cases we use @OPAQUE@ instead to get tighter Core. @OPAQUE@ is the
 same as @NOINLINE@ except the former _actually_ prevents GHC from inlining the definition unlike the
@@ -118,31 +119,26 @@ Such cases tend to be functions returning a value of a concrete error type (as o
 variable).
 -}
 
--- See Note [Ignoring context in OperationalError].
-{-| Construct a prism focusing on the @*EvaluationFailure@ part of @err@ by taking
-that @*EvaluationFailure@ and
-
-1. pretty-printing and embedding it into an 'UnliftingError' for the setter part of the prism
-2. returning it directly for the opposite direction (there's no other way to convert an
-   'UnliftingError' to an evaluation failure, since the latter doesn't carry any content)
-
-This is useful for providing 'AsUnliftingError' instances for types such as 'CkUserError' and
-'CekUserError'. -}
-operationalUnliftingError :: Text -> BuiltinError
+operationalUnliftingError :: Text -> UnliftingEvaluationError
 operationalUnliftingError =
-  BuiltinUnliftingEvaluationError . MkUnliftingEvaluationError . OperationalError . MkUnliftingError
+  MkUnliftingEvaluationError . OperationalError . MkUnliftingError
 {-# INLINE operationalUnliftingError #-}
 
-structuralUnliftingError :: Text -> BuiltinError
+structuralUnliftingError :: Text -> UnliftingEvaluationError
 structuralUnliftingError =
-  BuiltinUnliftingEvaluationError . MkUnliftingEvaluationError . StructuralError . MkUnliftingError
+  MkUnliftingEvaluationError . StructuralError . MkUnliftingError
 {-# INLINE structuralUnliftingError #-}
 
-notAConstant :: BuiltinError
+throwStructuralUnliftingError :: Text -> BuiltinResult a
+throwStructuralUnliftingError =
+  throwError . BuiltinUnliftingEvaluationError . structuralUnliftingError
+{-# INLINE throwStructuralUnliftingError #-}
+
+notAConstant :: UnliftingEvaluationError
 notAConstant = structuralUnliftingError "Not a constant"
 {-# INLINE notAConstant #-}
 
-underTypeError :: BuiltinError
+underTypeError :: UnliftingEvaluationError
 underTypeError = structuralUnliftingError "Panic: 'TypeError' was bypassed"
 {-# INLINE underTypeError #-}
 

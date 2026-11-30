@@ -303,7 +303,7 @@ typeMismatchError uniExp uniAct =
 -- user code), which can be non-trivial for such performance-sensitive code (see e.g. '(#.)' and
 -- 'coerceArg') and there is no abstraction barrier anyway.
 -- | The monad that 'readKnown' runs in.
-type ReadKnownM = Either BuiltinError
+type ReadKnownM = Either UnliftingEvaluationError
 
 -- See Note [Unlifting a term as a value of a built-in type].
 -- | Convert a constant embedded into a PLC term to the corresponding Haskell value.
@@ -318,8 +318,7 @@ readKnownConstant val =
       -- optimize some of the matching away.
       case uniExp `geqL` uniAct of
         EvaluationSuccess Refl -> pure x
-        EvaluationFailure ->
-          throwError . BuiltinUnliftingEvaluationError $ typeMismatchError uniExp uniAct
+        EvaluationFailure -> throwError $ typeMismatchError uniExp uniAct
 {-# INLINE readKnownConstant #-}
 
 {-| A non-empty spine. Isomorphic to 'NonEmpty', except is strict and is defined as a single
@@ -441,7 +440,7 @@ readKnownSelf
   :: (ReadKnown val a, BuiltinErrorToEvaluationError structural operational)
   => val -> Either (ErrorWithCause (EvaluationError structural operational) val) a
 readKnownSelf val =
-  fromRightM (flip throwErrorWithCause val . builtinErrorToEvaluationError) $ readKnown val
+  fromRightM (throwBuiltinErrorWithCause val . BuiltinUnliftingEvaluationError) $ readKnown val
 {-# INLINE readKnownSelf #-}
 
 instance MakeKnownIn uni val a => MakeKnownIn uni val (BuiltinResult a) where
@@ -469,7 +468,7 @@ instance
   )
   => MakeKnownIn uni val (EvaluationResult a)
   where
-  makeKnown _ = throwError underTypeError
+  makeKnown _ = throwError $ BuiltinUnliftingEvaluationError underTypeError
   {-# INLINE makeKnown #-}
 
 instance

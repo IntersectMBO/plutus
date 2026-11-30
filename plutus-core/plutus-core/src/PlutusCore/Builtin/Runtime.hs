@@ -6,7 +6,7 @@ module PlutusCore.Builtin.Runtime where
 
 import PlutusPrelude
 
-import PlutusCore.Builtin.KnownType
+import PlutusCore.Builtin.Result
 import PlutusCore.Evaluation.Machine.ExBudgetStream
 
 import Control.DeepSeq
@@ -107,8 +107,9 @@ instance (Bounded fun, Enum fun) => NoThunks (BuiltinsRuntime fun val) where
     wNoThunks ctx (BuiltinsRuntime env) = allNoThunks $ map (wNoThunks ctx . env) enumerate
     showTypeOf = const "PlutusCore.Builtin.Runtime.BuiltinsRuntime"
 
-builtinRuntimeFailure :: BuiltinError -> BuiltinRuntime val
-builtinRuntimeFailure = BuiltinCostedResult (ExBudgetLast mempty) . throwError
+builtinRuntimeFailure :: UnliftingEvaluationError -> BuiltinRuntime val
+builtinRuntimeFailure =
+    BuiltinCostedResult (ExBudgetLast mempty) . throwError . BuiltinUnliftingEvaluationError
 -- See Note [INLINE and OPAQUE on error-related definitions].
 {-# OPAQUE builtinRuntimeFailure #-}
 

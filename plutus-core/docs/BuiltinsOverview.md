@@ -366,10 +366,11 @@ class uni ~ UniOf val => ReadKnownIn uni val a where
 `ReadKnownIn` only contains one method, `readKnown`, whose non-`default` type signature specifies that the function converts a PLC value (each evaluator defines its own type of values, hence we have to be generic) to a Haskell value (it can be `Integer`, `Bool` etc, hence we have to be generic here too) in the `ReadKnownM` monad, which is just a fancy name for `Either`:
 
 ```haskell
-type ReadKnownM = Either BuiltinError
+type ReadKnownM = Either UnliftingEvaluationError
 ```
 
-where `BuiltinError` can carry arbitrary `Text`, so that it's possible to throw unlifting errors like `"Can't unlift to 'Void'"` or `"Out of bounds of 'Word8'"`.
+An `UnliftingEvaluationError` carries a `Text` message and distinguishes structural failures
+(such as a type mismatch) from operational failures (such as an integer outside the `Word8` range).
 
 The `default` type signature of `readKnown` says that unlifting of a `val` to `a` is always possible if `KnownBuiltinType val a` holds, which is a product of a bunch of constraints:
 
@@ -385,9 +386,9 @@ but here we're only interested in one, `HasConstantIn`, defined in the `PlutusCo
 -- 'Constant'-like constructors too and we lift to / unlift from those in tests.
 -- | Ensures that @term@ has a 'Constant'-like constructor to lift values to and unlift values from.
 class HasConstant term where
-    -- | Unwrap from a 'Constant'-like constructor throwing an 'UnliftingError' if the provided
-    -- @term@ is not a wrapped Haskell value.
-    asConstant :: term -> Either BuiltinError (Some (ValueOf (UniOf term)))
+    -- | Unwrap the Haskell value from a 'Constant'-like constructor. Return an unlifting error if
+    -- the @term@ has a different constructor.
+    asConstant :: term -> Either UnliftingEvaluationError (Some (ValueOf (UniOf term)))
 
     -- | Wrap a Haskell value as a @term@.
     fromConstant :: Some (ValueOf (UniOf term)) -> term
