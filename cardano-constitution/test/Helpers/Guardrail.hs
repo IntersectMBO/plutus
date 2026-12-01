@@ -16,7 +16,7 @@ module Helpers.Guardrail
   , treasuryCut
   , monetaryExpansion
   , executionUnitPrices
-  , minFeeRefScriptCoinsPerByte
+  , minFeeRefScriptCostPerByte
   , maxBlockBodySize
   , maxTxSize
   , maxBlockExecutionUnits
@@ -35,7 +35,7 @@ module Helpers.Guardrail
   , dRepVotingThresholds
   , poolVotingThresholds
   , govActionLifetime
-  , committeeMaxTermLimit
+  , committeeMaxTermLength
   , committeeMinSize
   , ignoreTestBecauseIf
   , getGuardrailTestGroup
@@ -245,15 +245,18 @@ executionUnitPrices =
         `WithinDomain` (0.0, 1.0)
     ]
 
-minFeeRefScriptCoinsPerByte :: Guardrail (Param (Scalar Rational))
-minFeeRefScriptCoinsPerByte =
+minFeeRefScriptCostPerByte :: Guardrail (Param (Scalar Rational))
+minFeeRefScriptCostPerByte =
   Param @Rational
     33
-    "minFeeRefScriptCoinsPerByte"
-    1
-    [ ("MFRS-01", "minFeeRefScriptCoinsPerByte must not exceed 1,000 (0.001 ada)")
+    "minFeeRefScriptCostPerByte"
+    15
+    [ ("MFRS-01a", "minFeeRefScriptCostPerByte must not exceed 1,000 (0.001 ada)")
         `MustNotBe` NG (1_000 % 1)
-    , ("MFRS-02", "minFeeRefScriptCoinsPerByte must not be negative") `MustNotBe` NL (0 % 1)
+    , ("MFRS-02a", "minFeeRefScriptCostPerByte must not be negative") `MustNotBe` NL (0 % 1)
+    , ("MFRS-08", "minFeeRefScriptCostPerByte must be at least 15 lovelace per byte")
+        `MustNotBe` NL (15 % 1)
+    , ("MFRS-05", "minFeeRefScriptCostPerByte must not be zero") `MustNotBe` NEQ (0 % 1)
     ]
     `WithinDomain` (-5_000, 10_000)
 
@@ -372,6 +375,7 @@ poolRetireMaxEpoch =
     "poolRetireMaxEpoch"
     18
     [ ("PRME-01", "poolRetireMaxEpoch must not be negative") `MustNotBe` NL 0
+    , ("PRME-02a", "poolRetireMaxEpoch must not be lower than 1") `MustNotBe` NL 1
     ]
     `WithinDomain` (-5_000, 10_000)
 
@@ -456,8 +460,8 @@ poolVotingThresholds =
         0
         "motionNoConfidence"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-NC-01", "No confidence action thresholds must be in the range 51%-75%")
             `MustNotBe` NL (51 % 100)
         , ("VT-NC-01b", "No confidence action thresholds must be in the range 51%-75%")
@@ -468,8 +472,8 @@ poolVotingThresholds =
         1
         "committeeNormal"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-CC-01", "Update Constitutional Committee action thresholds must be in the range 51%-90%")
             `MustNotBe` NL (51 % 100)
         , ("VT-CC-01b", "Update Constitutional Committee action thresholds must be in the range 51%-90%")
@@ -480,8 +484,8 @@ poolVotingThresholds =
         2
         "committeeNoConfidence"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-CC-01", "Update Constitutional Committee action thresholds must be in the range 51%-90%")
             `MustNotBe` NL (51 % 100)
         , ("VT-CC-01b", "Update Constitutional Committee action thresholds must be in the range 51%-90%")
@@ -492,8 +496,8 @@ poolVotingThresholds =
         3
         "hardForkInitiation"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-HF-01", "Hard fork action thresholds must be in the range 51%-80%")
             `MustNotBe` NL (51 % 100)
         , ("VT-HF-01b", "Hard fork action thresholds must be in the range 51%-80%")
@@ -504,8 +508,10 @@ poolVotingThresholds =
         4
         "ppSecurityGroup"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
+        , ("VT-GEN-02a", "Security group threshold must be at least 51%") `MustNotBe` NL (51 % 100)
+        , ("VT-GEN-02a-upper", "Security group threshold must be at most 75%") `MustNotBe` NG (75 % 100)
         ]
         `WithinDomain` (0, 1.5)
     ]
@@ -519,8 +525,8 @@ dRepVotingThresholds =
         0
         "motionNoConfidence"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-NC-01", "No confidence action thresholds must be in the range 51%-75%")
             `MustNotBe` NL (51 % 100)
         , ("VT-NC-01b", "No confidence action thresholds must be in the range 51%-75%")
@@ -531,8 +537,8 @@ dRepVotingThresholds =
         1
         "committeeNormal"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-CC-01", "Update Constitutional Committee action thresholds must be in the range 51%-90%")
             `MustNotBe` NL (51 % 100)
         , ("VT-CC-01b", "Update Constitutional Committee action thresholds must be in the range 51%-90%")
@@ -543,8 +549,8 @@ dRepVotingThresholds =
         2
         "committeeNoConfidence"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-CC-01", "Update Constitutional Committee action thresholds must be in the range 51%-90%")
             `MustNotBe` NL (51 % 100)
         , ("VT-CC-01b", "Update Constitutional Committee action thresholds must be in the range 51%-90%")
@@ -555,8 +561,8 @@ dRepVotingThresholds =
         3
         "updateConstitution"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ( "VT-CON-01"
           , "New Constitution or guardrails script action thresholds must be in the range 65%-90%"
           )
@@ -571,8 +577,8 @@ dRepVotingThresholds =
         4
         "hardForkInitiation"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-HF-01", "Hard fork action thresholds must be in the range 51%-80%") `MustNotBe` NL (51 % 100)
         , ("VT-HF-01b", "Hard fork action thresholds must be in the range 51%-80%") `MustNotBe` NG (80 % 100)
         ]
@@ -581,8 +587,8 @@ dRepVotingThresholds =
         5
         "ppNetworkGroup"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-GEN-02", "Economic, network, and technical parameters thresholds must be in the range 51%-75%")
             `MustNotBe` NL (51 % 100)
         , ( "VT-GEN-02b"
@@ -595,8 +601,8 @@ dRepVotingThresholds =
         6
         "ppEconomicGroup"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-GEN-02", "Economic, network, and technical parameters thresholds must be in the range 51%-75%")
             `MustNotBe` NL (51 % 100)
         , ( "VT-GEN-02b"
@@ -609,8 +615,8 @@ dRepVotingThresholds =
         7
         "ppTechnicalGroup"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-GEN-02", "Economic, network, and technical parameters thresholds must be in the range 51%-75%")
             `MustNotBe` NL (51 % 100)
         , ( "VT-GEN-02b"
@@ -623,8 +629,8 @@ dRepVotingThresholds =
         8
         "ppGovernanceGroup"
         (4 % 5)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         , ("VT-GOV-01", "Governance parameter thresholds must be in the range 75%-90%")
             `MustNotBe` NL (75 % 100)
         , ("VT-GOV-01b", "Governance parameter thresholds must be in the range 75%-90%")
@@ -635,8 +641,8 @@ dRepVotingThresholds =
         9
         "treasuryWithdrawal"
         (2 % 3)
-        [ ("VT-GEN-01", "All thresholds must be in the range 50%-100%") `MustNotBe` NL (1 % 2)
-        , ("VT-GEN-01b", "All thresholds must be in the range 50%-100%") `MustNotBe` NG (1 % 1)
+        [ ("VT-GEN-01", "All thresholds must exceed 50%") `MustNotBe` NLEQ (1 % 2)
+        , ("VT-GEN-01b", "All thresholds must be at most 100%") `MustNotBe` NG (1 % 1)
         ]
         `WithinDomain` (0, 1.5)
     ]
@@ -652,19 +658,19 @@ govActionLifetime =
     ]
     `WithinDomain` (-10, 100)
 
-committeeMaxTermLimit :: Guardrail (Param (Scalar Integer))
-committeeMaxTermLimit =
+committeeMaxTermLength :: Guardrail (Param (Scalar Integer))
+committeeMaxTermLength =
   Param @Integer
     28
-    "committeeMaxTermLimit"
+    "committeeMaxTermLength"
     50
-    [ ("CMTL-01", "committeeMaxTermLimit must not be zero") `MustNotBe` NEQ 0
-    , ("CMTL-02", "committeeMaxTermLimit must not be negative") `MustNotBe` NL 0
-    , ( "CMTL-03"
-      , "committeeMaxTermLimit must not be lower than 18 epochs (90 days, or approximately 3 months)"
+    [ ("CMTL-01a", "committeeMaxTermLength must not be zero") `MustNotBe` NEQ 0
+    , ("CMTL-02a", "committeeMaxTermLength must not be negative") `MustNotBe` NL 0
+    , ( "CMTL-03a"
+      , "committeeMaxTermLength must not be lower than 18 epochs (90 days, or approximately 3 months)"
       )
         `MustNotBe` NL 18
-    , ("CMTL-04", "committeeMaxTermLimit must not exceed 293 epochs (approximately 4 years)")
+    , ("CMTL-04a", "committeeMaxTermLength must not exceed 293 epochs (approximately 4 years)")
         `MustNotBe` NG 293
     ]
     `WithinDomain` (-10, 400)
@@ -891,11 +897,36 @@ boundaries' domain' x =
       (start, end) = case xs of
         [] -> error "No domain to choose values from"
         xs' -> (fst $ head xs', snd $ last xs')
-   in case (start, end) of
-        (Open a, Open b) -> (boundaryPred $ Open a, boundarySucc $ Open b)
-        (Closed a, Open b) -> (a, boundarySucc $ Open b)
-        (Open a, Closed b) -> (boundaryPred $ Open a, b)
+   in -- An open boundary (e.g. from "not equal to x" at the edge of the range) excludes x,
+      -- so the in-range bound is the nearest value inside it, not x itself.
+      case (start, end) of
+        (Open a, Open b) -> (boundarySucc $ Closed a, boundaryPred $ Closed b)
+        (Closed a, Open b) -> (a, boundaryPred $ Closed b)
+        (Open a, Closed b) -> (boundarySucc $ Closed a, b)
         (Closed a, Closed b) -> (a, b)
+
+{-| The in-range bounds of a parameter, each paired with the nearest value just outside it.
+For a closed boundary @a@ these are @a@ and its neighbour outside the range.
+For an open boundary @a@ (e.g. "must not be zero" at the edge of the range) @a@ itself is
+the nearest value outside, and the in-range bound is its neighbour inside. Taking @a@
+directly avoids searching for the neighbour of a value that is already a tight bound,
+which for rationals near zero would walk the Stern-Brocot tree for ~2^64 steps. -}
+boundariesWithOutside
+  :: (IntervalEnum a, HasDomain a, Num a, Ord a)
+  => Guardrail (Param (Scalar a))
+  -> ((a, a), (a, a))
+boundariesWithOutside x =
+  let constraints = map snd $ getAllRangeConstraints x
+      (start, end) = case gapsWithinRange (getDomain x) constraints of
+        [] -> error "No domain to choose values from"
+        xs' -> (fst $ head xs', snd $ last xs')
+      lowerPair = case start of
+        Closed a -> (a, boundaryPred $ Closed a)
+        Open a -> (boundarySucc $ Closed a, a)
+      upperPair = case end of
+        Closed b -> (b, boundarySucc $ Closed b)
+        Open b -> (boundaryPred $ Closed b, b)
+   in (lowerPair, upperPair)
 
 getDefaultValue :: Guardrail (Param (Scalar a)) -> a
 getDefaultValue (WithinDomain group _) = getDefaultValue group
@@ -1027,10 +1058,8 @@ testSet' toData' getParamId guardRail =
     paramNo = getParamIx guardRail
     paramName = getParamName guardRail
     paramId = getParamId paramNo paramName
-    (lower, upper) = boundaries guardRail
+    ((lower, predLower), (upper, succUpper)) = boundariesWithOutside guardRail
     (sd, ed) = getDomain guardRail
-    predLower = boundaryPred $ Closed lower
-    succUpper = boundarySucc $ Closed upper
 
 data GenericParam = forall a. MkGenericParam (Guardrail (Param a))
 
@@ -1051,12 +1080,12 @@ allParams =
   , MkGenericParam poolRetireMaxEpoch
   , MkGenericParam stakePoolTargetNum
   , MkGenericParam poolPledgeInfluence
-  , MkGenericParam minFeeRefScriptCoinsPerByte
+  , MkGenericParam minFeeRefScriptCostPerByte
   , MkGenericParam govDeposit
   , MkGenericParam dRepDeposit
   , MkGenericParam dRepActivity
   , MkGenericParam govActionLifetime
-  , MkGenericParam committeeMaxTermLimit
+  , MkGenericParam committeeMaxTermLength
   , MkGenericParam committeeMinSize
   , MkGenericParam monetaryExpansion
   , MkGenericParam treasuryCut
@@ -1083,5 +1112,44 @@ getMaxValue' gr@(Param {}) =
 getMaxValue' (WithinDomain gr _) = getMaxValue' gr
 getMaxValue' (ParamList _ _ xs) = toBuiltinData $ map getMaxValue' xs
 
+{-| The worst-case proposal: every configured parameter at once, each just below its upper bound.
+Used for the large budget goldens and the proposal-size check. -}
 getFakeLargeParamsChange :: [(ParamKey, BuiltinData)]
-getFakeLargeParamsChange = makeChangedParams getMaxValue' allParams
+getFakeLargeParamsChange =
+  sortOn fst $
+    modelled
+      ++ filter ((`notElem` map fst modelled) . fst) dijkstraLargeParamsChange
+  where
+    modelled = makeChangedParams getMaxValue' allParams
+
+{-| Dijkstra parameters (tags 34-48) that 'allParams' does not model yet.
+Each value is one step below its draft v7 upper bound, as 'getMaxValue'' picks values for the
+modelled parameters. Tag 38 is set rather than unset, and tag 46 is positive, so its range check
+runs. A tag that is later added to 'allParams' takes the model's value instead.
+Every value must stay valid: 'runForBudget' fails on a rejected proposal. -}
+dijkstraLargeParamsChange :: [(ParamKey, BuiltinData)]
+dijkstraLargeParamsChange =
+  [ (34, integer 2_097_152) -- maxRefScriptSizePerBlock (MRSB-03)
+  , (35, integer 307_200) -- maxRefScriptSizePerTx (MRST-03)
+  , (36, integer 25_600) -- refScriptCostStride (RSCS-03)
+  , (37, rational (5 % 4)) -- refScriptCostMultiplier (RSCM-03)
+  , (38, toBuiltinData (Just (justBelow (10_000 % 1)))) -- maxPledgeLeverage (MPL-02)
+  , (39, rational (1 % 2)) -- minPoolMargin (MPM-02)
+  , (40, integer 2_000) -- leiosAnnouncementPeriodLength (LAPL-02)
+  , (41, integer 6_000) -- leiosVotePeriodLength (LVPL-02)
+  , (42, integer 10_000) -- leiosDiffusionPeriodLength (LDPL-02)
+  , (43, integer 2_000) -- leiosCommitteeSize (LCS-09)
+  , (44, rational (9 % 10)) -- leiosQuorumStakeThreshold (LQST-04)
+  , (45, integer 600_000) -- maxEndorserBlockReferencesSize (MEBRS-03)
+  , (46, integer 12_000_000) -- maxEndorserBlockTxsSize (MEBTS-03)
+  , -- maxEndorserBlockExecutionUnits[memory, steps] (MEBEU-M-03, MEBEU-S-03)
+    (47, toBuiltinData [justBelow 7_000_000_000, justBelow (2_000_000_000_000 :: Integer)])
+  , (48, integer 30_000_000) -- maxRefScriptSizePerEndorserBlock (MRSEB-03)
+  ]
+  where
+    integer :: Integer -> BuiltinData
+    integer = toBuiltinData . justBelow
+    rational :: Rational -> BuiltinData
+    rational = toBuiltinData . justBelow
+    justBelow :: IntervalEnum a => a -> a
+    justBelow = boundaryPred . Closed

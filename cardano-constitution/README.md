@@ -110,6 +110,29 @@ This is the preferred method because, first, it does not require any prior Plutu
 and second, there can be extra sanity checks applied: e.g. when parsing/translating the JSON to `Config`
 or when using an external JSON schema validator.
 
+## Dijkstra draft v7 configuration
+
+The default configuration follows the Dijkstra constitution draft v7, `constitution-draft-v7.md`.
+Its Blake2b-256 anchor-data hash (CIP-0120), from `cardano-cli hash anchor-data --file-text`, is
+`5360042a33c17f07ddf8f5f86ab6ddbc1c622433fa9e5468c18faea038b3e931`.
+The parameter-update tags and list positions follow
+[the Dijkstra ledger CDDL at 1d78754a70](https://github.com/IntersectMBO/cardano-ledger/blob/1d78754a701073420ab1b36a315d487cbdba9153/eras/dijkstra/impl/cddl/data/dijkstra.cddl#L685).
+PARAM-01 limits updates to the parameters named in v7. Tag 38 accepts an unset pledge leverage.
+`maxEndorserBlockReferencesSize` (tag 45) accepts 15,000 through 600,000 bytes, inclusive.
+`maxEndorserBlockTxsSize` (tag 46) accepts zero or 90,112 through 12,000,000 bytes, inclusive.
+
+The reference-script and quorum bounds below include both endpoints.
+
+| Ledger tag | Draft v7 guardrails | Accepted range |
+| --- | --- | --- |
+| 33 | MFRS-08, MFRS-01a | 15–1,000 lovelace per byte |
+| 34 | MRSB-04, MRSB-03 | 409,600–2,097,152 bytes |
+| 35 | MRST-04, MRST-03 | 204,800–307,200 bytes |
+| 36 | RSCS-04, RSCS-03 | 20,480–25,600 bytes |
+| 37 | RSCM-02, RSCM-03 | 1.2–1.25 |
+| 44 | LQST-03, LQST-04 | 68%–90% of total active stake |
+| 48 | MRSEB-09, MRSEB-03 | 1,048,576–30,000,000 bytes |
+
 ## ChangedParameters Format
 
 In case of a `ParameterChange` governance action, the ledger will construct out of the proposed parameters, a `ChangedParameters` value,

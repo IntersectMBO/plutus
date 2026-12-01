@@ -6,6 +6,7 @@ import Cardano.Constitution.Validator.AnyOfTests qualified as AnyOfTests
 import Cardano.Constitution.Validator.Data.GoldenTests qualified as Data.GoldenTests
 import Cardano.Constitution.Validator.Data.PropTests qualified as Data.PropTests
 import Cardano.Constitution.Validator.Data.UnitTests qualified as Data.UnitTests
+import Cardano.Constitution.Validator.DijkstraGuardrailTests qualified as DijkstraGuardrailTests
 import Cardano.Constitution.Validator.GoldenTests qualified as GoldenTests
 import Cardano.Constitution.Validator.OptionalParamTests qualified as OptionalParamTests
 import Cardano.Constitution.Validator.PropTests qualified as PropTests
@@ -54,6 +55,7 @@ main = do
           , Data.UnitTests.singleParamTests
           , OptionalParamTests.tests
           , AnyOfTests.tests
+          , DijkstraGuardrailTests.tests
           , testGroup'
               "Multiple Parameter Changes"
               [ testProperty' "Proposal with all parameters at their current (or default value if new)" $
