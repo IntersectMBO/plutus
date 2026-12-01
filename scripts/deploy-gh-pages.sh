@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Deploys <source-dir> to <target-folder> on the gh-pages branch, replacing that
 # folder and squashing the branch to a single commit. The branch is cloned
-# without file contents and never checked out, so disk usage is proportional
-# to <source-dir>, not to the whole site.
+# without file contents and never checked out, and <source-dir> is hard-linked
+# into it, so disk usage is little more than git's compressed copy of
+# <source-dir>, not the whole site.
 #
 # Usage: deploy-gh-pages.sh <source-dir> <target-folder>
 # Env:   GITHUB_TOKEN, GITHUB_REPOSITORY (or REMOTE, e.g. for local testing)
@@ -32,6 +33,8 @@ fi
 export GIT_AUTHOR_NAME="github-actions[bot]" GIT_AUTHOR_EMAIL="github-actions[bot]@users.noreply.github.com"
 export GIT_COMMITTER_NAME=$GIT_AUTHOR_NAME GIT_COMMITTER_EMAIL=$GIT_AUTHOR_EMAIL
 
+df -h "$SRC" "${RUNNER_TEMP:-${TMPDIR:-/tmp}}" || true
+
 WORK=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/deploy-gh-pages.XXXXXX")
 trap 'chmod -R u+w "$WORK"; rm -rf "$WORK"' EXIT
 
@@ -48,7 +51,14 @@ deploy() {
   # a stale .gitignore (a copy of master's) that would drop e.g. `scripts/`.
   git rm -r --quiet --cached --sparse --ignore-unmatch -- "$TARGET"
   mkdir -p "$TARGET"
-  cp -R "$SRC"/. "$TARGET"/
+  # Hard-link rather than copy, so the site does not need a second copy's
+  # worth of free disk (the runner may be nearly full after a big build).
+  # Fall back to a real copy if SRC is on another filesystem.
+  if ! cp -al "$SRC"/. "$TARGET"/ 2>/dev/null; then
+    rm -rf "$TARGET"
+    mkdir -p "$TARGET"
+    cp -R "$SRC"/. "$TARGET"/
+  fi
   find "$TARGET" \( -name .git -o -name .github \) -prune -exec rm -rf {} +
   git add --sparse --force -- "$TARGET"
 

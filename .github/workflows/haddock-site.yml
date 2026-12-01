@@ -92,6 +92,15 @@ jobs:
         run: | 
           nix develop --no-warn-dirty --accept-flake-config --command ./scripts/combined-haddock.sh _haddock all
 
+      # The build tree is several GB and nothing after this step uses it (the
+      # next run's checkout wipes it anyway). Remove it now so the self-hosted
+      # runner has room to deploy.
+      - name: Free Disk Space
+        run: |
+          chmod -R u+w dist-newstyle 2>/dev/null || true
+          rm -rf dist-newstyle
+          df -h .
+
       # The checked-out ref may predate the deploy script, so check it out from
       # the commit this workflow runs from. This happens right before deploying,
       # after the build steps (which run code from inputs.ref), so they cannot
