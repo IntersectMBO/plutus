@@ -2,7 +2,7 @@
 
 {-| Fixed cases for the guardrails that the Dijkstra constitution amendment adds or changes.
 The expected results are written from the constitution text, not read from the JSON config.
-The bounds follow draft v7; see "Dijkstra draft v7 configuration" in the README. -}
+The bounds follow draft v7; see "Dijkstra configuration" in the README. -}
 module Cardano.Constitution.Validator.DijkstraGuardrailTests (tests) where
 
 import Cardano.Constitution.Config (defaultConstitutionConfig, unConstitutionConfig)
