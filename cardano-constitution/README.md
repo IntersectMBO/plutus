@@ -110,7 +110,7 @@ This is the preferred method because, first, it does not require any prior Plutu
 and second, there can be extra sanity checks applied: e.g. when parsing/translating the JSON to `Config`
 or when using an external JSON schema validator.
 
-## Dijkstra draft v7 configuration
+## Dijkstra configuration
 
 The default configuration follows the Dijkstra constitution draft v7, `constitution-draft-v7.md`.
 Its Blake2b-256 anchor-data hash (CIP-0120), from `cardano-cli hash anchor-data --file-text`, is
@@ -346,25 +346,30 @@ configured numbers match the intended policy.
 
 ## Building the script
 
-We have created an executable `create-json-envelope` to ease the creation of a constitution script.
-This executable is disabled by default; to enable it, uncomment the related lines inside this repo's `cabal.project`:
+The executable `create-json-envelope` compiles the guardrail script with the configuration in
+`data/defaultConstitution.json`. It writes the script as a text envelope, ready to submit to the
+chain. The package builds only with GHC 9.6. Run these commands from the repository root.
 
-```
--- Uncomment the following lines to make cardano-constitution:create-json-envelope buildable:True
---
--- package cardano-constitution
---   flags: +force-build
--- allow-newer: *:plutus-ledger-api
--- allow-older: *:nothunks
-```
+With Nix, enter the repository's GHC 9.6 shell first.
 
-Then,
-
-``` haskell
-cabal run cardano-constitution:create-json-envelope -- out.plutus
+```sh
+nix develop .#ghc96
+cabal run cardano-constitution:exe:create-json-envelope -- guardrails.plutus
 ```
 
-will create `out.plutus` JSON file that contains the plutus code as-configured by `data/defaultConstitution.json`,
-ready to submit it to the chain.
-Normally any editing of `data/defaultConstitution.json` should be picked up by re-running `cabal run`;
-if not, use also `-fforce-recomp`.
+Without Nix, add `--project-file=cabal.project.constitution` to the `cabal run` command. That
+project file is described in [Config-driven property tests](#config-driven-property-tests).
+
+Then compute the script hash.
+
+```sh
+cardano-cli hash script --script-file guardrails.plutus
+```
+
+A New Constitution action sets this hash. Parameter-update and treasury-withdrawal proposals must
+then reference it. Record the hash with the commit and the GHC version used, since the compiler is
+the one input the commit does not pin.
+
+Edits to `data/defaultConstitution.json` are picked up automatically, because the file is a
+compile-time dependency. Edits that only change `$comment` fields leave the script and its hash
+unchanged.
