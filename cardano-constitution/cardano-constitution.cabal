@@ -110,6 +110,7 @@ test-suite cardano-constitution-test
     Cardano.Constitution.Validator.Data.PropTests
     Cardano.Constitution.Validator.Data.TestsCommon
     Cardano.Constitution.Validator.Data.UnitTests
+    Cardano.Constitution.Validator.DijkstraGuardrailTests
     Cardano.Constitution.Validator.GoldenTests
     Cardano.Constitution.Validator.OptionalParamTests
     Cardano.Constitution.Validator.PropTests

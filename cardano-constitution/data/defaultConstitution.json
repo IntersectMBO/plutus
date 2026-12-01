@@ -116,7 +116,7 @@
   },
   "18": {
     "type": "costMdls",
-    "$comment": "costmodels for all plutus versions"
+    "$comment": "costModels for all Plutus versions"
   },
   "19[0]": {
     "type": "nonnegative_interval",
@@ -281,11 +281,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -304,11 +304,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -327,11 +327,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -350,11 +350,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -372,12 +372,12 @@
     "type": "unit_interval",
     "predicates": [
       {
-        "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "minValue": { "numerator": 51, "denominator": 100 },
+        "$comment": "VT-GEN-02a"
       },
       {
-        "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "maxValue": { "numerator": 75, "denominator": 100 },
+        "$comment": "VT-GEN-02a"
       }
     ],
     "$comment": "poolVotingThresholds[ppSecurityGroup]"
@@ -388,11 +388,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -411,11 +411,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -434,11 +434,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -457,11 +457,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 65, "denominator": 100 },
@@ -480,11 +480,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -503,11 +503,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -526,11 +526,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -549,11 +549,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
@@ -572,11 +572,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "$comment": "VT-GEN-01: at most 100%"
       },
       {
         "minValue": { "numerator": 75, "denominator": 100 },
@@ -594,12 +594,16 @@
     "type": "unit_interval",
     "predicates": [
       {
-        "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "minValue": { "numerator": 1, "denominator": 2 },
+        "$comment": "VT-GEN-01"
       },
       {
-        "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "All thresholds must be in the range 50%-100%"
+        "notEqual": { "numerator": 1, "denominator": 2 },
+        "$comment": "VT-GEN-01: strictly greater than half"
+      },
+      {
+        "maxValue": { "numerator": 1, "denominator": 1 },
+        "$comment": "VT-GEN-01"
       }
     ],
     "$comment": "dRepVotingThresholds[treasuryWithdrawal]"
@@ -629,22 +633,22 @@
     "predicates": [
       {
         "notEqual": 0,
-        "$comment": "committeeMaxTermLimit must not be zero"
+        "$comment": "committeeMaxTermLength must not be zero"
       },
       {
         "minValue": 0,
-        "$comment": "committeeMaxTermLimit must not negative"
+        "$comment": "committeeMaxTermLength must not negative"
       },
       {
         "minValue": 18,
-        "$comment": "committeeMaxTermLimit must not be lower than 18 epochs (90 days, or approximately 3 months)"
+        "$comment": "committeeMaxTermLength must not be lower than 18 epochs (90 days, or approximately 3 months)"
       },
       {
         "maxValue": 293,
-        "$comment": "committeeMaxTermLimit must not exceed 293 epochs (approximately 4 years)"
+        "$comment": "committeeMaxTermLength must not exceed 293 epochs (approximately 4 years)"
       }
     ],
-    "$comment": "committeeMaxTermLimit"
+    "$comment": "committeeMaxTermLength"
   },
 
   "29": {
@@ -693,7 +697,7 @@
         "$comment": "govDeposit must not exceed 10,000,000,000,000 (10 Million ada)"
       }
     ],
-    "$comment": "govDeposit"
+    "$comment": "govActionDeposit (govDeposit in v7)"
   },
 
   "31": {
@@ -738,15 +742,106 @@
     "type": "nonnegative_interval",
     "predicates": [
       {
-        "maxValue": { "numerator": 1000, "denominator": 1 },
-        "$comment": "minFeeRefScriptCoinsPerByte must not exceed 1,000 (0.001 ada)"
+        "minValue": { "numerator": 15, "denominator": 1 },
+        "$comment": "MFRS-08, MFRS-02a, MFRS-05"
       },
       {
-        "minValue": { "numerator": 0, "denominator": 1 },
-        "$comment": "minFeeRefScriptCoinsPerByte must not be negative"
+        "maxValue": { "numerator": 1000, "denominator": 1 },
+        "$comment": "MFRS-01a"
       }
     ],
-    "$comment": "minFeeRefScriptCoinsPerByte"
+    "$comment": "minFeeRefScriptCostPerByte"
+  },
+
+  "34": {
+    "type": "uint.size4",
+    "predicates": [
+      {
+        "minValue": 409600,
+        "$comment": "MRSB-04"
+      },
+      {
+        "maxValue": 2097152,
+        "$comment": "MRSB-03"
+      }
+    ],
+    "$comment": "maxRefScriptSizePerBlock"
+  },
+
+  "35": {
+    "type": "uint.size4",
+    "predicates": [
+      {
+        "minValue": 204800,
+        "$comment": "MRST-04"
+      },
+      {
+        "maxValue": 307200,
+        "$comment": "MRST-03"
+      }
+    ],
+    "$comment": "maxRefScriptSizePerTx"
+  },
+
+  "36": {
+    "type": "uint.size4",
+    "predicates": [
+      {
+        "minValue": 20480,
+        "$comment": "RSCS-04"
+      },
+      {
+        "maxValue": 25600,
+        "$comment": "RSCS-03"
+      }
+    ],
+    "$comment": "refScriptCostStride"
+  },
+
+  "37": {
+    "type": "nonnegative_interval",
+    "predicates": [
+      {
+        "minValue": { "numerator": 6, "denominator": 5 },
+        "$comment": "RSCM-02"
+      },
+      {
+        "maxValue": { "numerator": 5, "denominator": 4 },
+        "$comment": "RSCM-03"
+      }
+    ],
+    "$comment": "refScriptCostMultiplier"
+  },
+
+  "38": {
+    "type": "nonnegative_interval",
+    "optional": true,
+    "predicates": [
+      {
+        "minValue": { "numerator": 1, "denominator": 1 },
+        "$comment": "MPL-01: when set, not lower than 1"
+      },
+      {
+        "maxValue": { "numerator": 10000, "denominator": 1 },
+        "$comment": "MPL-02: when set, not more than 10,000"
+      }
+    ],
+    "$comment": "maxPledgeLeverage (null accepted: MPL-03)"
+  },
+
+  "39": {
+    "type": "unit_interval",
+    "predicates": [
+      {
+        "minValue": { "numerator": 0, "denominator": 1 },
+        "$comment": "MPM-01"
+      },
+      {
+        "maxValue": { "numerator": 1, "denominator": 2 },
+        "$comment": "MPM-02"
+      }
+    ],
+    "$comment": "minPoolMargin"
   },
 
   "4": {
@@ -762,6 +857,152 @@
       }
     ],
     "$comment": "maxBlockHeaderSize"
+  },
+
+  "40": {
+    "type": "uint.size4",
+    "predicates": [
+      {
+        "minValue": 500,
+        "$comment": "LAPL-01"
+      },
+      {
+        "maxValue": 2000,
+        "$comment": "LAPL-02"
+      }
+    ],
+    "$comment": "leiosAnnouncementPeriodLength (ms)"
+  },
+
+  "41": {
+    "type": "uint.size4",
+    "predicates": [
+      {
+        "minValue": 2000,
+        "$comment": "LVPL-01"
+      },
+      {
+        "maxValue": 6000,
+        "$comment": "LVPL-02"
+      }
+    ],
+    "$comment": "leiosVotePeriodLength (ms)"
+  },
+
+  "42": {
+    "type": "uint.size4",
+    "predicates": [
+      {
+        "minValue": 4000,
+        "$comment": "LDPL-01"
+      },
+      {
+        "maxValue": 10000,
+        "$comment": "LDPL-02"
+      }
+    ],
+    "$comment": "leiosDiffusionPeriodLength (ms)"
+  },
+
+  "43": {
+    "type": "uint.size2",
+    "predicates": [
+      {
+        "minValue": 250,
+        "$comment": "LCS-03"
+      },
+      {
+        "maxValue": 2000,
+        "$comment": "LCS-09"
+      }
+    ],
+    "$comment": "leiosCommitteeSize"
+  },
+
+  "44": {
+    "type": "unit_interval",
+    "predicates": [
+      {
+        "minValue": { "numerator": 17, "denominator": 25 },
+        "$comment": "LQST-03"
+      },
+      {
+        "maxValue": { "numerator": 9, "denominator": 10 },
+        "$comment": "LQST-04"
+      }
+    ],
+    "$comment": "leiosQuorumStakeThreshold"
+  },
+
+  "45": {
+    "type": "uint.size4",
+    "predicates": [
+      {
+        "minValue": 15000,
+        "$comment": "MEBRS-02"
+      },
+      {
+        "maxValue": 600000,
+        "$comment": "MEBRS-03"
+      }
+    ],
+    "$comment": "maxEndorserBlockReferencesSize"
+  },
+
+  "46": {
+    "type": "uint.size4",
+    "predicates": [
+      {
+        "zeroOrRange": { "min": 90112, "max": 12000000 },
+        "$comment": "MEBTS-01, MEBTS-03, MEBTS-08: zero or the inclusive byte range"
+      }
+    ],
+    "$comment": "maxEndorserBlockTxsSize"
+  },
+
+  "47[0]": {
+    "type": "uint",
+    "predicates": [
+      {
+        "minValue": 72000000,
+        "$comment": "MEBEU-M-10"
+      },
+      {
+        "maxValue": 7000000000,
+        "$comment": "MEBEU-M-03"
+      }
+    ],
+    "$comment": "maxEndorserBlockExecutionUnits[memory]"
+  },
+
+  "47[1]": {
+    "type": "uint",
+    "predicates": [
+      {
+        "minValue": 20000000000,
+        "$comment": "MEBEU-S-10"
+      },
+      {
+        "maxValue": 2000000000000,
+        "$comment": "MEBEU-S-03"
+      }
+    ],
+    "$comment": "maxEndorserBlockExecutionUnits[steps]"
+  },
+
+  "48": {
+    "type": "uint.size4",
+    "predicates": [
+      {
+        "minValue": 1048576,
+        "$comment": "MRSEB-09"
+      },
+      {
+        "maxValue": 30000000,
+        "$comment": "MRSEB-03"
+      }
+    ],
+    "$comment": "maxRefScriptSizePerEndorserBlock"
   },
 
   "5": {
@@ -806,8 +1047,8 @@
     "type": "epoch_interval",
     "predicates": [
       {
-        "minValue": 0,
-        "$comment": "poolRetireMaxEpoch must not be negative"
+        "minValue": 1,
+        "$comment": "PRME-02a: poolRetireMaxEpoch must not be lower than 1"
       }
     ],
     "$comment": "poolRetireMaxEpoch"
