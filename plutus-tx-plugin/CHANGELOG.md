@@ -1,4 +1,14 @@
 
+<a id='changelog-1.73.0.0'></a>
+# 1.73.0.0 — 2026-11-30
+
+## Added
+
+- Plinth compilation stages are now reported among GHC's own phases under
+  `-ddump-timings` (or `-v2`), with CPU time and allocation per stage. The new
+  `force-timings` plugin option fully evaluates each stage's result before its
+  timer stops, so lazy work is charged to the stage that produced it.
+
 <a id='changelog-1.72.0.0'></a>
 # 1.72.0.0 — 2026-10-15
 

@@ -1,6 +1,6 @@
 cabal-version:   3.0
 name:            plutus-executables
-version:         1.72.0.0
+version:         1.73.0.0
 synopsis:        Tools for running plutus core programs
 description:
   Command-line tools for working with Plutus Core programs: @uplc@ (evaluate,
@@ -84,7 +84,7 @@ library conformance-gen
     , bytestring
     , directory
     , filepath
-    , plutus-core                              ^>=1.72
+    , plutus-core                              ^>=1.73
     , plutus-core:untyped-plutus-core-testlib
     , time
 
@@ -103,7 +103,7 @@ executable pir
     , megaparsec
     , mtl
     , optparse-applicative
-    , plutus-core                       ^>=1.72
+    , plutus-core                       ^>=1.73
     , plutus-core:plutus-ir
     , plutus-ledger-api:plutus-execlib
     , text
@@ -119,7 +119,7 @@ executable plc
     , bytestring
     , mtl
     , optparse-applicative
-    , plutus-core                       ^>=1.72
+    , plutus-core                       ^>=1.73
     , plutus-core:flat
     , plutus-ledger-api:plutus-execlib
 
@@ -144,10 +144,10 @@ executable uplc
     , lens
     , mtl
     , optparse-applicative
-    , plutus-core                       ^>=1.72
+    , plutus-core                       ^>=1.73
     , plutus-core:flat
     , plutus-ledger-api:plutus-execlib
-    , plutus-metatheory                 ^>=1.72
+    , plutus-metatheory                 ^>=1.73
     , prettyprinter
     , serialise
     , split
@@ -203,7 +203,7 @@ executable plutus
     , microlens-th           ^>=0.4
     , mono-traversable
     , mtl
-    , plutus-core            ^>=1.72
+    , plutus-core            ^>=1.73
     , plutus-core:flat
     , plutus-core:plutus-ir
     , prettyprinter
@@ -238,7 +238,7 @@ executable generate-conformance-tests
     , directory
     , filepath
     , optparse-applicative
-    , plutus-core:untyped-plutus-core-testlib  ^>=1.72
+    , plutus-core:untyped-plutus-core-testlib  ^>=1.73
     , QuickCheck
     , random
 
@@ -250,7 +250,7 @@ test-suite test-simple
   build-depends:
     , base               >=4.9   && <5
     , extra
-    , plutus-metatheory  ^>=1.72
+    , plutus-metatheory  ^>=1.73
     , process
 
   build-tool-depends:
@@ -269,8 +269,8 @@ test-suite test-detailed
     , directory
     , extra
     , filepath
-    , plutus-core        ^>=1.72
-    , plutus-metatheory  ^>=1.72
+    , plutus-core        ^>=1.73
+    , plutus-metatheory  ^>=1.73
     , process
     , tasty
     , tasty-hunit

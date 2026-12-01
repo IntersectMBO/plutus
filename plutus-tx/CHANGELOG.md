@@ -1,4 +1,15 @@
 
+<a id='changelog-1.73.0.0'></a>
+# 1.73.0.0 — 2026-11-30
+
+## Added
+
+- `PlutusTx.Builtins` exports the `BuiltinValue` type, so code using its `Value` functions no longer has to import it from `PlutusTx.Builtins.Internal`.
+
+## Changed
+
+- `keepPolicies` and `dropPolicies` fail on a list of more than 256 policy ids, repeated ids and ids longer than 32 bytes included, matching the builtins. Their limit of 8191 policies on the `Value` is removed.
+
 <a id='changelog-1.71.0.0'></a>
 # 1.71.0.0 — 2026-09-29
 
