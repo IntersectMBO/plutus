@@ -20,5 +20,6 @@ deriving newtype instance
   => Tx.Lift Tx.DefaultUni (Predicates predValue)
 
 Tx.makeTypeable (TH.ConT ''Tx.DefaultUni) ''Predicates
+Tx.makeLift ''ZeroOrRange
 Tx.makeLift ''ParamValue
 Tx.makeLift ''ConstitutionConfig

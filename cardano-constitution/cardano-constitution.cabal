@@ -115,6 +115,7 @@ test-suite cardano-constitution-test
     Cardano.Constitution.Validator.PropTests
     Cardano.Constitution.Validator.TestsCommon
     Cardano.Constitution.Validator.UnitTests
+    Cardano.Constitution.Validator.ZeroOrRangeTests
     Helpers.CekTests
     Helpers.Farey
     Helpers.Guardrail

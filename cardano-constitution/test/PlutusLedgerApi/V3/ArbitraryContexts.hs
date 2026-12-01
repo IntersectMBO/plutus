@@ -298,6 +298,7 @@ mkChangedParamsFromMinValues = Haskell.fmap (Haskell.second getLargestMinValue) 
     getLargestMinValue :: ParamValue -> BuiltinData
     getLargestMinValue = \case
       ParamInteger preds -> toBuiltinData $ maximum $ fromMaybe [0] $ List.lookup MinValue $ unPredicates preds
+      ParamIntegerWithZeroOrRanges preds _ -> getLargestMinValue (ParamInteger preds)
       ParamRational preds ->
         toBuiltinData
           $ NonCanonicalRational

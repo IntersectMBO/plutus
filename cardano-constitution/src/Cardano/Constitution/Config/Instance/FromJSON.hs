@@ -19,14 +19,13 @@ import Data.Aeson.Types as Aeson
 import Data.Foldable
 import Data.List as Haskell.List
 import Data.Map qualified as M
-import GHC.IsList
 import Safe
 import Text.Regex.TDFA as Rx
 
 {-| Replica ADTs of ParamValue & ConstitutionConfig , specialised only for FromJSON.
 Alternatively, we could generalise the aforementationed ADTs (needs barbies, breaks TxLifting) -}
 data RawParamValue
-  = RawParamInteger (Predicates Integer)
+  = RawParamInteger (Predicates Integer) [ZeroOrRange]
   | RawParamRational (Predicates Tx.Rational)
   | RawParamList (M.Map Integer RawParamValue)
   | RawParamAny
@@ -43,24 +42,32 @@ instance Aeson.FromJSONKey PredKey where
   fromJSONKey = genericFromJSONKey (defaultJSONKeyOptions {keyModifier = lowerInitialChar})
 
 instance FromJSON a => FromJSON (Predicates a) where
-  parseJSON val = do
-    -- TODO: ugly code, refactor
-    ms <- parseJSON @[Object] val
-    -- filter out "$comment" from all keymaps
-    let ms' = fmap (Object . Aeson.delete commentKey) ms
-    -- re-parse correctly this time
-    m <- parseJSON @[M.Map PredKey a] (Aeson.Array $ fromList ms')
-    when (any ((/= 1) . length) m) $
-      fail "Only one predicate-key per predicate inside the predicate list"
-    pure $
-      Predicates $
-        -- using toAscList here ensures that the inner map is sorted
-        M.toAscList
-        -- combine the duplicate predicates into a list of predicate values
-        -- entries with same key combine their values with (++)
-        $
-          M.unionsWith (<>) $
-            fmap (fmap pure) m
+  parseJSON val = parsePredicateObjects val >>= parseComparisons
+
+parsePredicateObjects :: Value -> Parser [Object]
+parsePredicateObjects val = do
+  predicates <- fmap (Aeson.delete commentKey) <$> parseJSON @[Object] val
+  when (any ((/= 1) . Aeson.size) predicates) $
+    fail "Only one predicate-key per predicate inside the predicate list"
+  pure predicates
+
+parseComparisons :: forall a. FromJSON a => [Object] -> Parser (Predicates a)
+parseComparisons predicates = do
+  comparisons <- traverse (parseJSON @(M.Map PredKey a) . Object) predicates
+  pure $ Predicates $ M.toAscList $ M.unionsWith (<>) $ fmap (fmap pure) comparisons
+
+parseIntegerParam :: Value -> Parser RawParamValue
+parseIntegerParam val = do
+  predicates <- parsePredicateObjects val
+  let (ranges, comparisons) = partition (Aeson.member zeroOrRangeKey) predicates
+  RawParamInteger <$> parseComparisons comparisons <*> traverse parseRange ranges
+  where
+    parseRange predicate = do
+      bounds <- predicate .: zeroOrRangeKey
+      lower <- bounds .: "min"
+      upper <- bounds .: "max"
+      when (Aeson.size bounds /= 2) $ fail "zeroOrRange expects only min and max"
+      maybe (fail "zeroOrRange requires 0 < min <= max") pure (mkZeroOrRange lower upper)
 
 instance FromJSON ConstitutionConfig where
   parseJSON =
@@ -98,7 +105,8 @@ fromRaw (RawConstitutionConfig rc) = ConstitutionConfig . M.toAscList <$> traver
         -- the M.elems will be in ascending order
         ParamList <$> traverse flattenParamValue (M.elems m)
       -- boilerplate follows
-      RawParamInteger x -> pure $ ParamInteger x
+      RawParamInteger preds [] -> pure $ ParamInteger preds
+      RawParamInteger preds ranges -> pure $ ParamIntegerWithZeroOrRanges preds ranges
       RawParamRational x -> pure $ ParamRational x
       RawParamAny -> pure ParamAny
       RawParamMaybe x -> ParamMaybe <$> flattenParamValue x
@@ -135,13 +143,21 @@ parseParamValue = \case
     -- the base types we support
     parseBaseType :: Key -> Object -> Parser RawParamValue
     parseBaseType ty o = case ty of
-      "integer" -> RawParamInteger <$> (o .: predicatesKey)
+      "integer" -> o .: predicatesKey >>= parseIntegerParam
       -- NOTE: even if the Tx.Ratio.Rational constructor is not exposed, the 2 arguments to the constructor
       -- will be normalized (co-primed) when Tx.lift is called on them.
       -- SO there is no speed benefit to statically co-prime them ourselves for efficiency.
       "rational" -> RawParamRational <$> (o .: predicatesKey)
-      "any" -> pure RawParamAny
+      "any" -> do
+        -- This type ignores legacy predicates. Reject this integer-only rule if present.
+        case Aeson.lookup predicatesKey o of
+          Just (Array predicates)
+            | any isRangePredicate predicates -> fail "zeroOrRange requires an integer parameter"
+          _ -> pure RawParamAny
       _ -> fail "invalid type tag"
+
+    isRangePredicate (Object predicate) = Aeson.member zeroOrRangeKey predicate
+    isRangePredicate _ = False
 
     -- synonyms to ease the transition from cddl
     parseSynonymType = \case
@@ -166,8 +182,9 @@ mergeParamValues _ = \case
   -- , which default aeson and json allow
   _ -> fail "this should not happen"
 
-predicatesKey, typeKey, optionalKey, commentKey :: Aeson.Key
+predicatesKey, typeKey, optionalKey, commentKey, zeroOrRangeKey :: Aeson.Key
 predicatesKey = "predicates"
 typeKey = "type"
 optionalKey = "optional"
 commentKey = "$comment"
+zeroOrRangeKey = "zeroOrRange"

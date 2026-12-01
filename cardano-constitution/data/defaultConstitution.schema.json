@@ -25,15 +25,37 @@
                           }
         },
         "required": ["type"],
+        "if": {
+            "properties": {
+                "type": { "enum": ["integer", "coin", "uint", "uint.size2", "uint.size4", "epoch_interval"] }
+            }
+        },
+        "else": {
+            "properties": {
+                "predicates": { "items": { "$ref": "#/$defs/comparisonPredicate" } }
+            }
+        },
         "additionalProperties": false
     },
     "$defs": {
         "predKeyValue": {"oneOf": [
+            {"$ref": "#/$defs/comparisonPredicate"},
+            {"type": "object", "properties": {"zeroOrRange": {"$ref": "#/$defs/integerRange"}, "$comment": {"type": "string"}}, "additionalProperties": false, "required": ["zeroOrRange"]}
+                         ]
+                        },
+        "comparisonPredicate": {"oneOf": [
             {"type": "object", "properties": {"minValue": { "$ref": "#/$defs/predValue"}, "$comment": { "type": "string" }}, "additionalProperties": false, "required": ["minValue"]},
             {"type": "object", "properties": {"maxValue": { "$ref": "#/$defs/predValue"}, "$comment": { "type": "string" }}, "additionalProperties": false, "required": ["maxValue"]},
             {"type": "object", "properties": {"notEqual": { "$ref": "#/$defs/predValue"}, "$comment": { "type": "string" }}, "additionalProperties": false, "required": ["notEqual"]}
                          ]
                         },
+        "integerRange": {
+            "type": "object",
+            "properties": { "min": { "type": "integer", "minimum": 1 }, "max": { "type": "integer", "minimum": 1 } },
+            "required": ["min", "max"],
+            "additionalProperties": false,
+            "$comment": "min must not exceed max. JSON Schema cannot compare two fields, so the config parser enforces this."
+        },
         "predValue": {"oneOf":
                       [ {"type": "integer"},
                         {"type": "object", "properties": {"numerator": {"type": "integer"}, "denominator": {"type": "integer"}}, "required": ["numerator","denominator"]}
@@ -51,6 +73,11 @@
             , "predicates": [{ "minValue": 1}, {"maxValue": 1 }]
             , "$comment": "Parameter should be least 1 and at most 1 ==> can only be 1"
             , "$comment": "A hard/frozen restriction on the parameter, because it cannot change as long as constitution remains the same"
+        }},
+        {"0": {
+            "type": "integer"
+            , "predicates": [{ "zeroOrRange": { "min": 300000, "max": 600000 } }]
+            , "$comment": "Allows zero or any integer from 300000 through 600000 inclusive"
         }},
         {"0": {
             "type": "integer"

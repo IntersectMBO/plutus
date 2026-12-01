@@ -11,12 +11,16 @@ module Cardano.Constitution.Config.Types
   , PredMeaning
   , Param
   , ParamKey
+  , ZeroOrRange
+  , mkZeroOrRange
+  , validateZeroOrRange
   , ParamValue (..)
   , ConstitutionConfig (..)
   ) where
 
 import GHC.Generics
 import Language.Haskell.TH.Syntax as TH
+import PlutusTx.Bool qualified as Tx
 import PlutusTx.Eq as Tx
 import PlutusTx.Ord as Tx
 import PlutusTx.Ratio as Tx
@@ -63,12 +67,27 @@ type PredMeaning a =
 -- | Promised to be a stable identifier (stable at least for a whole cardano era)
 type ParamKey = Haskell.Integer
 
+-- | An inclusive range of positive integers with zero as an additional allowed value.
+data ZeroOrRange = ZeroOrRange Haskell.Integer Haskell.Integer
+  deriving stock (Haskell.Eq, Haskell.Show, TH.Lift)
+
+mkZeroOrRange :: Haskell.Integer -> Haskell.Integer -> Haskell.Maybe ZeroOrRange
+mkZeroOrRange lower upper
+  | 0 Haskell.< lower Haskell.&& lower Haskell.<= upper = Haskell.Just (ZeroOrRange lower upper)
+  | Haskell.otherwise = Haskell.Nothing
+
+validateZeroOrRange :: Haskell.Integer -> ZeroOrRange -> Haskell.Bool
+validateZeroOrRange value (ZeroOrRange lower upper) =
+  value Tx.== 0 Tx.|| (lower Tx.<= value Tx.&& value Tx.<= upper)
+{-# INLINEABLE validateZeroOrRange #-}
+
 data ParamValue
   = ParamInteger (Predicates Haskell.Integer)
   | ParamRational (Predicates Tx.Rational)
   | ParamList [ParamValue]
   | ParamAny
   | ParamMaybe ParamValue
+  | ParamIntegerWithZeroOrRanges (Predicates Haskell.Integer) [ZeroOrRange]
   deriving stock (Haskell.Eq, Haskell.Show, TH.Lift)
 
 {- Note [Optional parameter values]

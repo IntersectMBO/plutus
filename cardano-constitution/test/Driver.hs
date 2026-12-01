@@ -9,6 +9,7 @@ import Cardano.Constitution.Validator.GoldenTests qualified as GoldenTests
 import Cardano.Constitution.Validator.OptionalParamTests qualified as OptionalParamTests
 import Cardano.Constitution.Validator.PropTests qualified as PropTests
 import Cardano.Constitution.Validator.UnitTests qualified as UnitTests
+import Cardano.Constitution.Validator.ZeroOrRangeTests qualified as ZeroOrRangeTests
 import Control.Exception
 import Data.Aeson
 import Data.ByteString.Char8 qualified as BS
@@ -52,6 +53,7 @@ main = do
           , Data.GoldenTests.tests
           , Data.UnitTests.singleParamTests
           , OptionalParamTests.tests
+          , ZeroOrRangeTests.tests
           , testGroup'
               "Multiple Parameter Changes"
               [ testProperty' "Proposal with all parameters at their current (or default value if new)" $

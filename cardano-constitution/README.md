@@ -67,13 +67,24 @@ const_script = const_engine my_config
 In other words, the `Config` is "eliminated" statically at compile-time, by partially applying it to
 the constitution engine.
 
-These constitution rules can be thought of as predicates (PlutusTx functions that return `Bool`)
-over the proposed values. We currently have 3 such predicates:
+These constitution rules are predicates (PlutusTx functions that return `Bool`)
+over the proposed values. The three comparison predicates are:
 
 ``` haskell
 minValue configValue proposedValue = configValue Tx.=< proposedValue
 maxValue configValue proposedValue = configValue Tx.>= proposedValue
 notEqual configValue proposedValue = configValue Tx./= proposedValue
+```
+
+Integer parameters also support `zeroOrRange`. It accepts zero or any value from `min` through
+`max`, inclusive. The bounds must be integers satisfying `0 < min <= max`.
+Every predicate for the parameter must pass.
+
+```json
+{
+  "type": "integer",
+  "predicates": [{ "zeroOrRange": { "min": 300000, "max": 600000 } }]
+}
 ```
 
 A parameter whose value is optional (a `Maybe`-like value, which a proposal may also set) is expressed in the `Config` by wrapping its rules with `ParamMaybe`.

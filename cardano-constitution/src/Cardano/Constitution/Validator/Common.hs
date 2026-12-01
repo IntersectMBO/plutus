@@ -50,6 +50,9 @@ withChangedParams fun (scriptContextToValidGovAction -> validGovAction) =
 validateParamValue :: ParamValue -> BuiltinData -> Bool
 validateParamValue = \case
   ParamInteger preds -> validatePreds preds . B.unsafeDataAsI
+  ParamIntegerWithZeroOrRanges preds ranges -> \actualValueData ->
+    let value = B.unsafeDataAsI actualValueData
+     in validatePreds preds value && List.all (validateZeroOrRange value) ranges
   ParamRational preds -> validatePreds preds . coerce . unsafeFromBuiltinData @NonCanonicalRational
   ParamList paramValues -> validateParamValues paramValues . BI.unsafeDataAsList
   -- accept the actual proposed value without examining it

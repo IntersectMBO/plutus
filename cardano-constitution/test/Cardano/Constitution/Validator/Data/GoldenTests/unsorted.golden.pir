@@ -128,6 +128,38 @@ program
                               go expectedPredValues))
             in
             go ds
+    !`$fOrdInteger` : Ord integer
+      = CConsOrd
+          {integer}
+          (\(x : integer) (y : integer) -> equalsInteger x y)
+          (\(eta : integer) (eta : integer) ->
+             case
+               (all dead. Ordering)
+               (equalsInteger eta eta)
+               [ (/\dead ->
+                    case
+                      (all dead. Ordering)
+                      (lessThanEqualsInteger eta eta)
+                      [(/\dead -> GT), (/\dead -> LT)]
+                      {all dead. dead})
+               , (/\dead -> EQ) ]
+               {all dead. dead})
+          (\(x : integer) (y : integer) -> lessThanInteger x y)
+          (\(x : integer) (y : integer) -> lessThanEqualsInteger x y)
+          (\(x : integer) (y : integer) -> lessThanInteger y x)
+          (\(x : integer) (y : integer) -> lessThanEqualsInteger y x)
+          (\(x : integer) (y : integer) ->
+             case
+               (all dead. integer)
+               (lessThanEqualsInteger x y)
+               [(/\dead -> x), (/\dead -> y)]
+               {all dead. dead})
+          (\(x : integer) (y : integer) ->
+             case
+               (all dead. integer)
+               (lessThanEqualsInteger x y)
+               [(/\dead -> y), (/\dead -> x)]
+               {all dead. dead})
   in
   letrec
     !euclid : integer -> integer -> integer
@@ -167,11 +199,19 @@ program
             , (/\dead -> error {Rational}) ]
             {all dead. dead}
   in
+  let
+    data ZeroOrRange | ZeroOrRange_match where
+      ZeroOrRange : integer -> integer -> ZeroOrRange
+  in
   letrec
     data ParamValue | ParamValue_match where
       ParamAny : ParamValue
       ParamInteger :
         (\v -> List (Tuple2 PredKey (List v))) integer -> ParamValue
+      ParamIntegerWithZeroOrRanges :
+        (\v -> List (Tuple2 PredKey (List v))) integer ->
+        List ZeroOrRange ->
+        ParamValue
       ParamList : List ParamValue -> ParamValue
       ParamMaybe : ParamValue -> ParamValue
       ParamRational :
@@ -186,43 +226,53 @@ program
             (/\dead -> True)
             (\(preds : (\v -> List (Tuple2 PredKey (List v))) integer) ->
                /\dead ->
-                 validatePreds
-                   {integer}
-                   (CConsOrd
-                      {integer}
-                      (\(x : integer) (y : integer) -> equalsInteger x y)
-                      (\(eta : integer) (eta : integer) ->
-                         case
-                           (all dead. Ordering)
-                           (equalsInteger eta eta)
-                           [ (/\dead ->
-                                case
-                                  (all dead. Ordering)
-                                  (lessThanEqualsInteger eta eta)
-                                  [(/\dead -> GT), (/\dead -> LT)]
-                                  {all dead. dead})
-                           , (/\dead -> EQ) ]
-                           {all dead. dead})
-                      (\(x : integer) (y : integer) -> lessThanInteger x y)
-                      (\(x : integer) (y : integer) ->
-                         lessThanEqualsInteger x y)
-                      (\(x : integer) (y : integer) -> lessThanInteger y x)
-                      (\(x : integer) (y : integer) ->
-                         lessThanEqualsInteger y x)
-                      (\(x : integer) (y : integer) ->
-                         case
-                           (all dead. integer)
-                           (lessThanEqualsInteger x y)
-                           [(/\dead -> x), (/\dead -> y)]
-                           {all dead. dead})
-                      (\(x : integer) (y : integer) ->
-                         case
-                           (all dead. integer)
-                           (lessThanEqualsInteger x y)
-                           [(/\dead -> y), (/\dead -> x)]
-                           {all dead. dead}))
-                   preds
-                   (unIData eta))
+                 validatePreds {integer} `$fOrdInteger` preds (unIData eta))
+            (\(preds : (\v -> List (Tuple2 PredKey (List v))) integer)
+              (ranges : List ZeroOrRange) ->
+               /\dead ->
+                 let
+                   !value : integer = unIData eta
+                 in
+                 letrec
+                   !go : List ZeroOrRange -> bool
+                     = \(ds : List ZeroOrRange) ->
+                         List_match
+                           {ZeroOrRange}
+                           ds
+                           {bool}
+                           True
+                           (\(x : ZeroOrRange) (xs : List ZeroOrRange) ->
+                              case
+                                (all dead. bool)
+                                (ZeroOrRange_match
+                                   x
+                                   {bool}
+                                   (\(lower : integer) (upper : integer) ->
+                                      case
+                                        (all dead. bool)
+                                        (equalsInteger 0 value)
+                                        [ (/\dead ->
+                                             case
+                                               (all dead. bool)
+                                               (lessThanEqualsInteger
+                                                  lower
+                                                  value)
+                                               [ (/\dead -> False)
+                                               , (/\dead ->
+                                                    lessThanEqualsInteger
+                                                      value
+                                                      upper) ]
+                                               {all dead. dead})
+                                        , (/\dead -> True) ]
+                                        {all dead. dead}))
+                                [(/\dead -> False), (/\dead -> go xs)]
+                                {all dead. dead})
+                 in
+                 case
+                   (all dead. bool)
+                   (validatePreds {integer} `$fOrdInteger` preds value)
+                   [(/\dead -> False), (/\dead -> go ranges)]
+                   {all dead. dead})
             (\(paramValues : List ParamValue) ->
                /\dead -> validateParamValues paramValues (unListData eta))
             (\(paramValue : ParamValue) ->
