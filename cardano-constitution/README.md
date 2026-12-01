@@ -243,6 +243,96 @@ we have to make explicit the ledger guarantees  that the test code needs to rely
 To keep things simple and uniform, we decided that the (random) testing infrastructure has to rely on
 the union (Sum) of the ledger guarantees required by all our current implementations, i.e. G01,G02.
 
+### Config-driven property tests
+
+Run these commands from the repository root. The optional `config-properties` suite runs **both
+single-parameter and multi-parameter tests** by default. With Nix, enter the repository's GHC 9.6
+shell and run the suite.
+
+```sh
+nix develop .#ghc96
+cabal test cardano-constitution:test:config-properties -fconfig-properties --test-show-details=direct
+```
+
+For a local GHC 9.6 Cabal setup without R, select `cabal.project.constitution` explicitly.
+The default `cabal.project` enables `inline-r`, which requires `libR`. If you already have
+a constitution project file, use it. To create one in a fresh checkout, save the following as
+`cabal.project.constitution` in the repository root.
+
+```cabal
+import: cabal.project
+
+benchmarks: False
+
+package plutus-core
+  flags: -with-inline-r -with-cert
+```
+
+This local command runs the full property suite with a base of 500 samples, a 10× acceptance
+multiplier, and replay seed 42.
+
+```sh
+cabal test cardano-constitution:test:config-properties \
+  --project-file=cabal.project.constitution --enable-tests -fconfig-properties \
+  --test-show-details=direct \
+  --test-options='--quickcheck-tests=500 --accept-multiplier=10 --quickcheck-replay=42'
+```
+
+Omit `--quickcheck-replay` for fresh samples. To select tests or see generated values, replace
+the `--test-options` argument in that command with one of the following.
+
+| What to run | Argument |
+| --- | --- |
+| Single-parameter tests only | `--test-options='-p !/Multi-parameter/'` |
+| Multi-parameter proposals only | `--test-options='-p Multi-parameter'` |
+| One parameter by its JSON name | `--test-options='-p maxEndorserBlockTxsSize'` |
+| Show the inputs for one parameter in a short, reproducible run | `--test-options='-p maxEndorserBlockTxsSize --quickcheck-verbose --quickcheck-tests=3 --accept-multiplier=1 --quickcheck-replay=42'` |
+
+Filters also work alongside the full sampling and replay options. The package's ordinary
+constitution test suite can be run separately with the same local project file.
+
+```sh
+cabal test cardano-constitution:test:cardano-constitution-test \
+  --project-file=cabal.project.constitution --enable-tests --test-show-details=direct
+```
+
+#### Coverage and sampling
+
+The suite reads `data/defaultConstitution.json` and tests every configured parameter and list
+component against the compiled sorted validator on the Plutus CEK machine. It computes the
+expected result independently from the JSON predicates using exact integer and rational arithmetic.
+By default, each randomly sampled accepted interval gets 3,000 examples and each randomly sampled
+rejected interval gets 300. The suite checks each exact boundary or excluded value directly. For a
+finite integer interval it checks every value if there are at most 300, or if the accepted sample
+budget covers the whole interval. The output labels these exhaustive checks with the number of
+integers tested. For a list-valued parameter it varies one component at a time and keeps the others
+valid. Separate cases cover optional values set and unset, zero and the gap below a positive range,
+unrestricted cost-model values, and unlisted parameter tags. Unlisted tags are drawn mostly from the
+gaps between configured tags and from just past the last one, since a uniform draw rarely reaches them.
+
+The `Multi-parameter proposals` group tests changes submitted together in one governance action.
+It checks every pair of configured parameters that have accepted values. For each pair it first
+checks that both valid changes pass together, then replaces either or both with an out-of-range
+value wherever one exists. Each such replacement must cause the entire proposal to fail.
+The suite also generates larger sets of valid changes and inserts a single invalid change between
+two valid tags to exercise the validator's traversal of the update.
+
+Use `--quickcheck-tests` for the base sample count and `--accept-multiplier` for the positive
+integer factor applied to acceptance-only properties (default 10). The multiplier also applies to
+unrestricted cost models and proposals containing only valid changes. Mixed accept/reject
+properties use the base count. Set the multiplier to 1 for equal random sample budgets. The total
+proportion of accepted examples depends on how many accepted and rejected intervals the config defines.
+
+For example, with a base of 500 and a multiplier of 10, `maxEndorserBlockTxsSize` gets
+5,000 samples inside its accepted positive interval, 500 in each rejected interval, and individual
+checks for zero and both endpoints. Increase the multiplier to 20 for 10,000 accepted samples.
+The suite runs offline and can exercise numeric values that the ledger's parameter types would
+reject before script evaluation.
+
+Each verdict uses all predicates on the field together. A stricter bound can therefore mask a
+redundant one. The fixed examples in the ordinary suite provide an independent check that the
+configured numbers match the intended policy.
+
 ## Repository layout
 
 - `src/Cardano/Constitution/Config/*` : types and instances for the `Config` ADT
