@@ -22,6 +22,8 @@ module UntypedPlutusCore.Evaluation.Machine.Cek
   , ExBudgetCategory (..)
   , CekBudgetSpender (..)
   , ExBudgetMode (..)
+  , ExRestrictingBudget (..)
+  , CekBudgeting
   , StepKind (..)
   , CekExTally (..)
   , CountingSt (..)
@@ -36,6 +38,7 @@ module UntypedPlutusCore.Evaluation.Machine.Cek
   , restricting
   , restrictingLarge
   , restrictingEnormous
+  , largeBudget
   , enormousBudget
 
     -- * Emitter modes
@@ -60,13 +63,15 @@ module UntypedPlutusCore.Evaluation.Machine.Cek
 where
 
 import UntypedPlutusCore.Core
+import UntypedPlutusCore.Evaluation.Machine.Cek.Budgeting
 import UntypedPlutusCore.Evaluation.Machine.Cek.CekMachineCosts
 import UntypedPlutusCore.Evaluation.Machine.Cek.EmitterMode
 import UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
-import UntypedPlutusCore.Evaluation.Machine.Cek.Internal
+import UntypedPlutusCore.Evaluation.Machine.Cek.Internal hiding (runCekDeBruijn)
 import UntypedPlutusCore.Evaluation.Machine.CommonAPI qualified as Common
 
 import PlutusCore.Builtin
+import PlutusCore.Evaluation.Machine.ExBudget (ExRestrictingBudget (..), largeBudget)
 import PlutusCore.Evaluation.Machine.MachineParameters
 import PlutusCore.Name.Unique
 
@@ -76,9 +81,9 @@ import Data.Text (Text)
 A wrapper around the internal runCek to debruijn input and undebruijn output.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 runCek
-  :: ThrowableBuiltins uni fun
+  :: (ThrowableBuiltins uni fun, CekBudgeting budget uni fun cost)
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> ExBudgetMode cost uni fun
+  -> budget
   -> EmitterMode uni fun
   -> Term Name uni fun ann
   -> CekReport cost Name uni fun
@@ -87,9 +92,9 @@ runCek = Common.runCek runCekDeBruijn
 {-| Evaluate a term using the CEK machine with logging disabled and keep track of costing.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 runCekNoEmit
-  :: ThrowableBuiltins uni fun
+  :: (ThrowableBuiltins uni fun, CekBudgeting budget uni fun cost)
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> ExBudgetMode cost uni fun
+  -> budget
   -> Term Name uni fun ann
   -> (Either (CekEvaluationException Name uni fun) (Term Name uni fun ()), cost)
 runCekNoEmit = Common.runCekNoEmit runCekDeBruijn
@@ -102,7 +107,7 @@ evaluateCek
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> (Either (CekEvaluationException Name uni fun) (Term Name uni fun ()), [Text])
-evaluateCek = Common.evaluateCek runCekDeBruijn
+evaluateCek = Common.evaluateCek runCekDeBruijn enormousBudget
 
 {-| Evaluate a term using the CEK machine with logging disabled.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
@@ -111,7 +116,7 @@ evaluateCekNoEmit
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) (Term Name uni fun ())
-evaluateCekNoEmit = Common.evaluateCekNoEmit runCekDeBruijn
+evaluateCekNoEmit = Common.evaluateCekNoEmit runCekDeBruijn enormousBudget
 
 {-| Unlift a value using the CEK machine.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
@@ -120,4 +125,4 @@ readKnownCek
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) a
-readKnownCek = Common.readKnownCek runCekDeBruijn
+readKnownCek = Common.readKnownCek runCekDeBruijn enormousBudget

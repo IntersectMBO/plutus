@@ -163,6 +163,7 @@ restricting (ExRestrictingBudget initB@(ExBudget cpuInit memInit)) = ExBudgetMod
           ErrorWithCause
             (OperationalError (CekOutOfExError $ ExRestrictingBudget budgetLeft))
             Nothing
+    {-# INLINE spend #-}
     spender = CekBudgetSpender spend
     remaining = ExBudget <$> readCpu <*> readMem
     cumulative = do
@@ -170,6 +171,7 @@ restricting (ExRestrictingBudget initB@(ExBudget cpuInit memInit)) = ExBudgetMod
       pure $ initB `minusExBudget` r
     final = RestrictingSt . ExRestrictingBudget <$> remaining
   pure $ ExBudgetInfo spender final cumulative
+{-# INLINE restricting #-}
 
 -- | 'restricting' instantiated at 'largeBudget'.
 restrictingLarge :: ThrowableBuiltins uni fun => ExBudgetMode RestrictingSt uni fun

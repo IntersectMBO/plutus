@@ -69,7 +69,7 @@ runCekRes
   => t -> Either (CekEvaluationException NamedDeBruijn DefaultUni DefaultFun) t
 runCekRes t =
   UPLC.cekResultToEither . UPLC._cekReportResult $
-    UPLC.runCekDeBruijn defaultCekParametersForTesting restrictingEnormous noEmitter t
+    UPLC.runCekDeBruijn defaultCekParametersForTesting enormousBudget noEmitter t
 
 liftCode110 :: Lift DefaultUni a => a -> CompiledCode a
 liftCode110 = liftCode plcVersion110

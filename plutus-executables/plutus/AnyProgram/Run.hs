@@ -64,12 +64,11 @@ runUplc
   :: (?opts :: Opts, Typeable a)
   => UPLC.UnrestrictedProgram NamedDeBruijn DefaultUni DefaultFun a -> IO ()
 runUplc (UPLC.UnrestrictedProgram (UPLC.Program _ _ t)) =
-  case (\(UPLC.CekReport res cost logs) -> (UPLC.cekResultToEither res, cost, logs)) $
-    UPLC.runCekDeBruijn defaultCekParametersForTesting exBudgetMode logEmitter t of
-    (Left errorWithCause, _, logs) -> do
+  case UPLC.cekResultToEither result of
+    Left errorWithCause -> do
       for_ logs (printE . unpack)
       failE $ show errorWithCause
-    (Right finalTerm, finalBudget, logs) -> do
+    Right finalTerm -> do
       for_ logs (printE . unpack)
       -- TODO: lift the final term back to the target singleton
       printE "Execution succeeded. Final Term:"
@@ -80,15 +79,11 @@ runUplc (UPLC.UnrestrictedProgram (UPLC.Program _ _ t)) =
           printE $ "Remaining budget: " <> show finalBudget
           printE $ "Used budget: " <> show (startBudget `minusExBudget` finalBudget)
   where
-    -- if user provided `--budget` the mode is restricting; otherwise just counting
-    exBudgetMode = case _budget ?opts of
-      Just budgetLimit -> coerceMode $ restricting $ ExRestrictingBudget budgetLimit
-      _ -> coerceMode counting
-
-    -- this gets rid of the CountingSt/RestrictingSt newtype wrappers
-    -- See Note [Budgeting implementation for the debugger]
-    coerceMode
-      :: Coercible cost ExBudget
-      => ExBudgetMode cost DefaultUni DefaultFun
-      -> ExBudgetMode ExBudget DefaultUni DefaultFun
-    coerceMode = coerce
+    UPLC.CekReport result finalBudget logs = case _budget ?opts of
+      Just limit -> run (ExRestrictingBudget limit)
+      Nothing -> run counting
+    run
+      :: (CekBudgeting budget DefaultUni DefaultFun cost, Coercible cost ExBudget)
+      => budget
+      -> UPLC.CekReport ExBudget NamedDeBruijn DefaultUni DefaultFun
+    run budgetArg = coerce $ UPLC.runCekDeBruijn defaultCekParametersForTesting budgetArg logEmitter t

@@ -88,7 +88,7 @@ evalOptimizerTrace evalCtx plcVersion trace args =
  if we can use this version in plutus-benchmark without affecting the
  benchmark results (initial experiments were unclear). -}
 {-| Evaluate a term as it would be evaluated using the on-chain evaluator,
-at the most recent protocol version with restrictingEnormous budget mode
+at the most recent protocol version with enormousBudget budget mode
 (no budget tracking overhead). Suitable for timing. -}
 evaluateCekLikeInProd
   :: EvaluationContext
@@ -99,7 +99,7 @@ evaluateCekLikeInProd
        (UPLC.Term UPLC.NamedDeBruijn UPLC.DefaultUni UPLC.DefaultFun ())
 evaluateCekLikeInProd evalCtx plcVersion term =
   cekResultToEither . _cekReportResult $
-    evaluateTerm restrictingEnormous newestPV plcVersion Quiet evalCtx term
+    evaluateTerm enormousBudget newestPV plcVersion Quiet evalCtx term
 
 {-| Evaluate a single program term applied to arguments in counting mode.
 Returns @(Maybe error, budget)@. -}

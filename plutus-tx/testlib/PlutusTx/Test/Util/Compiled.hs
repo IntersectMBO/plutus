@@ -101,5 +101,5 @@ cekResultMatchesHaskellValue actual matches expected =
         . _cekReportResult
         . runCekDeBruijn
           PLC.defaultCekParametersForTesting
-          Cek.restrictingEnormous
+          Cek.enormousBudget
           Cek.noEmitter

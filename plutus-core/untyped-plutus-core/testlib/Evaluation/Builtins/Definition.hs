@@ -656,7 +656,7 @@ test_TrackCostsRetaining =
 
 typecheckAndEvalToOutOfEx :: Term TyName Name DefaultUni DefaultFun () -> Assertion
 typecheckAndEvalToOutOfEx term =
-  let evalRestricting params = fst . runCekNoEmit params restrictingLarge
+  let evalRestricting params = fst . runCekNoEmit params largeBudget
    in case typecheckAnd def evalRestricting defaultBuiltinCostModelForTesting term of
         Right (Left (ErrorWithCause (OperationalError (CekOutOfExError _)) _)) ->
           pure ()
