@@ -185,6 +185,7 @@ decodeTerm decodeValue version constantPred builtinPred constrPred = go
           "'case' is not allowed before version 1.1.0, this program has version: " ++ (show $ pretty version)
       Case <$> decode <*> go <*> (fromList <$> decodeListWith go)
     handleTerm t = fail $ "Unknown term constructor tag: " ++ show t
+{-# INLINE decodeTerm #-}
 
 sizeTerm
   :: forall name uni fun ann
@@ -243,6 +244,7 @@ decodeProgram decodeValue constantPred builtinPred constrPred = do
   ann <- decode
   v <- decode
   Program ann v <$> decodeTerm decodeValue v constantPred builtinPred constrPred
+{-# INLINE decodeProgram #-}
 
 sizeProgram
   :: forall name uni fun ann
