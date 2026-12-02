@@ -2579,6 +2579,7 @@ encodeBuiltin = eBits builtinTagWidth
 
 decodeBuiltin :: Get Word8
 decodeBuiltin = dBEBits8 builtinTagWidth
+{-# INLINE decodeBuiltin #-}
 
 -- See Note [Stable encoding of TPLC]
 instance Flat DefaultFun where

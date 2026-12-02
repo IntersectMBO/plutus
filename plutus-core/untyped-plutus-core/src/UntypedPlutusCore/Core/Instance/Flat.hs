@@ -105,6 +105,7 @@ encodeTermTag = safeEncodeBits termTagWidth
 
 decodeTermTag :: Get Word8
 decodeTermTag = dBEBits8 termTagWidth
+{-# INLINE decodeTermTag #-}
 
 encodeTerm
   :: forall name uni fun ann

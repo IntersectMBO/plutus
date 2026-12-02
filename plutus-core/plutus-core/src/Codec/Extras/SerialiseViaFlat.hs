@@ -30,6 +30,7 @@ decodeViaFlatWith decoder = do
   bs <- CBOR.decodeBytes
   -- lift any flat's failures to be cborg failures (MonadFail)
   fromRightM (fail . show) $ Flat.unflatWith decoder bs
+{-# INLINE decodeViaFlatWith #-}
 
 {-| The errors returned by `cborg` are plain strings (untyped). With this
 function we try to map onto datatypes, those cborg error messages that we are
