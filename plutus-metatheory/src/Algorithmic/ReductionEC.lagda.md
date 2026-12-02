@@ -8,51 +8,49 @@ module Algorithmic.ReductionEC where
 ## Imports
 
 ```
-open import Agda.Builtin.String using (primStringAppend ; primStringEquality)
-open import Data.Nat using (ℕ;zero;suc)
+open import Agda.Builtin.String using (primStringAppend; primStringEquality)
+open import Data.Nat using (ℕ; zero; suc)
 open import Data.Nat.Properties using (+-identityʳ)
-open import Data.Fin using (Fin;zero;suc)
-open import Data.Bool using (Bool;true;false)
-open import Data.Empty using (⊥;⊥-elim)
-open import Data.Integer using (_<?_;∣_∣;_≤?_;_≟_)
-open import Data.Vec as Vec using (Vec;[];_∷_;lookup)
-open import Data.Maybe using (just;from-just)
-open import Data.Product using (_×_;∃;proj₁;proj₂) renaming (_,_ to _,,_)
+open import Data.Fin using (Fin; zero; suc)
+open import Data.Bool using (Bool; true; false)
+open import Data.Empty using (⊥; ⊥-elim)
+open import Data.Integer using (_<?_; ∣_∣; _≤?_; _≟_)
+open import Data.Vec as Vec using (Vec; []; _∷_; lookup)
+open import Data.Maybe using (just; from-just)
+open import Data.Product using (_×_; ∃; proj₁; proj₂) renaming (_,_ to _,,_)
 open import Data.String using (String)
-open import Data.Sum using (_⊎_;inj₁;inj₂)
+open import Data.Sum using (_⊎_; inj₁; inj₂)
 open import Data.Unit using (tt)
 open import Function using (_∘_)
-open import Relation.Nullary using (¬_;yes;no)
+open import Relation.Nullary using (¬_; yes; no)
 open import Relation.Binary.PropositionalEquality
-                    using (_≡_;refl;sym;trans;cong)
+                    using (_≡_; refl; sym; trans; cong)
                     renaming (subst to substEq)
-open import Relation.Binary.HeterogeneousEquality
-        using (_≅_;refl;≅-to-≡)
 
-open import Utils hiding (List;length;map;Value)
+open import Utils hiding (List; length; map; Value)
 open import Utils.List
-open import Type using (Ctx⋆;∅;_,⋆_;_⊢⋆_;_∋⋆_;Z)
+open import Type using (Ctx⋆; ∅; _,⋆_; _⊢⋆_; _∋⋆_; Z)
 open _⊢⋆_
 import Type.RenamingSubstitution as T
-open import Algorithmic using (Ctx;_⊢_;conv⊢;⟦_⟧;ConstrArgs;Cases;lookupCase;mkCaseType)
-open import Algorithmic.Signature using (btype;_[_]SigTy)
+open import Algorithmic using (Ctx; _⊢_; conv⊢; ⟦_⟧; ConstrArgs; Cases; lookupCase; mkCaseType)
+open import Algorithmic.Signature using (btype; _[_]SigTy)
 open Ctx
 open _⊢_
-open import Algorithmic.RenamingSubstitution using (_[_];_[_]⋆)
-open import Algorithmic.Properties using (lem-·⋆;lem-unwrap)
+open import Algorithmic.RenamingSubstitution using (_[_]; _[_]⋆)
+open import Algorithmic.Properties using (lem-·⋆; lem-unwrap)
 open import Type.BetaNBE using (nf)
 open import Type.BetaNBE.RenamingSubstitution using (_[_]Nf)
-open import Type.BetaNormal using (_⊢Nf⋆_;_⊢Ne⋆_;embNf;weakenNf)
+open import Type.BetaNormal using (_⊢Nf⋆_; _⊢Ne⋆_; embNf; weakenNf)
 open _⊢Nf⋆_
 open _⊢Ne⋆_
 open import Builtin
 open import Builtin.Constant.Type using (TyCon)
 
-open import Builtin.Signature using (Sig;sig;Args;_⊢♯;args♯;fv)
+open import Builtin.Signature using (Sig; sig; Args; _⊢♯; args♯; fv)
 open Sig
 
 open Builtin.Signature.FromSig _⊢Nf⋆_ _⊢Ne⋆_ ne ` _·_ ^ con _⇒_   Π
-    using (sig2type;SigTy;sig2SigTy;sigTy2type;saturatedSigTy;convSigTy)
+    using (sig2type; SigTy; sig2SigTy; sigTy2type; saturatedSigTy; convSigTy)
 open SigTy
 
 import Algorithmic.CEK as CEK
@@ -61,8 +59,7 @@ import Algorithmic.CEK as CEK
 
 ## Values
 
-Values are indexed by terms
-List of values are indexed by list of terms.
+Values are indexed by terms, and list of values are indexed by list of terms.
 
 ```
 data Value : {A : ∅ ⊢Nf⋆ *} → ∅ ⊢ A → Set
@@ -77,26 +74,43 @@ deval {u = u} _ = u
 deval-VecList : ∀{n} → (Vec (List (∃ (∅ ⊢_))) n) → Vec (List (∅ ⊢Nf⋆ *)) n
 deval-VecList [] = []
 deval-VecList (xs ∷ xss) = map proj₁ xs ∷ (deval-VecList xss)
+```
 
+A `BApp b σb t` is a predicate on a term `t`, stating it is a builtin `b`,
+applied to values or normal types, where `σb` is the remaining signature type.
+
+```
 data BApp (b : Builtin) :
     ∀{tn tm tt} → {pt : tn ∔ tm ≣ tt}
   → ∀{an am at} → {pa : an ∔ am ≣ at}
-  → ∀{A} → SigTy pt pa A → ∅ ⊢ A → Set where
-  base : BApp b (sig2SigTy (signature b)) (builtin b / refl )
+  → ∀{A}
+  → SigTy pt pa A → ∅ ⊢ A → Set where
+
+  base :
+    ---------------------------------------------------
+    BApp b (sig2SigTy (signature b)) (builtin b / refl)
+
   step : ∀{A B}{tn}
     → {pt : tn ∔ 0 ≣ fv (signature b)}
     → ∀{an am}{pa : an ∔ suc am ≣ args♯ (signature b)}
     → {σB : SigTy pt (bubble pa) B}
-    → {t : ∅ ⊢ A ⇒ B} → BApp b (A B⇒ σB) t
-    → {u : ∅ ⊢ A} → Value u → BApp b σB (t · u)
+    → {t : ∅ ⊢ A ⇒ B}
+    → BApp b (A B⇒ σB) t
+    → {u : ∅ ⊢ A}
+    → Value u
+    -------------------
+    → BApp b σB (t · u)
+
   step⋆ : ∀{C}{K}{B : ∅ ,⋆ K ⊢Nf⋆ *}
     → ∀{tn tm} {pt : tn ∔ (suc tm) ≣ fv (signature b)}
     → ∀{an am}{pa : an ∔ (suc am) ≣ args♯ (signature b)}
     → {σB : SigTy (bubble pt) pa B}
-    → {t : ∅ ⊢ Π B} → BApp b (sucΠ σB) t
+    → {t : ∅ ⊢ Π B}
+    → BApp b (sucΠ σB) t
     → {A : ∅ ⊢Nf⋆ K}
     → (q : C ≡ B [ A ]Nf)
     → {σC : SigTy (bubble pt) pa C}
+    -------------------------------
     → BApp b σC (t ·⋆ A / q)
 
 data Value where
@@ -135,6 +149,7 @@ data Value where
        → {t : ∅ ⊢ Π A}
        → BApp b (sucΠ σA) t
        → Value t
+
   V-constr : ∀{n}(e : Fin n)
           → (Tss : Vec (List ( ∅ ⊢Nf⋆ *)) n )
           → ∀{Xs} → (p : Xs ≡ Vec.lookup Tss e)
@@ -311,8 +326,9 @@ data _—→⋆_ : {A : ∅ ⊢Nf⋆ *} → (∅ ⊢ A) → (∅ ⊢ A) → Set 
     → ∀ {ts' : IList (∅ ⊢_) (Vec.lookup Tss e)} → (IBwd2IList (lemma<>1' _ _ q) ts ≡ ts')
     → (cases : Cases ∅ A Tss)
     → case (constr e Tss refl ts') cases —→⋆ applyCase (lookupCase e cases) ts'
--- -}
 ```
+
+The relation `—→` performs a single reduction or steps to an error at the hole of an evaluation context.
 
 ```
 infix 2 _—→_
@@ -373,6 +389,5 @@ For each builtin, return the value corresponding to the completely unapplied bui
 ```
 ival : ∀ b → Value (builtin b / refl)
 ival b = V-I b base
--- -}
 ```
 

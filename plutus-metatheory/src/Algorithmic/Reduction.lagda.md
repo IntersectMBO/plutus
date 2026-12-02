@@ -36,11 +36,6 @@ open _⊢Ne⋆_
 open import Algorithmic using (Ctx;_⊢_;Cases;lookupCase;ConstrArgs;constr-cong')
 open _⊢_
 open Ctx
-open import Algorithmic.ReductionEC using (Value;BApp;BUILTIN';_—→⋆_;EC;_[_]ᴱ;Error;VList;applyCase)
-                                    using (ruleEC;ruleErr)  -- _—→_ constructors
-open EC
-open _—→⋆_
-open import Algorithmic.ReductionEC.Progress using (step;done)
 
 open import Builtin using (Builtin;signature)
 open import Builtin.Signature using (Sig;sig;Args;_⊢♯;args♯;fv)
@@ -50,13 +45,12 @@ open Builtin.Signature.FromSig _⊢Nf⋆_ _⊢Ne⋆_ ne ` _·_ ^ con _⇒_   Π
     using (sig2type;SigTy;sig2SigTy;sigTy2type;saturatedSigTy;convSigTy)
 open SigTy
 
-
-import Algorithmic.ReductionEC as E
-import Algorithmic.ReductionEC.Progress as EP
-import Algorithmic.ReductionEC.Determinism as ED
+open import Algorithmic.ReductionEC using (Value; BApp; BUILTIN'; VList; applyCase)
 ```
 
 ## Intrinsically Type Preserving Reduction
+
+The relation `—→V` takes a single-step towards a value by doing a reduction.
 
 ```
 infix 2 _—→V_
@@ -152,6 +146,8 @@ data _—→V_ : {A : ∅ ⊢Nf⋆ *} → (∅ ⊢ A) → (∅ ⊢ A) → Set wh
     → case (constr e Tss refl ts') cases —→V applyCase (lookupCase e cases) ts'
 ```
 
+The relation `—→E` takes a single step into an error.
+
 ```
 infix 2 _—→E_
 
@@ -202,6 +198,8 @@ data _—→E_ : {A : ∅ ⊢Nf⋆ *} → (∅ ⊢ A) → (∅ ⊢ A) → Set wh
      → case L cases —→E error _
 ```
 
+A single step `—→` either reduces or produces an error, `_—↠_` is the multi-step
+relation (reflexive transitive closure).
 
 ```
 infix 2 _—→_
@@ -224,6 +222,23 @@ data _—↠_ : {A : ∅ ⊢Nf⋆ *} → ∅ ⊢ A → ∅ ⊢ A → Set
     → M' —↠ M''
       ---------
     → M —↠ M''
+```
+
+## Progress and determinism
+
+Based on the corresponding proof with evaluation contexts.
+
+```
+open import Algorithmic.ReductionEC.Progress using (step;done)
+import Algorithmic.ReductionEC.Progress as EP
+import Algorithmic.ReductionEC.Determinism as ED
+import Algorithmic.ReductionEC as E
+
+open import Algorithmic.ReductionEC using (_—→⋆_; EC; Error; _[_]ᴱ)
+                                    using (ruleEC; ruleErr)  -- _—→_ constructors
+
+open EC
+open _—→⋆_
 ```
 
 ```
