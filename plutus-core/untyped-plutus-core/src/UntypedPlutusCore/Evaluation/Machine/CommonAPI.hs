@@ -6,7 +6,8 @@
 -- | The API parameterized over some machine.
 module UntypedPlutusCore.Evaluation.Machine.CommonAPI
   ( -- * Running the machine
-    runCek
+    MachineRunner
+  , runCek
   , runCekDeBruijn
   , runCekNoEmit
   , evaluateCek
@@ -72,7 +73,7 @@ import Control.Monad.Except
 import Control.Monad.State
 import Data.Text (Text)
 
--- The type of the machine (runner function).
+-- | A CEK runner over de Bruijn terms with the given budget input and final cost.
 type MachineRunner budget cost uni fun ann =
   MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> budget

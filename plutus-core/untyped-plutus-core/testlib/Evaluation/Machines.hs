@@ -127,7 +127,7 @@ testBudget runtime name term =
     ".uplc"
     ( render $
         prettyPlcReadable $
-          runCekNoEmit
+          runCekNoEmitWithMode
             ( MachineParameters def $
                 MachineVariantParameters Plc.defaultCekMachineCostsForTesting runtime
             )

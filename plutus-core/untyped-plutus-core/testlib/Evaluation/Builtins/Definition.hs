@@ -634,7 +634,7 @@ test_TrackCostsRetaining =
       -- 'DList'.
       retaining = monoidalBudgeting $ const DList.singleton
       typecheckAndRunRetainer = typecheckAnd def $ \params term' ->
-        let (getRes, budgets) = runCekNoEmit params retaining term'
+        let (getRes, budgets) = runCekNoEmitWithMode params retaining term'
          in (getRes >>= readKnownSelf, budgets)
     case typecheckAndRunRetainer () term of
       Left err -> fail $ displayPlc err

@@ -5,34 +5,34 @@
 
 module UntypedPlutusCore.Evaluation.Machine.Cek.Budgeting
   ( CekBudgeting (runCekDeBruijn)
+  , runCekDeBruijnRestricting
   ) where
 
-import PlutusCore.DeBruijn (NamedDeBruijn)
+import PlutusCore.Default (DefaultFun, DefaultUni)
 import PlutusCore.Evaluation.Machine.ExBudget (ExRestrictingBudget)
-import PlutusCore.Evaluation.Machine.MachineParameters (MachineParameters)
-import UntypedPlutusCore.Evaluation.Machine.Cek.CekMachineCosts (CekMachineCosts)
 import UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal hiding (runCekDeBruijn)
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal qualified as Internal
+import UntypedPlutusCore.Evaluation.Machine.CommonAPI (MachineRunner)
 
 {-| An 'ExRestrictingBudget' selects the machine with restricting spending inlined.
 An 'ExBudgetMode' runs on the generic machine and determines its own final state. -}
-class CekBudgeting budget uni fun cost | budget -> cost where
-  runCekDeBruijn
-    :: ThrowableBuiltins uni fun
-    => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-    -> budget
-    -> EmitterMode uni fun
-    -> NTerm uni fun ann
-    -> CekReport cost NamedDeBruijn uni fun
+class CekBudgeting budget cost | budget -> cost where
+  runCekDeBruijn :: MachineRunner budget cost DefaultUni DefaultFun ann
 
--- The equalities let the machine parameters fix the types of polymorphic modes like 'counting'.
-instance (u ~ uni, f ~ fun) => CekBudgeting (ExBudgetMode cost u f) uni fun cost where
+-- The equalities infer the builtin types of polymorphic modes such as @counting@.
+instance (u ~ DefaultUni, f ~ DefaultFun) => CekBudgeting (ExBudgetMode cost u f) cost where
   runCekDeBruijn = Internal.runCekDeBruijn
 
--- Expand the machine here so that its spending loops see the concrete restricting spender.
--- All callers supplying a limit share this compiled machine.
-instance CekBudgeting ExRestrictingBudget uni fun RestrictingSt where
-  runCekDeBruijn params limit emit term =
-    Internal.runCekDeBruijnWith params (restricting limit) emit term
-  {-# NOINLINE runCekDeBruijn #-}
+instance CekBudgeting ExRestrictingBudget RestrictingSt where
+  runCekDeBruijn = runCekDeBruijnRestricting
+
+-- | Run with restricting spending inlined, including for machines with custom builtins.
+runCekDeBruijnRestricting
+  :: ThrowableBuiltins uni fun
+  => MachineRunner ExRestrictingBudget RestrictingSt uni fun ann
+runCekDeBruijnRestricting params limit emit term =
+  Internal.runCekDeBruijnWith params (restricting limit) emit term
+{-# SPECIALIZE runCekDeBruijnRestricting ::
+  MachineRunner ExRestrictingBudget RestrictingSt DefaultUni DefaultFun ann
+  #-}

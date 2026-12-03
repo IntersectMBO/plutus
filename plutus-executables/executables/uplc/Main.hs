@@ -131,7 +131,7 @@ data BudgetMode
 
 data SomeBudgetMode
   = forall budget cost.
-    ( Cek.CekBudgeting budget PLC.DefaultUni PLC.DefaultFun cost
+    ( Cek.CekBudgeting budget cost
     , Eq cost
     , NFData cost
     , PrintBudgetState cost
