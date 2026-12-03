@@ -6,6 +6,7 @@
 
 module PlutusCore.Evaluation.Machine.ExBudgetingDefaults
   ( defaultBuiltinsRuntimeForSemanticsVariant
+  , applyCostModelParamsForVariant
   , defaultCekParametersForVariant
   , defaultCostModelParamsForVariant
   , cekCostModelForVariant
@@ -26,46 +27,31 @@ import PlutusCore.Builtin
 import PlutusCore.DataFilePaths qualified as DFP
 import PlutusCore.Default
 import PlutusCore.Evaluation.Machine.BuiltinCostModel
+import PlutusCore.Evaluation.Machine.BuiltinCostModel.Field (CostField (..), defaultModel)
 import PlutusCore.Evaluation.Machine.CostModelInterface
 import PlutusCore.Evaluation.Machine.MachineParameters
 
+import PlutusCore.Evaluation.Machine.MachineParameters.Default.A qualified as A
+import PlutusCore.Evaluation.Machine.MachineParameters.Default.B qualified as B
+import PlutusCore.Evaluation.Machine.MachineParameters.Default.C qualified as C
+import PlutusCore.Evaluation.Machine.MachineParameters.Default.D qualified as D
+import PlutusCore.Evaluation.Machine.MachineParameters.Default.E qualified as E
+import PlutusCore.Evaluation.Machine.MachineParameters.Default.F qualified as F
+import PlutusCore.Evaluation.Machine.MachineParameters.Default.G qualified as G
 import UntypedPlutusCore.Evaluation.Machine.Cek.CekMachineCosts
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal
 
+import Control.Monad.Except (MonadError)
 import Data.Aeson.THReader
+import Data.Map.Strict qualified as Map
 
 -- Not using 'noinline' from "GHC.Exts", because our CI was unable to find it there, somehow.
 import GHC.Magic (noinline)
 import PlutusPrelude
 
-{- Note [Modifying the cost model]
-   When the Haskell representation of the cost model is changed, for example by
-   adding a new builtin or changing the name of an existing one,
-   readJSONFromFile will fail when it tries to read a JSON file generated using
-   the previous version.  When this happens, uncomment the three lines below (and
-   comment out the three above) then rerun
-
-      cabal run plutus-core:generate-cost-model
-
-   (You may also need to add 'data-default' to the 'build-depends' for the
-   library in plutus-core.cabal). This will generate a new JSON file filled with
-   default values.  After that, restore this file to its previous state and then
-   run "generate-cost-model" again to fill in the JSON file with the correct
-   values (assuming that suitable benchmarking data is in benching.csv and that
-   models.R contains R code to generate cost models for any new functions).
-
-   Alternatively, modify the appropriate 'builtinCostModelX.json' by hand so
-   that it matches the new format.
- -}
-
--- import           Data.Default
--- defaultBuiltinCostModel :: BuiltinCostModel
--- defaultBuiltinCostModel = def
-
 -- | The default cost model for built-in functions (variant A)
 builtinCostModelVariantA :: BuiltinCostModel
-builtinCostModelVariantA =
-  $$(readJSONFromFile DFP.builtinCostModelFileA)
+builtinCostModelVariantA = defaultModel modelA
 -- This is a huge record, inlining it is wasteful.
 {-# OPAQUE builtinCostModelVariantA #-}
 
@@ -91,8 +77,7 @@ cekCostModelVariantA :: CostModel CekMachineCosts BuiltinCostModel
 cekCostModelVariantA = CostModel cekMachineCostsVariantA builtinCostModelVariantA
 
 builtinCostModelVariantB :: BuiltinCostModel
-builtinCostModelVariantB =
-  $$(readJSONFromFile DFP.builtinCostModelFileB)
+builtinCostModelVariantB = defaultModel modelB
 {-# OPAQUE builtinCostModelVariantB #-}
 
 -- See Note [No inlining for CekMachineCosts]
@@ -105,8 +90,7 @@ cekCostModelVariantB :: CostModel CekMachineCosts BuiltinCostModel
 cekCostModelVariantB = CostModel cekMachineCostsVariantB builtinCostModelVariantB
 
 builtinCostModelVariantC :: BuiltinCostModel
-builtinCostModelVariantC =
-  $$(readJSONFromFile DFP.builtinCostModelFileC)
+builtinCostModelVariantC = defaultModel modelC
 {-# OPAQUE builtinCostModelVariantC #-}
 
 -- See Note [No inlining for CekMachineCosts]
@@ -119,8 +103,7 @@ cekCostModelVariantC :: CostModel CekMachineCosts BuiltinCostModel
 cekCostModelVariantC = CostModel cekMachineCostsVariantC builtinCostModelVariantC
 
 builtinCostModelVariantD :: BuiltinCostModel
-builtinCostModelVariantD =
-  $$(readJSONFromFile DFP.builtinCostModelFileD)
+builtinCostModelVariantD = defaultModel modelD
 {-# OPAQUE builtinCostModelVariantD #-}
 
 -- See Note [No inlining for CekMachineCosts]
@@ -133,8 +116,7 @@ cekCostModelVariantD :: CostModel CekMachineCosts BuiltinCostModel
 cekCostModelVariantD = CostModel cekMachineCostsVariantD builtinCostModelVariantD
 
 builtinCostModelVariantE :: BuiltinCostModel
-builtinCostModelVariantE =
-  $$(readJSONFromFile DFP.builtinCostModelFileE)
+builtinCostModelVariantE = defaultModel modelE
 {-# OPAQUE builtinCostModelVariantE #-}
 
 -- See Note [No inlining for CekMachineCosts]
@@ -185,55 +167,38 @@ defaultCostModelParamsForVariant = \case
   DefaultFunSemanticsVariantF -> defaultCostModelParamsD
   DefaultFunSemanticsVariantG -> defaultCostModelParamsE
 
-{- Note [No inlining for MachineParameters]
-We don't want this to get inlined in order for this definition not to appear
-faster than the used in production. Also see Note [noinline for saving on
-ticks]. -}
-defaultCekParametersA
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-defaultCekParametersA =
-  MachineParameters def $
-    noinline mkMachineVariantParameters DefaultFunSemanticsVariantA cekCostModelVariantA
+{-| Each variant is compiled in its own module, where GHC sees both the
+denotations and the CPU and memory model constructors. -}
+machineParametersForVariant
+  :: Typeable ann
+  => BuiltinSemanticsVariant DefaultFun
+  -> CekMachineCosts
+  -> CostModelParams
+  -> MachineVariantParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+machineParametersForVariant = \case
+  DefaultFunSemanticsVariantA -> A.mkParameters
+  DefaultFunSemanticsVariantB -> B.mkParameters
+  DefaultFunSemanticsVariantC -> C.mkParameters
+  DefaultFunSemanticsVariantD -> D.mkParameters
+  DefaultFunSemanticsVariantE -> E.mkParameters
+  DefaultFunSemanticsVariantF -> F.mkParameters
+  DefaultFunSemanticsVariantG -> G.mkParameters
 
--- See Note [No inlining for MachineParameters]
-defaultCekParametersB
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-defaultCekParametersB =
-  MachineParameters def $
-    noinline mkMachineVariantParameters DefaultFunSemanticsVariantB cekCostModelVariantB
-
--- See Note [No inlining for MachineParameters]
-defaultCekParametersC
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-defaultCekParametersC =
-  MachineParameters def $
-    noinline mkMachineVariantParameters DefaultFunSemanticsVariantC cekCostModelVariantC
-
--- See Note [No inlining for MachineParameters]
-defaultCekParametersD
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-defaultCekParametersD =
-  MachineParameters def $
-    noinline mkMachineVariantParameters DefaultFunSemanticsVariantD cekCostModelVariantD
-
--- See Note [No inlining for MachineParameters]
-defaultCekParametersE
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-defaultCekParametersE =
-  MachineParameters def $
-    noinline mkMachineVariantParameters DefaultFunSemanticsVariantE cekCostModelVariantE
-
-defaultCekParametersF
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-defaultCekParametersF =
-  MachineParameters def $
-    noinline mkMachineVariantParameters DefaultFunSemanticsVariantF cekCostModelVariantD
-
-defaultCekParametersG
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-defaultCekParametersG =
-  MachineParameters def $
-    noinline mkMachineVariantParameters DefaultFunSemanticsVariantG cekCostModelVariantE
+{-| Check the ledger keys once at setup. On malformed input use the existing
+decoder to preserve its errors (including attempts to overwrite a shape tag). -}
+applyCostModelParamsForVariant
+  :: (Typeable ann, MonadError CostModelApplyError m)
+  => BuiltinSemanticsVariant DefaultFun
+  -> CostModelParams
+  -> m (MachineVariantParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann))
+applyCostModelParamsForVariant variant params = do
+  let model = cekCostModelForVariant variant
+  costs <- case defaultCostModelParamsForVariant variant of
+    Just keys
+      | Map.isSubmapOfBy (\_ _ -> True) params keys ->
+          applyCekMachineCostParams (_machineCostModel model) params
+    _ -> _machineCostModel <$> applyCostModelParams model params
+  pure $ machineParametersForVariant variant costs params
 
 {- Note [noinline for saving on ticks]
 We use 'noinline' purely for saving on simplifier ticks for definitions, whose performance doesn't
@@ -245,30 +210,22 @@ defaultBuiltinsRuntimeForSemanticsVariant
   => BuiltinSemanticsVariant DefaultFun
   -> BuiltinsRuntime DefaultFun term
 -- See Note [noinline for saving on ticks].
-defaultBuiltinsRuntimeForSemanticsVariant semvar =
-  noinline toBuiltinsRuntime semvar $ builtinCostModelFor semvar
-  where
-    builtinCostModelFor = \case
-      DefaultFunSemanticsVariantA -> builtinCostModelVariantA
-      DefaultFunSemanticsVariantB -> builtinCostModelVariantB
-      DefaultFunSemanticsVariantC -> builtinCostModelVariantC
-      DefaultFunSemanticsVariantD -> builtinCostModelVariantD
-      DefaultFunSemanticsVariantE -> builtinCostModelVariantE
-      DefaultFunSemanticsVariantF -> builtinCostModelVariantD
-      DefaultFunSemanticsVariantG -> builtinCostModelVariantE
+defaultBuiltinsRuntimeForSemanticsVariant variant = case variant of
+  DefaultFunSemanticsVariantA -> noinline A.runtime mempty
+  DefaultFunSemanticsVariantB -> noinline B.runtime mempty
+  DefaultFunSemanticsVariantC -> noinline C.runtime mempty
+  DefaultFunSemanticsVariantD -> noinline D.runtime mempty
+  DefaultFunSemanticsVariantE -> noinline E.runtime mempty
+  DefaultFunSemanticsVariantF -> noinline F.runtime mempty
+  DefaultFunSemanticsVariantG -> noinline G.runtime mempty
 
 defaultCekParametersForVariant
   :: Typeable ann
   => BuiltinSemanticsVariant DefaultFun
   -> MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-defaultCekParametersForVariant = \case
-  DefaultFunSemanticsVariantA -> defaultCekParametersA
-  DefaultFunSemanticsVariantB -> defaultCekParametersB
-  DefaultFunSemanticsVariantC -> defaultCekParametersC
-  DefaultFunSemanticsVariantD -> defaultCekParametersD
-  DefaultFunSemanticsVariantE -> defaultCekParametersE
-  DefaultFunSemanticsVariantF -> defaultCekParametersF
-  DefaultFunSemanticsVariantG -> defaultCekParametersG
+defaultCekParametersForVariant variant =
+  MachineParameters def $
+    machineParametersForVariant variant (_machineCostModel (cekCostModelForVariant variant)) mempty
 
 -- *** THE FOLLOWING SHOULD ONLY BE USED FOR TESTING ***
 
@@ -290,7 +247,7 @@ defaultBuiltinsRuntimeForTesting = defaultBuiltinsRuntimeForSemanticsVariant Def
 
 defaultCekParametersForTesting
   :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-defaultCekParametersForTesting = defaultCekParametersG
+defaultCekParametersForTesting = defaultCekParametersForVariant DefaultFunSemanticsVariantG
 
 defaultCekMachineCostsForTesting :: CekMachineCosts
 defaultCekMachineCostsForTesting = cekMachineCostsVariantE

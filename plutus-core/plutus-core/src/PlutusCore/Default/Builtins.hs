@@ -9,6 +9,7 @@
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE ScopedTypeVariables #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
@@ -24,6 +25,7 @@ import PlutusCore.Data (Data (..))
 import PlutusCore.Default.Universe
 import PlutusCore.Default.Universe.Cardano
 import PlutusCore.Evaluation.Machine.BuiltinCostModel
+import PlutusCore.Evaluation.Machine.BuiltinCostModel.Field
 import PlutusCore.Evaluation.Machine.ExBudgetStream (ExBudgetStream)
 import PlutusCore.Evaluation.Machine.ExMemoryUsage
   ( DataNodeCount (..)
@@ -324,9 +326,10 @@ in relevant modules, check out the following for an overview of the module struc
 https://github.com/IntersectMBO/plutus/blob/97c2b2c6975e41ce25ee5efa1dff0f1bd891a589/plutus-core/docs/BuiltinsOverview.md
 
 In order to add a new built-in function one needs to add a constructor to 'DefaultFun' and handle
-it within the @ToBuiltinMeaning uni DefaultFun@ instance. The general pattern is
+it in 'defaultBuiltinMeaning', which is shared by the generic instance and the variant-specific
+runtimes. Its @select@ argument supplies the model for a field. The general pattern is
 
-    toBuiltinMeaning semvar <BuiltinName> =
+    <BuiltinName> ->
         let <builtinNameDenotation> :: BS.ByteString -> BS.ByteString
             <builtinNameDenotation> = <denotation>
             {-# INLINE <builtinNameDenotation> #-}
@@ -336,13 +339,13 @@ it within the @ToBuiltinMeaning uni DefaultFun@ instance. The general pattern is
 
 Here's a specific example:
 
-    toBuiltinMeaning _ AddInteger =
+    AddInteger ->
         let addIntegerDenotation :: Integer -> Integer -> Integer
             addIntegerDenotation = (+)
             {-# INLINE addIntegerDenotation #-}
         in makeBuiltinMeaning
             addIntegerDenotation
-            (runCostingFunTwoArguments . paramAddInteger)
+            (select costAddInteger budgetTwoArguments)
 
 'makeBuiltinMeaning' creates a Plutus builtin out of its denotation (i.e. Haskell implementation)
 and a costing function for it. Once a builtin is added, its Plutus type is kind-checked and printed
@@ -381,7 +384,7 @@ built-in types and returns a value of a built-in type as well. For example
 
 You can feed 'encodeUtf8' directly to 'makeBuiltinMeaning' without specifying any types:
 
-    toBuiltinMeaning _ EncodeUtf8 =
+    EncodeUtf8 ->
         let encodeUtf8D :: Text -> BS.ByteString
             encodeUtf8D = encodeUtf8
             {-# INLINE encodeUtf8D #-}
@@ -395,7 +398,7 @@ builtin (out of the scope of this Note) and handling it within the @Flat Default
 
 2. Unconstrained type variables are fine, you don't need to instantiate them. For example
 
-    toBuiltinMeaning _ IfThenElse =
+    IfThenElse ->
         let ifThenElseDenotation :: Bool -> a -> a -> a
             ifThenElseDenotation b x y = if b then x else y
             {-# INLINE ifThenElseDenotation #-}
@@ -424,7 +427,7 @@ have 'Int' built-in, but we have 'Integer' and we can represent the former in te
 latter. The conversions between the two types are handled by 'makeBuiltinMeaning', so that the user
 doesn't need to write them themselves and can just write
 
-    toBuiltinMeaning _ LengthOfByteString =
+    LengthOfByteString ->
         let lengthOfByteStringDenotation :: BS.ByteString -> Int
             lengthOfByteStringDenotation = BS.length
             {-# INLINE lengthOfByteStringDenotation #-}
@@ -470,7 +473,7 @@ something that happens commonly.
 One simple example is a monomorphic function matching on a certain constructor and failing in all
 other cases:
 
-    toBuiltinMeaning _ UnIData =
+    UnIData ->
         let unIDataDenotation :: Data -> BuiltinResult Integer
             unIDataDenotation = \case
                 I i -> pure i
@@ -504,7 +507,7 @@ An argument of a builtin can't have 'BuiltinResult' in its type -- only the resu
 5. A builtin can emit log messages. For that its denotation needs to run in the 'BuiltinResult' as
 in case of failing. The ergonomics are the same. For example:
 
-    toBuiltinMeaning _ Trace =
+    Trace ->
         let traceDenotation :: Text -> a -> BuiltinResult a
             traceDenotation text a = a <$ emit text
             {-# INLINE traceDenotation #-}
@@ -530,7 +533,7 @@ polymorphism gets elaborated, so read Note [Elaboration of polymorphism] next.
 {- Note [Elaboration of polymorphism]
 In Note [How to add a built-in function: simple cases] we defined the following builtin:
 
-    toBuiltinMeaning _ IfThenElse =
+    IfThenElse ->
         let ifThenElseDenotation :: Bool -> a -> a -> a
             ifThenElseDenotation b x y = if b then x else y
             {-# INLINE ifThenElseDenotation #-}
@@ -601,7 +604,7 @@ simultaneously.
 If we wanted to we could add explicit 'Opaque' while still having explicit polymorphism (leaving out
 the @Var0@ thing for the elaboration machinery to figure out):
 
-    toBuiltinMeaning _ IfThenElse =
+    IfThenElse ->
         let ifThenElseDenotation :: Bool -> Opaque val a -> Opaque val a -> Opaque val a
             ifThenElseDenotation b x y = if b then x else y
             {-# INLINE ifThenElseDenotation #-}
@@ -629,7 +632,7 @@ which is the Plutus type of the 'IfThenElse' builtin.
 
 It's of course allowed to have multiple type variables, e.g. in the following snippet:
 
-    toBuiltinMeaning _ Const =
+    Const ->
         let constDenotation :: a -> b -> a
             constDenotation = Prelude.const
             {-# INLINE constDenotation #-}
@@ -655,7 +658,7 @@ the elaboration machinery wouldn't make a fuss about that.
 
 As a final simple example, consider
 
-    toBuiltinMeaning _ Trace =
+    Trace ->
         let traceDenotation :: Text -> a -> BuiltinResult a
             traceDenotation text a = a <$ emit text
             {-# INLINE traceDenotation #-}
@@ -674,7 +677,7 @@ which elaborates to
 Elaboration machinery is able to look under 'BuiltinResult' even if there's a type variable inside
 that does not appear anywhere else in the type signature, for example the type of the denotation in
 
-    toBuiltinMeaning _ ErrorPrime =
+    ErrorPrime ->
         let errorPrimeDenotation :: BuiltinResult a
             errorPrimeDenotation = evaluationFailure
             {-# INLINE errorPrimeDenotation #-}
@@ -704,7 +707,7 @@ Now let's talk about more complicated built-in functions.
 @Opaque val VarN@ and we learned that this type can be used directly as opposed to being inferred.
 However there exist more ways to use 'Opaque' explicitly. Here's a simple example:
 
-    toBuiltinMeaning _ IdAssumeBool =
+    IdAssumeBool ->
         let idAssumeBoolDenotation :: Opaque val Bool -> Opaque val Bool
             idAssumeBoolDenotation = Prelude.id
             {-# INLINE idAssumeBoolDenotation #-}
@@ -718,7 +721,7 @@ This creates a built-in function whose Plutus type is
 
 i.e. the Plutus type signature of the built-in function is the same as with
 
-    toBuiltinMeaning _ IdBool =
+    IdBool ->
         let idBoolDenotation :: Bool -> Bool
             idBoolDenotation = Prelude.id
             {-# INLINE idBoolDenotation #-}
@@ -741,7 +744,7 @@ makes it possible to unlift @val@ as a constant or lift a constant back into @va
 reason, wanted to have 'Opaque' in the type signature of the denotation, but still unlift the
 argument as a 'Bool', we could do that:
 
-    toBuiltinMeaning _ IdAssumeCheckBool =
+    IdAssumeCheckBool ->
         let idAssumeCheckBoolDenotation :: Opaque val Bool -> BuiltinResult Bool
             idAssumeCheckBoolDenotation val = asConstant val of
                 Right (Some (ValueOf DefaultUniBool b)) -> pure b
@@ -778,7 +781,7 @@ The difference is that 'Opaque' is a wrapper around an arbitrary value and 'Some
 wrapper around a constant. 'SomeConstant' allows one to automatically unlift an argument of a
 built-in function as a constant with all 'asConstant' business kept behind the scenes, for example:
 
-    toBuiltinMeaning _ IdSomeConstantBool =
+    IdSomeConstantBool ->
         let idSomeConstantBoolDenotation :: SomeConstant uni Bool -> BuiltinResult Bool
             idSomeConstantBoolDenotation = \case
                 SomeConstant (Some (ValueOf DefaultUniBool b)) -> pure b
@@ -795,7 +798,7 @@ However it's not always possible to use automatic unlifting, see next.
 
 4. If we try to define the following built-in function:
 
-    toBuiltinMeaning _ NullList =
+    NullList ->
         let nullListDenotation :: [a] -> Bool
             nullListDenotation = null
             {-# INLINE nullListDenotation #-}
@@ -810,7 +813,7 @@ not in the general case, plus it has to be very inefficient.
 Instead we have to use 'SomeConstant' to automatically unlift the argument as a constant and then
 check that the value inside of it is a list (by matching on the type tag):
 
-    toBuiltinMeaning _ NullList =
+    NullList ->
         let nullListDenotation :: SomeConstant uni [a] -> BuiltinResult Bool
             nullListDenotation (SomeConstant (Some (ValueOf uniListA xs))) = do
                 case uniListA of
@@ -829,7 +832,7 @@ in any way.
 
 Here's a similar built-in function:
 
-    toBuiltinMeaning _ FstPair =
+    FstPair ->
         let fstPairDenotation :: SomeConstant uni (a, b) -> BuiltinResult (Opaque val a)
             fstPairDenotation (SomeConstant (Some (ValueOf uniPairAB xy))) = do
                 case uniPairAB of
@@ -849,7 +852,7 @@ element [2] (extracted from the type tag for the whole pair constant [1]).
 Note that it's fine to mix automatic unlifting for polymorphism not related to built-in types and
 manual unlifting for arguments having non-monomorphized polymorphic built-in types, for example:
 
-    toBuiltinMeaning _ ChooseList =
+    ChooseList ->
         let chooseListDenotation :: SomeConstant uni [a] -> b -> b -> BuiltinResult b
             chooseListDenotation (SomeConstant (Some (ValueOf uniListA xs))) a b = do
                 case uniListA of
@@ -860,7 +863,7 @@ manual unlifting for arguments having non-monomorphized polymorphic built-in typ
             {-# INLINE chooseListDenotation #-}
         in makeBuiltinMeaning
             chooseListDenotation
-            (runCostingFunThreeArguments . paramChooseList)
+            (select costChooseList budgetThreeArguments)
             <costingFunction>
 
 Here @a@ appears inside @[]@, which is a polymorphic built-in type, and so we have to use
@@ -870,7 +873,7 @@ machinery will do it for us.
 
 Our final example is this:
 
-    toBuiltinMeaning _ MkCons =
+    MkCons ->
         let mkConsDenotation
                 :: SomeConstant uni a -> SomeConstant uni [a] -> BuiltinResult (Opaque val [a])
             mkConsDenotation
@@ -916,7 +919,7 @@ actually does. Let's look at some examples.
 
 1. The following built-in function unlifts to 'Bool' and lifts the result back:
 
-    toBuiltinMeaning _ IdIntegerAsBool =
+    IdIntegerAsBool ->
         let idIntegerAsBoolDenotation
                 :: SomeConstant uni Integer -> BuiltinResult (SomeConstant uni Integer)
             idIntegerAsBoolDenotation = \case
@@ -943,7 +946,7 @@ it's respecting its type signature is what causes a failure, not disrespecting i
 2. Another example of an unsafe built-in function is this one that checks whether an argument is a
 constant or not:
 
-    toBuiltinMeaning _ IsConstant =
+    IsConstant ->
         let isConstantDenotation :: Opaque val a -> Bool
             isConstantDenotation = isRight . asConstant
             {-# INLINE isConstantDenotation #-}
@@ -961,7 +964,7 @@ built-in function.
 
 3. Finally, we can have a Plutus version of @unsafeCoerce@:
 
-    toBuiltinMeaning _ UnsafeCoerce =
+    UnsafeCoerce ->
         let unsafeCoerceDenotation :: Opaque val a -> Opaque val b
             unsafeCoerceDenotation = Opaque . unOpaque
             {-# INLINE unsafeCoerceDenotation #-}
@@ -1092,180 +1095,193 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
     deriving stock (Eq, Ord, Enum, Bounded, Show, Generic)
     deriving anyclass (NFData, NoThunks)
 
+  toBuiltinMeaning = defaultBuiltinMeaning $ \field budget cost -> budget (fmap dynamicFormula (projectCostField field cost))
+  {-# INLINE toBuiltinMeaning #-}
+
+{-| The selector supplies a builtin's model from either a caller-provided record
+or a statically known variant template applied to ledger coefficients. -}
+defaultBuiltinMeaning
+  :: forall uni val cost
+   . (uni ~ DefaultUni, HasMeaningIn uni val)
+  => ( forall model r
+        . CostModelFormula model
+       => CostField model
+       -> (CostingFun (Formula model) -> r)
+       -> cost
+       -> r
+     )
+  -> BuiltinSemanticsVariant DefaultFun
+  -> DefaultFun
+  -> BuiltinMeaning val cost
+defaultBuiltinMeaning select semvar = \case
   -- Integers
-  toBuiltinMeaning
-    :: forall val
-     . HasMeaningIn uni val
-    => BuiltinSemanticsVariant DefaultFun
-    -> DefaultFun
-    -> BuiltinMeaning val BuiltinCostModel
-  toBuiltinMeaning semvar AddInteger
-    | ensurableInteger semvar =
+  AddInteger
+    | ensurableInteger semvar ->
         let addIntegerD :: CInteger -> CInteger -> Integer
             addIntegerD (CInteger x) (CInteger y) = x + y
             {-# INLINE addIntegerD #-}
          in makeBuiltinMeaning
               addIntegerD
-              (runCostingFunTwoArguments . paramAddInteger)
-    | otherwise =
+              (select costAddInteger budgetTwoArguments)
+    | otherwise ->
         let addIntegerD :: Integer -> Integer -> Integer
             addIntegerD = (+)
             {-# INLINE addIntegerD #-}
          in makeBuiltinMeaning
               addIntegerD
-              (runCostingFunTwoArguments . paramAddInteger)
-  toBuiltinMeaning semvar SubtractInteger
-    | ensurableInteger semvar =
+              (select costAddInteger budgetTwoArguments)
+  SubtractInteger
+    | ensurableInteger semvar ->
         let subtractIntegerD :: CInteger -> CInteger -> Integer
             subtractIntegerD (CInteger x) (CInteger y) = x - y
             {-# INLINE subtractIntegerD #-}
          in makeBuiltinMeaning
               subtractIntegerD
-              (runCostingFunTwoArguments . paramSubtractInteger)
-    | otherwise =
+              (select costSubtractInteger budgetTwoArguments)
+    | otherwise ->
         let subtractIntegerD :: Integer -> Integer -> Integer
             subtractIntegerD = (-)
             {-# INLINE subtractIntegerD #-}
          in makeBuiltinMeaning
               subtractIntegerD
-              (runCostingFunTwoArguments . paramSubtractInteger)
-  toBuiltinMeaning semvar MultiplyInteger
-    | ensurableInteger semvar =
+              (select costSubtractInteger budgetTwoArguments)
+  MultiplyInteger
+    | ensurableInteger semvar ->
         let multiplyIntegerD :: CInteger -> CInteger -> Integer
             multiplyIntegerD (CInteger x) (CInteger y) = x * y
             {-# INLINE multiplyIntegerD #-}
          in makeBuiltinMeaning
               multiplyIntegerD
-              (runCostingFunTwoArguments . paramMultiplyInteger)
-    | otherwise =
+              (select costMultiplyInteger budgetTwoArguments)
+    | otherwise ->
         let multiplyIntegerD :: Integer -> Integer -> Integer
             multiplyIntegerD = (*)
             {-# INLINE multiplyIntegerD #-}
          in makeBuiltinMeaning
               multiplyIntegerD
-              (runCostingFunTwoArguments . paramMultiplyInteger)
-  toBuiltinMeaning semvar DivideInteger
-    | ensurableInteger semvar =
+              (select costMultiplyInteger budgetTwoArguments)
+  DivideInteger
+    | ensurableInteger semvar ->
         let divideIntegerD :: CInteger -> CInteger -> BuiltinResult Integer
             divideIntegerD (CInteger x) (CInteger y) = nonZeroSecondArg div x y
             {-# INLINE divideIntegerD #-}
          in makeBuiltinMeaning
               divideIntegerD
-              (runCostingFunTwoArguments . paramDivideInteger)
-    | otherwise =
+              (select costDivideInteger budgetTwoArguments)
+    | otherwise ->
         let divideIntegerD :: Integer -> Integer -> BuiltinResult Integer
             divideIntegerD = nonZeroSecondArg div
             {-# INLINE divideIntegerD #-}
          in makeBuiltinMeaning
               divideIntegerD
-              (runCostingFunTwoArguments . paramDivideInteger)
-  toBuiltinMeaning semvar QuotientInteger
-    | ensurableInteger semvar =
+              (select costDivideInteger budgetTwoArguments)
+  QuotientInteger
+    | ensurableInteger semvar ->
         let quotientIntegerD :: CInteger -> CInteger -> BuiltinResult Integer
             quotientIntegerD (CInteger x) (CInteger y) = nonZeroSecondArg quot x y
             {-# INLINE quotientIntegerD #-}
          in makeBuiltinMeaning
               quotientIntegerD
-              (runCostingFunTwoArguments . paramQuotientInteger)
-    | otherwise =
+              (select costQuotientInteger budgetTwoArguments)
+    | otherwise ->
         let quotientIntegerD :: Integer -> Integer -> BuiltinResult Integer
             quotientIntegerD = nonZeroSecondArg quot
             {-# INLINE quotientIntegerD #-}
          in makeBuiltinMeaning
               quotientIntegerD
-              (runCostingFunTwoArguments . paramQuotientInteger)
-  toBuiltinMeaning semvar RemainderInteger
-    | ensurableInteger semvar =
+              (select costQuotientInteger budgetTwoArguments)
+  RemainderInteger
+    | ensurableInteger semvar ->
         let remainderIntegerD :: CInteger -> CInteger -> BuiltinResult Integer
             remainderIntegerD (CInteger x) (CInteger y) = nonZeroSecondArg rem x y
             {-# INLINE remainderIntegerD #-}
          in makeBuiltinMeaning
               remainderIntegerD
-              (runCostingFunTwoArguments . paramRemainderInteger)
-    | otherwise =
+              (select costRemainderInteger budgetTwoArguments)
+    | otherwise ->
         let remainderIntegerD :: Integer -> Integer -> BuiltinResult Integer
             remainderIntegerD = nonZeroSecondArg rem
             {-# INLINE remainderIntegerD #-}
          in makeBuiltinMeaning
               remainderIntegerD
-              (runCostingFunTwoArguments . paramRemainderInteger)
-  toBuiltinMeaning semvar ModInteger
-    | ensurableInteger semvar =
+              (select costRemainderInteger budgetTwoArguments)
+  ModInteger
+    | ensurableInteger semvar ->
         let modIntegerD :: CInteger -> CInteger -> BuiltinResult Integer
             modIntegerD (CInteger x) (CInteger y) = nonZeroSecondArg mod x y
             {-# INLINE modIntegerD #-}
          in makeBuiltinMeaning
               modIntegerD
-              (runCostingFunTwoArguments . paramModInteger)
-    | otherwise =
+              (select costModInteger budgetTwoArguments)
+    | otherwise ->
         let modIntegerD :: Integer -> Integer -> BuiltinResult Integer
             modIntegerD = nonZeroSecondArg mod
             {-# INLINE modIntegerD #-}
          in makeBuiltinMeaning
               modIntegerD
-              (runCostingFunTwoArguments . paramModInteger)
-  toBuiltinMeaning _semvar EqualsInteger =
+              (select costModInteger budgetTwoArguments)
+  EqualsInteger ->
     let equalsIntegerD :: Integer -> Integer -> Bool
         equalsIntegerD = (==)
         {-# INLINE equalsIntegerD #-}
      in makeBuiltinMeaning
           equalsIntegerD
-          (runCostingFunTwoArguments . paramEqualsInteger)
-  toBuiltinMeaning semvar LessThanInteger
-    | ensurableInteger semvar =
+          (select costEqualsInteger budgetTwoArguments)
+  LessThanInteger
+    | ensurableInteger semvar ->
         let lessThanIntegerD :: CInteger -> CInteger -> Bool
             lessThanIntegerD (CInteger x) (CInteger y) = x < y
             {-# INLINE lessThanIntegerD #-}
          in makeBuiltinMeaning
               lessThanIntegerD
-              (runCostingFunTwoArguments . paramLessThanInteger)
-    | otherwise =
+              (select costLessThanInteger budgetTwoArguments)
+    | otherwise ->
         let lessThanIntegerD :: Integer -> Integer -> Bool
             lessThanIntegerD = (<)
             {-# INLINE lessThanIntegerD #-}
          in makeBuiltinMeaning
               lessThanIntegerD
-              (runCostingFunTwoArguments . paramLessThanInteger)
-  toBuiltinMeaning semvar LessThanEqualsInteger
-    | ensurableInteger semvar =
+              (select costLessThanInteger budgetTwoArguments)
+  LessThanEqualsInteger
+    | ensurableInteger semvar ->
         let lessThanEqualsIntegerD :: CInteger -> CInteger -> Bool
             lessThanEqualsIntegerD (CInteger x) (CInteger y) = x <= y
             {-# INLINE lessThanEqualsIntegerD #-}
          in makeBuiltinMeaning
               lessThanEqualsIntegerD
-              (runCostingFunTwoArguments . paramLessThanEqualsInteger)
-    | otherwise =
+              (select costLessThanEqualsInteger budgetTwoArguments)
+    | otherwise ->
         let lessThanEqualsIntegerD :: Integer -> Integer -> Bool
             lessThanEqualsIntegerD = (<=)
             {-# INLINE lessThanEqualsIntegerD #-}
          in makeBuiltinMeaning
               lessThanEqualsIntegerD
-              (runCostingFunTwoArguments . paramLessThanEqualsInteger)
+              (select costLessThanEqualsInteger budgetTwoArguments)
   -- Bytestrings
-  toBuiltinMeaning semvar AppendByteString
-    | ensurableByteString semvar =
+  AppendByteString
+    | ensurableByteString semvar ->
         let appendByteStringD :: CByteString -> CByteString -> BS.ByteString
             appendByteStringD (CByteString x) (CByteString y) = BS.append x y
             {-# INLINE appendByteStringD #-}
          in makeBuiltinMeaning
               appendByteStringD
-              (runCostingFunTwoArguments . paramAppendByteString)
-    | otherwise =
+              (select costAppendByteString budgetTwoArguments)
+    | otherwise ->
         let appendByteStringD :: BS.ByteString -> BS.ByteString -> BS.ByteString
             appendByteStringD = BS.append
             {-# INLINE appendByteStringD #-}
          in makeBuiltinMeaning
               appendByteStringD
-              (runCostingFunTwoArguments . paramAppendByteString)
+              (select costAppendByteString budgetTwoArguments)
   -- See Note [Builtin semantics variants]
-  toBuiltinMeaning semvar ConsByteString =
+  ConsByteString ->
     -- The costing function is the same for all variants of this builtin,
     -- but since the denotation of the builtin accepts constants of
     -- different types ('Integer' vs 'Word8'), the costing function needs to
     -- by polymorphic over the type of constant.
     let costingFun
-          :: (ExMemoryUsage a, ExMemoryUsage b) => BuiltinCostModel -> a -> b -> ExBudgetStream
-        costingFun = runCostingFunTwoArguments . paramConsByteString
+          :: (ExMemoryUsage a, ExMemoryUsage b) => cost -> a -> b -> ExBudgetStream
+        costingFun = select costConsByteString budgetTwoArguments
         {-# INLINE costingFun #-}
         consByteStringMeaning_V1
           | ensurableInteger semvar =
@@ -1318,30 +1334,30 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           DefaultFunSemanticsVariantE -> consByteStringMeaning_V2
           DefaultFunSemanticsVariantF -> consByteStringMeaning_V1
           DefaultFunSemanticsVariantG -> consByteStringMeaning_V2
-  toBuiltinMeaning semvar SliceByteString
-    | ensurableByteString semvar =
+  SliceByteString
+    | ensurableByteString semvar ->
         let sliceByteStringD :: Int -> Int -> CByteString -> BS.ByteString
             sliceByteStringD start n (CByteString xs) = BS.take n (BS.drop start xs)
             {-# INLINE sliceByteStringD #-}
          in makeBuiltinMeaning
               sliceByteStringD
-              (runCostingFunThreeArguments . paramSliceByteString)
-    | otherwise =
+              (select costSliceByteString budgetThreeArguments)
+    | otherwise ->
         let sliceByteStringD :: Int -> Int -> BS.ByteString -> BS.ByteString
             sliceByteStringD start n xs = BS.take n (BS.drop start xs)
             {-# INLINE sliceByteStringD #-}
          in makeBuiltinMeaning
               sliceByteStringD
-              (runCostingFunThreeArguments . paramSliceByteString)
-  toBuiltinMeaning _semvar LengthOfByteString =
+              (select costSliceByteString budgetThreeArguments)
+  LengthOfByteString ->
     let lengthOfByteStringD :: BS.ByteString -> BuiltinResult Int
         lengthOfByteStringD = pure . BS.length
         {-# INLINE lengthOfByteStringD #-}
      in makeBuiltinMeaning
           lengthOfByteStringD
-          (runCostingFunOneArgument . paramLengthOfByteString)
-  toBuiltinMeaning semvar IndexByteString
-    | ensurableByteString semvar =
+          (select costLengthOfByteString budgetOneArgument)
+  IndexByteString
+    | ensurableByteString semvar ->
         let indexByteStringD :: CByteString -> Int -> BuiltinResult Word8
             indexByteStringD (CByteString xs) n =
               -- See Note [Structural vs operational errors within builtins].
@@ -1351,108 +1367,108 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             {-# INLINE indexByteStringD #-}
          in makeBuiltinMeaning
               indexByteStringD
-              (runCostingFunTwoArguments . paramIndexByteString)
-    | otherwise =
+              (select costIndexByteString budgetTwoArguments)
+    | otherwise ->
         let indexByteStringD :: BS.ByteString -> Int -> BuiltinResult Word8
             indexByteStringD xs n =
               maybe (fail "Index out of bounds") pure $ BS.indexMaybe xs n
             {-# INLINE indexByteStringD #-}
          in makeBuiltinMeaning
               indexByteStringD
-              (runCostingFunTwoArguments . paramIndexByteString)
-  toBuiltinMeaning semvar EqualsByteString
-    | ensurableByteString semvar =
+              (select costIndexByteString budgetTwoArguments)
+  EqualsByteString
+    | ensurableByteString semvar ->
         let equalsByteStringD :: CByteString -> CByteString -> Bool
             equalsByteStringD (CByteString x) (CByteString y) = x == y
             {-# INLINE equalsByteStringD #-}
          in makeBuiltinMeaning
               equalsByteStringD
-              (runCostingFunTwoArguments . paramEqualsByteString)
-    | otherwise =
+              (select costEqualsByteString budgetTwoArguments)
+    | otherwise ->
         let equalsByteStringD :: BS.ByteString -> BS.ByteString -> Bool
             equalsByteStringD = (==)
             {-# INLINE equalsByteStringD #-}
          in makeBuiltinMeaning
               equalsByteStringD
-              (runCostingFunTwoArguments . paramEqualsByteString)
-  toBuiltinMeaning semvar LessThanByteString
-    | ensurableByteString semvar =
+              (select costEqualsByteString budgetTwoArguments)
+  LessThanByteString
+    | ensurableByteString semvar ->
         let lessThanByteStringD :: CByteString -> CByteString -> Bool
             lessThanByteStringD (CByteString x) (CByteString y) = x < y
             {-# INLINE lessThanByteStringD #-}
          in makeBuiltinMeaning
               lessThanByteStringD
-              (runCostingFunTwoArguments . paramLessThanByteString)
-    | otherwise =
+              (select costLessThanByteString budgetTwoArguments)
+    | otherwise ->
         let lessThanByteStringD :: BS.ByteString -> BS.ByteString -> Bool
             lessThanByteStringD = (<)
             {-# INLINE lessThanByteStringD #-}
          in makeBuiltinMeaning
               lessThanByteStringD
-              (runCostingFunTwoArguments . paramLessThanByteString)
-  toBuiltinMeaning semvar LessThanEqualsByteString
-    | ensurableByteString semvar =
+              (select costLessThanByteString budgetTwoArguments)
+  LessThanEqualsByteString
+    | ensurableByteString semvar ->
         let lessThanEqualsByteStringD :: CByteString -> CByteString -> Bool
             lessThanEqualsByteStringD (CByteString x) (CByteString y) = x <= y
             {-# INLINE lessThanEqualsByteStringD #-}
          in makeBuiltinMeaning
               lessThanEqualsByteStringD
-              (runCostingFunTwoArguments . paramLessThanEqualsByteString)
-    | otherwise =
+              (select costLessThanEqualsByteString budgetTwoArguments)
+    | otherwise ->
         let lessThanEqualsByteStringD :: BS.ByteString -> BS.ByteString -> Bool
             lessThanEqualsByteStringD = (<=)
             {-# INLINE lessThanEqualsByteStringD #-}
          in makeBuiltinMeaning
               lessThanEqualsByteStringD
-              (runCostingFunTwoArguments . paramLessThanEqualsByteString)
+              (select costLessThanEqualsByteString budgetTwoArguments)
   -- Cryptography and hashes
-  toBuiltinMeaning semvar Sha2_256
-    | ensurableByteString semvar =
+  Sha2_256
+    | ensurableByteString semvar ->
         let sha2_256D :: CByteString -> BS.ByteString
             sha2_256D (CByteString x) = Hash.sha2_256 x
             {-# INLINE sha2_256D #-}
          in makeBuiltinMeaning
               sha2_256D
-              (runCostingFunOneArgument . paramSha2_256)
-    | otherwise =
+              (select costSha2_256 budgetOneArgument)
+    | otherwise ->
         let sha2_256D :: BS.ByteString -> BS.ByteString
             sha2_256D = Hash.sha2_256
             {-# INLINE sha2_256D #-}
          in makeBuiltinMeaning
               sha2_256D
-              (runCostingFunOneArgument . paramSha2_256)
-  toBuiltinMeaning semvar Sha3_256
-    | ensurableByteString semvar =
+              (select costSha2_256 budgetOneArgument)
+  Sha3_256
+    | ensurableByteString semvar ->
         let sha3_256D :: CByteString -> BS.ByteString
             sha3_256D (CByteString x) = Hash.sha3_256 x
             {-# INLINE sha3_256D #-}
          in makeBuiltinMeaning
               sha3_256D
-              (runCostingFunOneArgument . paramSha3_256)
-    | otherwise =
+              (select costSha3_256 budgetOneArgument)
+    | otherwise ->
         let sha3_256D :: BS.ByteString -> BS.ByteString
             sha3_256D = Hash.sha3_256
             {-# INLINE sha3_256D #-}
          in makeBuiltinMeaning
               sha3_256D
-              (runCostingFunOneArgument . paramSha3_256)
-  toBuiltinMeaning semvar Blake2b_256
-    | ensurableByteString semvar =
+              (select costSha3_256 budgetOneArgument)
+  Blake2b_256
+    | ensurableByteString semvar ->
         let blake2b_256D :: CByteString -> BS.ByteString
             blake2b_256D (CByteString x) = Hash.blake2b_256 x
             {-# INLINE blake2b_256D #-}
          in makeBuiltinMeaning
               blake2b_256D
-              (runCostingFunOneArgument . paramBlake2b_256)
-    | otherwise =
+              (select costBlake2b_256 budgetOneArgument)
+    | otherwise ->
         let blake2b_256D :: BS.ByteString -> BS.ByteString
             blake2b_256D = Hash.blake2b_256
             {-# INLINE blake2b_256D #-}
          in makeBuiltinMeaning
               blake2b_256D
-              (runCostingFunOneArgument . paramBlake2b_256)
-  toBuiltinMeaning semvar VerifyEd25519Signature
-    | ensurableByteString semvar =
+              (select costBlake2b_256 budgetOneArgument)
+  VerifyEd25519Signature
+    | ensurableByteString semvar ->
         let verifyEd25519SignatureD
               :: BS.ByteString -> CByteString -> BS.ByteString -> BuiltinResult Bool
             verifyEd25519SignatureD pk (CByteString msg) =
@@ -1460,8 +1476,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             {-# INLINE verifyEd25519SignatureD #-}
          in makeBuiltinMeaning
               verifyEd25519SignatureD
-              (runCostingFunThreeArguments . paramVerifyEd25519Signature)
-    | otherwise =
+              (select costVerifyEd25519Signature budgetThreeArguments)
+    | otherwise ->
         let verifyEd25519SignatureD
               :: BS.ByteString -> BS.ByteString -> BS.ByteString -> BuiltinResult Bool
             verifyEd25519SignatureD = verifyEd25519Signature
@@ -1471,7 +1487,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
               -- Benchmarks indicate that the two variants have very similar
               -- execution times, so it's safe to use the same costing function for
               -- both.
-              (runCostingFunThreeArguments . paramVerifyEd25519Signature)
+              (select costVerifyEd25519Signature budgetThreeArguments)
   {- Note [ECDSA secp256k1 signature verification].  An ECDSA signature
      consists of a pair of values (r,s), and for each value of r there are in
      fact two valid values of s, one effectively the negative of the other.
@@ -1488,16 +1504,16 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
 
         https://github.com/bitcoin-core/secp256k1.
    -}
-  toBuiltinMeaning _semvar VerifyEcdsaSecp256k1Signature =
+  VerifyEcdsaSecp256k1Signature ->
     let verifyEcdsaSecp256k1SignatureD
           :: BS.ByteString -> BS.ByteString -> BS.ByteString -> BuiltinResult Bool
         verifyEcdsaSecp256k1SignatureD = verifyEcdsaSecp256k1Signature
         {-# INLINE verifyEcdsaSecp256k1SignatureD #-}
      in makeBuiltinMeaning
           verifyEcdsaSecp256k1SignatureD
-          (runCostingFunThreeArguments . paramVerifyEcdsaSecp256k1Signature)
-  toBuiltinMeaning semvar VerifySchnorrSecp256k1Signature
-    | ensurableByteString semvar =
+          (select costVerifyEcdsaSecp256k1Signature budgetThreeArguments)
+  VerifySchnorrSecp256k1Signature
+    | ensurableByteString semvar ->
         let verifySchnorrSecp256k1SignatureD
               :: BS.ByteString -> CByteString -> BS.ByteString -> BuiltinResult Bool
             verifySchnorrSecp256k1SignatureD pk (CByteString msg) =
@@ -1505,21 +1521,21 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             {-# INLINE verifySchnorrSecp256k1SignatureD #-}
          in makeBuiltinMeaning
               verifySchnorrSecp256k1SignatureD
-              (runCostingFunThreeArguments . paramVerifySchnorrSecp256k1Signature)
-    | otherwise =
+              (select costVerifySchnorrSecp256k1Signature budgetThreeArguments)
+    | otherwise ->
         let verifySchnorrSecp256k1SignatureD
               :: BS.ByteString -> BS.ByteString -> BS.ByteString -> BuiltinResult Bool
             verifySchnorrSecp256k1SignatureD = verifySchnorrSecp256k1Signature
             {-# INLINE verifySchnorrSecp256k1SignatureD #-}
          in makeBuiltinMeaning
               verifySchnorrSecp256k1SignatureD
-              (runCostingFunThreeArguments . paramVerifySchnorrSecp256k1Signature)
+              (select costVerifySchnorrSecp256k1Signature budgetThreeArguments)
   -- Strings
   -- See Note [Builtin semantics variants]
-  toBuiltinMeaning semvar AppendString =
+  AppendString ->
     let costingFun
-          :: ExMemoryUsage a => BuiltinCostModel -> a -> a -> ExBudgetStream
-        costingFun = runCostingFunTwoArguments . paramAppendString
+          :: ExMemoryUsage a => cost -> a -> a -> ExBudgetStream
+        costingFun = select costAppendString budgetTwoArguments
         {-# INLINE costingFun #-}
         appendStringMeaning_V1 =
           let appendStringD :: Text -> Text -> Text
@@ -1547,10 +1563,10 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           DefaultFunSemanticsVariantF -> appendStringMeaning_V2
           DefaultFunSemanticsVariantG -> appendStringMeaning_V2
   -- See Note [Builtin semantics variants]
-  toBuiltinMeaning semvar EqualsString =
+  EqualsString ->
     let costingFun
-          :: ExMemoryUsage a => BuiltinCostModel -> a -> a -> ExBudgetStream
-        costingFun = runCostingFunTwoArguments . paramEqualsString
+          :: ExMemoryUsage a => cost -> a -> a -> ExBudgetStream
+        costingFun = select costEqualsString budgetTwoArguments
         {-# INLINE costingFun #-}
         equalsStringMeaning_V1 =
           let equalsStringD :: Text -> Text -> Bool
@@ -1576,10 +1592,10 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           DefaultFunSemanticsVariantF -> equalsStringMeaning_V2
           DefaultFunSemanticsVariantG -> equalsStringMeaning_V2
   -- See Note [Builtin semantics variants]
-  toBuiltinMeaning semvar EncodeUtf8 =
+  EncodeUtf8 ->
     let costingFun
-          :: ExMemoryUsage a => BuiltinCostModel -> a -> ExBudgetStream
-        costingFun = runCostingFunOneArgument . paramEncodeUtf8
+          :: ExMemoryUsage a => cost -> a -> ExBudgetStream
+        costingFun = select costEncodeUtf8 budgetOneArgument
         {-# INLINE costingFun #-}
         encodeUtf8Meaning_V1 =
           let encodeUtf8D :: Text -> BS.ByteString
@@ -1603,8 +1619,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           DefaultFunSemanticsVariantE -> encodeUtf8Meaning_V2
           DefaultFunSemanticsVariantF -> encodeUtf8Meaning_V2
           DefaultFunSemanticsVariantG -> encodeUtf8Meaning_V2
-  toBuiltinMeaning semvar DecodeUtf8
-    | ensurableByteString semvar =
+  DecodeUtf8
+    | ensurableByteString semvar ->
         let decodeUtf8D :: CByteString -> BuiltinResult Text
             decodeUtf8D (CByteString s)
               | BS.isValidUtf8 s =
@@ -1614,8 +1630,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             {-# INLINE decodeUtf8D #-}
          in makeBuiltinMeaning
               decodeUtf8D
-              (runCostingFunOneArgument . paramDecodeUtf8)
-    | otherwise =
+              (select costDecodeUtf8 budgetOneArgument)
+    | otherwise ->
         let decodeUtf8D :: BS.ByteString -> BuiltinResult Text
             decodeUtf8D s
               | BS.isValidUtf8 s =
@@ -1625,35 +1641,35 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             {-# INLINE decodeUtf8D #-}
          in makeBuiltinMeaning
               decodeUtf8D
-              (runCostingFunOneArgument . paramDecodeUtf8)
+              (select costDecodeUtf8 budgetOneArgument)
   -- Bool
-  toBuiltinMeaning _semvar IfThenElse =
+  IfThenElse ->
     let ifThenElseDenotation :: Bool -> a -> a -> a
         ifThenElseDenotation b x y = if b then x else y
         {-# INLINE ifThenElseDenotation #-}
      in makeBuiltinMeaning
           ifThenElseDenotation
-          (runCostingFunThreeArguments . paramIfThenElse)
+          (select costIfThenElse budgetThreeArguments)
   -- Unit
-  toBuiltinMeaning _semvar ChooseUnit =
+  ChooseUnit ->
     let chooseUnitDenotation :: () -> a -> a
         chooseUnitDenotation () x = x
         {-# INLINE chooseUnitDenotation #-}
      in makeBuiltinMeaning
           chooseUnitDenotation
-          (runCostingFunTwoArguments . paramChooseUnit)
+          (select costChooseUnit budgetTwoArguments)
   -- Tracing
   -- Trace has constant cost (ModelTwoArgumentsConstantCost), so the Text size
   -- metric is never used by the costing function.  No variant dispatch needed.
-  toBuiltinMeaning _semvar Trace =
+  Trace ->
     let traceDenotation :: Text -> a -> BuiltinResult a
         traceDenotation text a = a <$ emit text
         {-# INLINE traceDenotation #-}
      in makeBuiltinMeaning
           traceDenotation
-          (runCostingFunTwoArguments . paramTrace)
+          (select costTrace budgetTwoArguments)
   -- Pairs
-  toBuiltinMeaning _semvar FstPair =
+  FstPair ->
     let fstPairDenotation :: SomeConstant uni (a, b) -> BuiltinResult (Opaque val a)
         fstPairDenotation (SomeConstant (Some (ValueOf uniPairAB xy))) =
           case uniPairAB of
@@ -1664,8 +1680,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE fstPairDenotation #-}
      in makeBuiltinMeaning
           fstPairDenotation
-          (runCostingFunOneArgument . paramFstPair)
-  toBuiltinMeaning _semvar SndPair =
+          (select costFstPair budgetOneArgument)
+  SndPair ->
     let sndPairDenotation :: SomeConstant uni (a, b) -> BuiltinResult (Opaque val b)
         sndPairDenotation (SomeConstant (Some (ValueOf uniPairAB xy))) =
           case uniPairAB of
@@ -1676,9 +1692,9 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE sndPairDenotation #-}
      in makeBuiltinMeaning
           sndPairDenotation
-          (runCostingFunOneArgument . paramSndPair)
+          (select costSndPair budgetOneArgument)
   -- Lists
-  toBuiltinMeaning _semvar ChooseList =
+  ChooseList ->
     let chooseListDenotation :: SomeConstant uni [a] -> b -> b -> BuiltinResult b
         chooseListDenotation (SomeConstant (Some (ValueOf uniListA xs))) a b =
           case uniListA of
@@ -1691,8 +1707,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE chooseListDenotation #-}
      in makeBuiltinMeaning
           chooseListDenotation
-          (runCostingFunThreeArguments . paramChooseList)
-  toBuiltinMeaning _semvar MkCons =
+          (select costChooseList budgetThreeArguments)
+  MkCons ->
     let mkConsDenotation
           :: SomeConstant uni a -> SomeConstant uni [a] -> BuiltinResult (Opaque val [a])
         mkConsDenotation
@@ -1710,8 +1726,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE mkConsDenotation #-}
      in makeBuiltinMeaning
           mkConsDenotation
-          (runCostingFunTwoArguments . paramMkCons)
-  toBuiltinMeaning _semvar HeadList =
+          (select costMkCons budgetTwoArguments)
+  HeadList ->
     let headListDenotation :: SomeConstant uni [a] -> BuiltinResult (Opaque val a)
         headListDenotation (SomeConstant (Some (ValueOf uniListA xs))) =
           case uniListA of
@@ -1722,8 +1738,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE headListDenotation #-}
      in makeBuiltinMeaning
           headListDenotation
-          (runCostingFunOneArgument . paramHeadList)
-  toBuiltinMeaning _semvar TailList =
+          (select costHeadList budgetOneArgument)
+  TailList ->
     let tailListDenotation :: SomeConstant uni [a] -> BuiltinResult (Opaque val [a])
         tailListDenotation (SomeConstant (Some (ValueOf uniListA xs))) =
           case uniListA of
@@ -1735,8 +1751,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE tailListDenotation #-}
      in makeBuiltinMeaning
           tailListDenotation
-          (runCostingFunOneArgument . paramTailList)
-  toBuiltinMeaning _semvar NullList =
+          (select costTailList budgetOneArgument)
+  NullList ->
     let nullListDenotation :: SomeConstant uni [a] -> BuiltinResult Bool
         nullListDenotation (SomeConstant (Some (ValueOf uniListA xs))) =
           case uniListA of
@@ -1745,9 +1761,9 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE nullListDenotation #-}
      in makeBuiltinMeaning
           nullListDenotation
-          (runCostingFunOneArgument . paramNullList)
+          (select costNullList budgetOneArgument)
   -- Data
-  toBuiltinMeaning _semvar ChooseData =
+  ChooseData ->
     let chooseDataDenotation :: Data -> a -> a -> a -> a -> a -> a
         chooseDataDenotation d xConstr xMap xList xI xB =
           case d of
@@ -1759,51 +1775,51 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE chooseDataDenotation #-}
      in makeBuiltinMeaning
           chooseDataDenotation
-          (runCostingFunSixArguments . paramChooseData)
-  toBuiltinMeaning semvar ConstrData
-    | ensurableByteString semvar =
+          (select costChooseData budgetSixArguments)
+  ConstrData
+    | ensurableByteString semvar ->
         let constrDataD :: Word64 -> [Data] -> Data
             constrDataD = Constr . toInteger
             {-# INLINE constrDataD #-}
          in makeBuiltinMeaning
               constrDataD
-              (runCostingFunTwoArguments . paramConstrData)
-    | otherwise =
+              (select costConstrData budgetTwoArguments)
+    | otherwise ->
         let constrDataD :: Integer -> [Data] -> Data
             constrDataD = Constr
             {-# INLINE constrDataD #-}
          in makeBuiltinMeaning
               constrDataD
-              (runCostingFunTwoArguments . paramConstrData)
-  toBuiltinMeaning _semvar MapData =
+              (select costConstrData budgetTwoArguments)
+  MapData ->
     let mapDataDenotation :: [(Data, Data)] -> Data
         mapDataDenotation = Map
         {-# INLINE mapDataDenotation #-}
      in makeBuiltinMeaning
           mapDataDenotation
-          (runCostingFunOneArgument . paramMapData)
-  toBuiltinMeaning _semvar ListData =
+          (select costMapData budgetOneArgument)
+  ListData ->
     let listDataDenotation :: [Data] -> Data
         listDataDenotation = List
         {-# INLINE listDataDenotation #-}
      in makeBuiltinMeaning
           listDataDenotation
-          (runCostingFunOneArgument . paramListData)
-  toBuiltinMeaning _semvar IData =
+          (select costListData budgetOneArgument)
+  IData ->
     let iDataDenotation :: Integer -> Data
         iDataDenotation = I
         {-# INLINE iDataDenotation #-}
      in makeBuiltinMeaning
           iDataDenotation
-          (runCostingFunOneArgument . paramIData)
-  toBuiltinMeaning _semvar BData =
+          (select costIData budgetOneArgument)
+  BData ->
     let bDataDenotation :: BS.ByteString -> Data
         bDataDenotation = B
         {-# INLINE bDataDenotation #-}
      in makeBuiltinMeaning
           bDataDenotation
-          (runCostingFunOneArgument . paramBData)
-  toBuiltinMeaning _semvar UnConstrData =
+          (select costBData budgetOneArgument)
+  UnConstrData ->
     let unConstrDataDenotation :: Data -> BuiltinResult (Integer, [Data])
         unConstrDataDenotation = \case
           Constr i ds -> pure (i, ds)
@@ -1813,8 +1829,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE unConstrDataDenotation #-}
      in makeBuiltinMeaning
           unConstrDataDenotation
-          (runCostingFunOneArgument . paramUnConstrData)
-  toBuiltinMeaning _semvar UnMapData =
+          (select costUnConstrData budgetOneArgument)
+  UnMapData ->
     let unMapDataDenotation :: Data -> BuiltinResult [(Data, Data)]
         unMapDataDenotation = \case
           Map es -> pure es
@@ -1824,8 +1840,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE unMapDataDenotation #-}
      in makeBuiltinMeaning
           unMapDataDenotation
-          (runCostingFunOneArgument . paramUnMapData)
-  toBuiltinMeaning _semvar UnListData =
+          (select costUnMapData budgetOneArgument)
+  UnListData ->
     let unListDataDenotation :: Data -> BuiltinResult [Data]
         unListDataDenotation = \case
           List ds -> pure ds
@@ -1835,8 +1851,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE unListDataDenotation #-}
      in makeBuiltinMeaning
           unListDataDenotation
-          (runCostingFunOneArgument . paramUnListData)
-  toBuiltinMeaning _semvar UnIData =
+          (select costUnListData budgetOneArgument)
+  UnIData ->
     let unIDataDenotation :: Data -> BuiltinResult Integer
         unIDataDenotation = \case
           I i -> pure i
@@ -1846,8 +1862,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE unIDataDenotation #-}
      in makeBuiltinMeaning
           unIDataDenotation
-          (runCostingFunOneArgument . paramUnIData)
-  toBuiltinMeaning _semvar UnBData =
+          (select costUnIData budgetOneArgument)
+  UnBData ->
     let unBDataDenotation :: Data -> BuiltinResult BS.ByteString
         unBDataDenotation = \case
           B b -> pure b
@@ -1857,30 +1873,30 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE unBDataDenotation #-}
      in makeBuiltinMeaning
           unBDataDenotation
-          (runCostingFunOneArgument . paramUnBData)
-  toBuiltinMeaning _semvar EqualsData =
+          (select costUnBData budgetOneArgument)
+  EqualsData ->
     let equalsDataDenotation :: Data -> Data -> Bool
         equalsDataDenotation = (==)
         {-# INLINE equalsDataDenotation #-}
      in makeBuiltinMeaning
           equalsDataDenotation
-          (runCostingFunTwoArguments . paramEqualsData)
-  toBuiltinMeaning _semvar SerialiseData =
+          (select costEqualsData budgetTwoArguments)
+  SerialiseData ->
     let serialiseDataDenotation :: Data -> BS.ByteString
         serialiseDataDenotation = BSL.toStrict . serialise
         {-# INLINE serialiseDataDenotation #-}
      in makeBuiltinMeaning
           serialiseDataDenotation
-          (runCostingFunOneArgument . paramSerialiseData)
+          (select costSerialiseData budgetOneArgument)
   -- Misc constructors
-  toBuiltinMeaning _semvar MkPairData =
+  MkPairData ->
     let mkPairDataDenotation :: Data -> Data -> (Data, Data)
         mkPairDataDenotation = (,)
         {-# INLINE mkPairDataDenotation #-}
      in makeBuiltinMeaning
           mkPairDataDenotation
-          (runCostingFunTwoArguments . paramMkPairData)
-  toBuiltinMeaning _semvar MkNilData =
+          (select costMkPairData budgetTwoArguments)
+  MkNilData ->
     -- Nullary built-in functions don't work, so we need a unit argument.
     -- We don't really need this built-in function, see Note [Constants vs built-in functions],
     -- but we keep it around for historical reasons and convenience.
@@ -1889,8 +1905,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE mkNilDataDenotation #-}
      in makeBuiltinMeaning
           mkNilDataDenotation
-          (runCostingFunOneArgument . paramMkNilData)
-  toBuiltinMeaning _semvar MkNilPairData =
+          (select costMkNilData budgetOneArgument)
+  MkNilPairData ->
     -- Nullary built-in functions don't work, so we need a unit argument.
     -- We don't really need this built-in function, see Note [Constants vs built-in functions],
     -- but we keep it around for historical reasons and convenience.
@@ -1899,57 +1915,57 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE mkNilPairDataDenotation #-}
      in makeBuiltinMeaning
           mkNilPairDataDenotation
-          (runCostingFunOneArgument . paramMkNilPairData)
+          (select costMkNilPairData budgetOneArgument)
   -- BLS12_381.G1
-  toBuiltinMeaning _semvar Bls12_381_G1_add =
+  Bls12_381_G1_add ->
     let bls12_381_G1_addDenotation
           :: BLS12_381.G1.Element -> BLS12_381.G1.Element -> BLS12_381.G1.Element
         bls12_381_G1_addDenotation = BLS12_381.G1.add
         {-# INLINE bls12_381_G1_addDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G1_addDenotation
-          (runCostingFunTwoArguments . paramBls12_381_G1_add)
-  toBuiltinMeaning _semvar Bls12_381_G1_neg =
+          (select costBls12_381_G1_add budgetTwoArguments)
+  Bls12_381_G1_neg ->
     let bls12_381_G1_negDenotation :: BLS12_381.G1.Element -> BLS12_381.G1.Element
         bls12_381_G1_negDenotation = BLS12_381.G1.neg
         {-# INLINE bls12_381_G1_negDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G1_negDenotation
-          (runCostingFunOneArgument . paramBls12_381_G1_neg)
-  toBuiltinMeaning semvar Bls12_381_G1_scalarMul
-    | ensurableByteString semvar =
+          (select costBls12_381_G1_neg budgetOneArgument)
+  Bls12_381_G1_scalarMul
+    | ensurableByteString semvar ->
         let bls12_381_G1_scalarMulD
               :: Integer -> BLS12_381.G1.Element -> BuiltinResult BLS12_381.G1.Element
             bls12_381_G1_scalarMulD = BLS12_381.G1.scalarMulE
             {-# INLINE bls12_381_G1_scalarMulD #-}
          in makeBuiltinMeaning
               bls12_381_G1_scalarMulD
-              (runCostingFunTwoArguments . paramBls12_381_G1_scalarMul)
-    | otherwise =
+              (select costBls12_381_G1_scalarMul budgetTwoArguments)
+    | otherwise ->
         let bls12_381_G1_scalarMulD
               :: Integer -> BLS12_381.G1.Element -> BLS12_381.G1.Element
             bls12_381_G1_scalarMulD = BLS12_381.G1.scalarMul
             {-# INLINE bls12_381_G1_scalarMulD #-}
          in makeBuiltinMeaning
               bls12_381_G1_scalarMulD
-              (runCostingFunTwoArguments . paramBls12_381_G1_scalarMul)
-  toBuiltinMeaning _semvar Bls12_381_G1_compress =
+              (select costBls12_381_G1_scalarMul budgetTwoArguments)
+  Bls12_381_G1_compress ->
     let bls12_381_G1_compressDenotation :: BLS12_381.G1.Element -> BS.ByteString
         bls12_381_G1_compressDenotation = BLS12_381.G1.compress
         {-# INLINE bls12_381_G1_compressDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G1_compressDenotation
-          (runCostingFunOneArgument . paramBls12_381_G1_compress)
-  toBuiltinMeaning _semvar Bls12_381_G1_uncompress =
+          (select costBls12_381_G1_compress budgetOneArgument)
+  Bls12_381_G1_uncompress ->
     let bls12_381_G1_uncompressD
           :: BS.ByteString -> BuiltinResult BLS12_381.G1.Element
         bls12_381_G1_uncompressD = eitherToBuiltinResult . BLS12_381.G1.uncompress
         {-# INLINE bls12_381_G1_uncompressD #-}
      in makeBuiltinMeaning
           bls12_381_G1_uncompressD
-          (runCostingFunOneArgument . paramBls12_381_G1_uncompress)
-  toBuiltinMeaning semvar Bls12_381_G1_hashToGroup
-    | ensurableByteString semvar =
+          (select costBls12_381_G1_uncompress budgetOneArgument)
+  Bls12_381_G1_hashToGroup
+    | ensurableByteString semvar ->
         let bls12_381_G1_hashToGroupD
               :: CByteString -> BS.ByteString -> BuiltinResult BLS12_381.G1.Element
             bls12_381_G1_hashToGroupD (CByteString xs) ys =
@@ -1957,63 +1973,63 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             {-# INLINE bls12_381_G1_hashToGroupD #-}
          in makeBuiltinMeaning
               bls12_381_G1_hashToGroupD
-              (runCostingFunTwoArguments . paramBls12_381_G1_hashToGroup)
-    | otherwise =
+              (select costBls12_381_G1_hashToGroup budgetTwoArguments)
+    | otherwise ->
         let bls12_381_G1_hashToGroupD
               :: BS.ByteString -> BS.ByteString -> BuiltinResult BLS12_381.G1.Element
             bls12_381_G1_hashToGroupD = eitherToBuiltinResult .* BLS12_381.G1.hashToGroup
             {-# INLINE bls12_381_G1_hashToGroupD #-}
          in makeBuiltinMeaning
               bls12_381_G1_hashToGroupD
-              (runCostingFunTwoArguments . paramBls12_381_G1_hashToGroup)
-  toBuiltinMeaning _semvar Bls12_381_G1_equal =
+              (select costBls12_381_G1_hashToGroup budgetTwoArguments)
+  Bls12_381_G1_equal ->
     let bls12_381_G1_equalDenotation :: BLS12_381.G1.Element -> BLS12_381.G1.Element -> Bool
         bls12_381_G1_equalDenotation = (==)
         {-# INLINE bls12_381_G1_equalDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G1_equalDenotation
-          (runCostingFunTwoArguments . paramBls12_381_G1_equal)
+          (select costBls12_381_G1_equal budgetTwoArguments)
   -- BLS12_381.G2
-  toBuiltinMeaning _semvar Bls12_381_G2_add =
+  Bls12_381_G2_add ->
     let bls12_381_G2_addDenotation
           :: BLS12_381.G2.Element -> BLS12_381.G2.Element -> BLS12_381.G2.Element
         bls12_381_G2_addDenotation = BLS12_381.G2.add
         {-# INLINE bls12_381_G2_addDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G2_addDenotation
-          (runCostingFunTwoArguments . paramBls12_381_G2_add)
-  toBuiltinMeaning _semvar Bls12_381_G2_neg =
+          (select costBls12_381_G2_add budgetTwoArguments)
+  Bls12_381_G2_neg ->
     let bls12_381_G2_negDenotation :: BLS12_381.G2.Element -> BLS12_381.G2.Element
         bls12_381_G2_negDenotation = BLS12_381.G2.neg
         {-# INLINE bls12_381_G2_negDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G2_negDenotation
-          (runCostingFunOneArgument . paramBls12_381_G2_neg)
-  toBuiltinMeaning semvar Bls12_381_G2_scalarMul
-    | ensurableByteString semvar =
+          (select costBls12_381_G2_neg budgetOneArgument)
+  Bls12_381_G2_scalarMul
+    | ensurableByteString semvar ->
         let bls12_381_G2_scalarMulD
               :: Integer -> BLS12_381.G2.Element -> BuiltinResult BLS12_381.G2.Element
             bls12_381_G2_scalarMulD = BLS12_381.G2.scalarMulE
             {-# INLINE bls12_381_G2_scalarMulD #-}
          in makeBuiltinMeaning
               bls12_381_G2_scalarMulD
-              (runCostingFunTwoArguments . paramBls12_381_G2_scalarMul)
-    | otherwise =
+              (select costBls12_381_G2_scalarMul budgetTwoArguments)
+    | otherwise ->
         let bls12_381_G2_scalarMulD
               :: Integer -> BLS12_381.G2.Element -> BLS12_381.G2.Element
             bls12_381_G2_scalarMulD = BLS12_381.G2.scalarMul
             {-# INLINE bls12_381_G2_scalarMulD #-}
          in makeBuiltinMeaning
               bls12_381_G2_scalarMulD
-              (runCostingFunTwoArguments . paramBls12_381_G2_scalarMul)
-  toBuiltinMeaning _semvar Bls12_381_G2_compress =
+              (select costBls12_381_G2_scalarMul budgetTwoArguments)
+  Bls12_381_G2_compress ->
     let bls12_381_G2_compressDenotation :: BLS12_381.G2.Element -> BS.ByteString
         bls12_381_G2_compressDenotation = BLS12_381.G2.compress
         {-# INLINE bls12_381_G2_compressDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G2_compressDenotation
-          (runCostingFunOneArgument . paramBls12_381_G2_compress)
-  toBuiltinMeaning _semvar Bls12_381_G2_uncompress =
+          (select costBls12_381_G2_compress budgetOneArgument)
+  Bls12_381_G2_uncompress ->
     let bls12_381_G2_uncompressD
           :: ByteString -> BuiltinResult BLS12_381.G2.Element
         bls12_381_G2_uncompressD =
@@ -2021,9 +2037,9 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE bls12_381_G2_uncompressD #-}
      in makeBuiltinMeaning
           bls12_381_G2_uncompressD
-          (runCostingFunOneArgument . paramBls12_381_G2_uncompress)
-  toBuiltinMeaning semvar Bls12_381_G2_hashToGroup
-    | ensurableByteString semvar =
+          (select costBls12_381_G2_uncompress budgetOneArgument)
+  Bls12_381_G2_hashToGroup
+    | ensurableByteString semvar ->
         let bls12_381_G2_hashToGroupD
               :: CByteString -> BS.ByteString -> BuiltinResult BLS12_381.G2.Element
             bls12_381_G2_hashToGroupD (CByteString xs) ys =
@@ -2031,32 +2047,32 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             {-# INLINE bls12_381_G2_hashToGroupD #-}
          in makeBuiltinMeaning
               bls12_381_G2_hashToGroupD
-              (runCostingFunTwoArguments . paramBls12_381_G2_hashToGroup)
-    | otherwise =
+              (select costBls12_381_G2_hashToGroup budgetTwoArguments)
+    | otherwise ->
         let bls12_381_G2_hashToGroupD
               :: BS.ByteString -> BS.ByteString -> BuiltinResult BLS12_381.G2.Element
             bls12_381_G2_hashToGroupD = eitherToBuiltinResult .* BLS12_381.G2.hashToGroup
             {-# INLINE bls12_381_G2_hashToGroupD #-}
          in makeBuiltinMeaning
               bls12_381_G2_hashToGroupD
-              (runCostingFunTwoArguments . paramBls12_381_G2_hashToGroup)
-  toBuiltinMeaning _semvar Bls12_381_G2_equal =
+              (select costBls12_381_G2_hashToGroup budgetTwoArguments)
+  Bls12_381_G2_equal ->
     let bls12_381_G2_equalDenotation :: BLS12_381.G2.Element -> BLS12_381.G2.Element -> Bool
         bls12_381_G2_equalDenotation = (==)
         {-# INLINE bls12_381_G2_equalDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G2_equalDenotation
-          (runCostingFunTwoArguments . paramBls12_381_G2_equal)
+          (select costBls12_381_G2_equal budgetTwoArguments)
   -- BLS12_381.Pairing
-  toBuiltinMeaning _semvar Bls12_381_millerLoop =
+  Bls12_381_millerLoop ->
     let bls12_381_millerLoopDenotation
           :: BLS12_381.G1.Element -> BLS12_381.G2.Element -> BLS12_381.Pairing.MlResult
         bls12_381_millerLoopDenotation = BLS12_381.Pairing.millerLoop
         {-# INLINE bls12_381_millerLoopDenotation #-}
      in makeBuiltinMeaning
           bls12_381_millerLoopDenotation
-          (runCostingFunTwoArguments . paramBls12_381_millerLoop)
-  toBuiltinMeaning _semvar Bls12_381_mulMlResult =
+          (select costBls12_381_millerLoop budgetTwoArguments)
+  Bls12_381_mulMlResult ->
     let bls12_381_mulMlResultDenotation
           :: BLS12_381.Pairing.MlResult
           -> BLS12_381.Pairing.MlResult
@@ -2065,50 +2081,50 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE bls12_381_mulMlResultDenotation #-}
      in makeBuiltinMeaning
           bls12_381_mulMlResultDenotation
-          (runCostingFunTwoArguments . paramBls12_381_mulMlResult)
-  toBuiltinMeaning _semvar Bls12_381_finalVerify =
+          (select costBls12_381_mulMlResult budgetTwoArguments)
+  Bls12_381_finalVerify ->
     let bls12_381_finalVerifyDenotation
           :: BLS12_381.Pairing.MlResult -> BLS12_381.Pairing.MlResult -> Bool
         bls12_381_finalVerifyDenotation = BLS12_381.Pairing.finalVerify
         {-# INLINE bls12_381_finalVerifyDenotation #-}
      in makeBuiltinMeaning
           bls12_381_finalVerifyDenotation
-          (runCostingFunTwoArguments . paramBls12_381_finalVerify)
-  toBuiltinMeaning semvar Keccak_256
-    | ensurableByteString semvar =
+          (select costBls12_381_finalVerify budgetTwoArguments)
+  Keccak_256
+    | ensurableByteString semvar ->
         let keccak_256D :: CByteString -> BS.ByteString
             keccak_256D (CByteString x) = Hash.keccak_256 x
             {-# INLINE keccak_256D #-}
          in makeBuiltinMeaning
               keccak_256D
-              (runCostingFunOneArgument . paramKeccak_256)
-    | otherwise =
+              (select costKeccak_256 budgetOneArgument)
+    | otherwise ->
         let keccak_256D :: BS.ByteString -> BS.ByteString
             keccak_256D = Hash.keccak_256
             {-# INLINE keccak_256D #-}
          in makeBuiltinMeaning
               keccak_256D
-              (runCostingFunOneArgument . paramKeccak_256)
-  toBuiltinMeaning semvar Blake2b_224
-    | ensurableByteString semvar =
+              (select costKeccak_256 budgetOneArgument)
+  Blake2b_224
+    | ensurableByteString semvar ->
         let blake2b_224D :: CByteString -> BS.ByteString
             blake2b_224D (CByteString x) = Hash.blake2b_224 x
             {-# INLINE blake2b_224D #-}
          in makeBuiltinMeaning
               blake2b_224D
-              (runCostingFunOneArgument . paramBlake2b_224)
-    | otherwise =
+              (select costBlake2b_224 budgetOneArgument)
+    | otherwise ->
         let blake2b_224D :: BS.ByteString -> BS.ByteString
             blake2b_224D = Hash.blake2b_224
             {-# INLINE blake2b_224D #-}
          in makeBuiltinMeaning
               blake2b_224D
-              (runCostingFunOneArgument . paramBlake2b_224)
+              (select costBlake2b_224 budgetOneArgument)
   -- Extra bytestring operations
 
   -- Conversions
   {- See Note [Input length limitation for IntegerToByteString] -}
-  toBuiltinMeaning _semvar IntegerToByteString =
+  IntegerToByteString ->
     let integerToByteStringDenotation
           :: Bool -> NumBytesCostedAsNumWords -> Integer -> BuiltinResult BS.ByteString
         {- The second argument is wrapped in a NumBytesCostedAsNumWords to allow us to
@@ -2117,105 +2133,105 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE integerToByteStringDenotation #-}
      in makeBuiltinMeaning
           integerToByteStringDenotation
-          (runCostingFunThreeArguments . paramIntegerToByteString)
-  toBuiltinMeaning semvar ByteStringToInteger
-    | ensurableByteString semvar =
+          (select costIntegerToByteString budgetThreeArguments)
+  ByteStringToInteger
+    | ensurableByteString semvar ->
         let byteStringToIntegerD :: Bool -> CByteString -> Integer
             byteStringToIntegerD b (CByteString s) = Bitwise.byteStringToInteger b s
             {-# INLINE byteStringToIntegerD #-}
          in makeBuiltinMeaning
               byteStringToIntegerD
-              (runCostingFunTwoArguments . paramByteStringToInteger)
-    | otherwise =
+              (select costByteStringToInteger budgetTwoArguments)
+    | otherwise ->
         let byteStringToIntegerD :: Bool -> BS.ByteString -> Integer
             byteStringToIntegerD = Bitwise.byteStringToInteger
             {-# INLINE byteStringToIntegerD #-}
          in makeBuiltinMeaning
               byteStringToIntegerD
-              (runCostingFunTwoArguments . paramByteStringToInteger)
+              (select costByteStringToInteger budgetTwoArguments)
   -- Logical
-  toBuiltinMeaning semvar AndByteString
-    | ensurableByteString semvar =
+  AndByteString
+    | ensurableByteString semvar ->
         let andByteStringD :: Bool -> CByteString -> CByteString -> BS.ByteString
             andByteStringD b (CByteString xs) (CByteString ys) =
               Bitwise.andByteString b xs ys
             {-# INLINE andByteStringD #-}
          in makeBuiltinMeaning
               andByteStringD
-              (runCostingFunThreeArguments . paramAndByteString)
-    | otherwise =
+              (select costAndByteString budgetThreeArguments)
+    | otherwise ->
         let andByteStringD :: Bool -> BS.ByteString -> BS.ByteString -> BS.ByteString
             andByteStringD = Bitwise.andByteString
             {-# INLINE andByteStringD #-}
          in makeBuiltinMeaning
               andByteStringD
-              (runCostingFunThreeArguments . paramAndByteString)
-  toBuiltinMeaning semvar OrByteString
-    | ensurableByteString semvar =
+              (select costAndByteString budgetThreeArguments)
+  OrByteString
+    | ensurableByteString semvar ->
         let orByteStringD :: Bool -> CByteString -> CByteString -> BS.ByteString
             orByteStringD b (CByteString xs) (CByteString ys) =
               Bitwise.orByteString b xs ys
             {-# INLINE orByteStringD #-}
          in makeBuiltinMeaning
               orByteStringD
-              (runCostingFunThreeArguments . paramOrByteString)
-    | otherwise =
+              (select costOrByteString budgetThreeArguments)
+    | otherwise ->
         let orByteStringD :: Bool -> BS.ByteString -> BS.ByteString -> BS.ByteString
             orByteStringD = Bitwise.orByteString
             {-# INLINE orByteStringD #-}
          in makeBuiltinMeaning
               orByteStringD
-              (runCostingFunThreeArguments . paramOrByteString)
-  toBuiltinMeaning semvar XorByteString
-    | ensurableByteString semvar =
+              (select costOrByteString budgetThreeArguments)
+  XorByteString
+    | ensurableByteString semvar ->
         let xorByteStringD :: Bool -> CByteString -> CByteString -> BS.ByteString
             xorByteStringD b (CByteString xs) (CByteString ys) =
               Bitwise.xorByteString b xs ys
             {-# INLINE xorByteStringD #-}
          in makeBuiltinMeaning
               xorByteStringD
-              (runCostingFunThreeArguments . paramXorByteString)
-    | otherwise =
+              (select costXorByteString budgetThreeArguments)
+    | otherwise ->
         let xorByteStringD :: Bool -> BS.ByteString -> BS.ByteString -> BS.ByteString
             xorByteStringD = Bitwise.xorByteString
             {-# INLINE xorByteStringD #-}
          in makeBuiltinMeaning
               xorByteStringD
-              (runCostingFunThreeArguments . paramXorByteString)
-  toBuiltinMeaning semvar ComplementByteString
-    | ensurableByteString semvar =
+              (select costXorByteString budgetThreeArguments)
+  ComplementByteString
+    | ensurableByteString semvar ->
         let complementByteStringD :: CByteString -> BS.ByteString
             complementByteStringD (CByteString xs) = Bitwise.complementByteString xs
             {-# INLINE complementByteStringD #-}
          in makeBuiltinMeaning
               complementByteStringD
-              (runCostingFunOneArgument . paramComplementByteString)
-    | otherwise =
+              (select costComplementByteString budgetOneArgument)
+    | otherwise ->
         let complementByteStringD :: BS.ByteString -> BS.ByteString
             complementByteStringD = Bitwise.complementByteString
             {-# INLINE complementByteStringD #-}
          in makeBuiltinMeaning
               complementByteStringD
-              (runCostingFunOneArgument . paramComplementByteString)
+              (select costComplementByteString budgetOneArgument)
   -- Bitwise operations
 
-  toBuiltinMeaning semvar ReadBit
-    | ensurableByteString semvar =
+  ReadBit
+    | ensurableByteString semvar ->
         let readBitD :: CByteString -> Int -> BuiltinResult Bool
             readBitD (CByteString xs) = Bitwise.readBit xs
             {-# INLINE readBitD #-}
          in makeBuiltinMeaning
               readBitD
-              (runCostingFunTwoArguments . paramReadBit)
-    | otherwise =
+              (select costReadBit budgetTwoArguments)
+    | otherwise ->
         let readBitD :: BS.ByteString -> Int -> BuiltinResult Bool
             readBitD = Bitwise.readBit
             {-# INLINE readBitD #-}
          in makeBuiltinMeaning
               readBitD
-              (runCostingFunTwoArguments . paramReadBit)
-  toBuiltinMeaning semvar WriteBits
-    | ensurableByteString semvar =
+              (select costReadBit budgetTwoArguments)
+  WriteBits
+    | ensurableByteString semvar ->
         let writeBitsD
               :: BS.ByteString
               -> [Integer]
@@ -2233,8 +2249,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             {-# INLINE writeBitsD #-}
          in makeBuiltinMeaning
               writeBitsD
-              (runCostingFunThreeArguments . paramWriteBits)
-    | otherwise =
+              (select costWriteBits budgetThreeArguments)
+    | otherwise ->
         let writeBitsD
               :: BS.ByteString
               -> [Integer]
@@ -2244,92 +2260,92 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
             {-# INLINE writeBitsD #-}
          in makeBuiltinMeaning
               writeBitsD
-              (runCostingFunThreeArguments . paramWriteBits)
-  toBuiltinMeaning _semvar ReplicateByte =
+              (select costWriteBits budgetThreeArguments)
+  ReplicateByte ->
     let replicateByteD :: NumBytesCostedAsNumWords -> Word8 -> BuiltinResult BS.ByteString
         replicateByteD (NumBytesCostedAsNumWords n) = Bitwise.replicateByte n
         {-# INLINE replicateByteD #-}
      in makeBuiltinMeaning
           replicateByteD
-          (runCostingFunTwoArguments . paramReplicateByte)
-  toBuiltinMeaning semvar ShiftByteString
-    | ensurableByteString semvar =
+          (select costReplicateByte budgetTwoArguments)
+  ShiftByteString
+    | ensurableByteString semvar ->
         let shiftByteStringD :: BS.ByteString -> Int -> BS.ByteString
             shiftByteStringD s n = Bitwise.shiftByteString s (toInteger n)
             {-# INLINE shiftByteStringD #-}
          in makeBuiltinMeaning
               shiftByteStringD
-              (runCostingFunTwoArguments . paramShiftByteString)
-    | otherwise =
+              (select costShiftByteString budgetTwoArguments)
+    | otherwise ->
         let shiftByteStringD :: BS.ByteString -> IntegerCostedLiterally -> BS.ByteString
             shiftByteStringD s (IntegerCostedLiterally n) = Bitwise.shiftByteString s n
             {-# INLINE shiftByteStringD #-}
          in makeBuiltinMeaning
               shiftByteStringD
-              (runCostingFunTwoArguments . paramShiftByteString)
-  toBuiltinMeaning semvar RotateByteString
-    | ensurableByteString semvar =
+              (select costShiftByteString budgetTwoArguments)
+  RotateByteString
+    | ensurableByteString semvar ->
         let rotateByteStringD :: BS.ByteString -> Int -> BS.ByteString
             rotateByteStringD s n = Bitwise.rotateByteString s (toInteger n)
             {-# INLINE rotateByteStringD #-}
          in makeBuiltinMeaning
               rotateByteStringD
-              (runCostingFunTwoArguments . paramRotateByteString)
-    | otherwise =
+              (select costRotateByteString budgetTwoArguments)
+    | otherwise ->
         let rotateByteStringD :: BS.ByteString -> IntegerCostedLiterally -> BS.ByteString
             rotateByteStringD s (IntegerCostedLiterally n) = Bitwise.rotateByteString s n
             {-# INLINE rotateByteStringD #-}
          in makeBuiltinMeaning
               rotateByteStringD
-              (runCostingFunTwoArguments . paramRotateByteString)
-  toBuiltinMeaning semvar CountSetBits
-    | ensurableByteString semvar =
+              (select costRotateByteString budgetTwoArguments)
+  CountSetBits
+    | ensurableByteString semvar ->
         let countSetBitsD :: CByteString -> Int
             countSetBitsD (CByteString xs) = Bitwise.countSetBits xs
             {-# INLINE countSetBitsD #-}
          in makeBuiltinMeaning
               countSetBitsD
-              (runCostingFunOneArgument . paramCountSetBits)
-    | otherwise =
+              (select costCountSetBits budgetOneArgument)
+    | otherwise ->
         let countSetBitsD :: BS.ByteString -> Int
             countSetBitsD = Bitwise.countSetBits
             {-# INLINE countSetBitsD #-}
          in makeBuiltinMeaning
               countSetBitsD
-              (runCostingFunOneArgument . paramCountSetBits)
-  toBuiltinMeaning semvar FindFirstSetBit
-    | ensurableByteString semvar =
+              (select costCountSetBits budgetOneArgument)
+  FindFirstSetBit
+    | ensurableByteString semvar ->
         let findFirstSetBitD :: CByteString -> Int
             findFirstSetBitD (CByteString xs) = Bitwise.findFirstSetBit xs
             {-# INLINE findFirstSetBitD #-}
          in makeBuiltinMeaning
               findFirstSetBitD
-              (runCostingFunOneArgument . paramFindFirstSetBit)
-    | otherwise =
+              (select costFindFirstSetBit budgetOneArgument)
+    | otherwise ->
         let findFirstSetBitD :: BS.ByteString -> Int
             findFirstSetBitD = Bitwise.findFirstSetBit
             {-# INLINE findFirstSetBitD #-}
          in makeBuiltinMeaning
               findFirstSetBitD
-              (runCostingFunOneArgument . paramFindFirstSetBit)
-  toBuiltinMeaning semvar Ripemd_160
-    | ensurableByteString semvar =
+              (select costFindFirstSetBit budgetOneArgument)
+  Ripemd_160
+    | ensurableByteString semvar ->
         let ripemd_160D :: CByteString -> BS.ByteString
             ripemd_160D (CByteString xs) = Hash.ripemd_160 xs
             {-# INLINE ripemd_160D #-}
          in makeBuiltinMeaning
               ripemd_160D
-              (runCostingFunOneArgument . paramRipemd_160)
-    | otherwise =
+              (select costRipemd_160 budgetOneArgument)
+    | otherwise ->
         let ripemd_160D :: BS.ByteString -> BS.ByteString
             ripemd_160D = Hash.ripemd_160
             {-# INLINE ripemd_160D #-}
          in makeBuiltinMeaning
               ripemd_160D
-              (runCostingFunOneArgument . paramRipemd_160)
+              (select costRipemd_160 budgetOneArgument)
   -- Batch 6
 
-  toBuiltinMeaning _semvar ExpModInteger =
+  ExpModInteger ->
     let expModIntegerDenotation
           :: Integer
           -> Integer
@@ -2342,8 +2358,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE expModIntegerDenotation #-}
      in makeBuiltinMeaning
           expModIntegerDenotation
-          (runCostingFunThreeArguments . paramExpModInteger)
-  toBuiltinMeaning _semvar DropList =
+          (select costExpModInteger budgetThreeArguments)
+  DropList ->
     let dropListDenotation
           :: IntegerCostedLiterally -> SomeConstant uni [a] -> BuiltinResult (Opaque val [a])
         dropListDenotation i (SomeConstant (Some (ValueOf uniListA xs))) = do
@@ -2392,16 +2408,16 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE dropListDenotation #-}
      in makeBuiltinMeaning
           dropListDenotation
-          (runCostingFunTwoArguments . paramDropList)
-  toBuiltinMeaning _semvar LengthOfArray =
+          (select costDropList budgetTwoArguments)
+  LengthOfArray ->
     let lengthOfArrayDenotation :: SomeConstant uni (Vector a) -> BuiltinResult Int
         lengthOfArrayDenotation (SomeConstant (Some (ValueOf uni vec))) =
           case uni of
             DefaultUniArray _uniA -> pure $ Vector.length vec
             _ -> throwError $ structuralUnliftingError "Expected an array but got something else"
         {-# INLINE lengthOfArrayDenotation #-}
-     in makeBuiltinMeaning lengthOfArrayDenotation (runCostingFunOneArgument . paramLengthOfArray)
-  toBuiltinMeaning _semvar ListToArray =
+     in makeBuiltinMeaning lengthOfArrayDenotation (select costLengthOfArray budgetOneArgument)
+  ListToArray ->
     let listToArrayDenotation :: SomeConstant uni [a] -> BuiltinResult (Opaque val (Vector a))
         listToArrayDenotation (SomeConstant (Some (ValueOf uniListA xs))) =
           case uniListA of
@@ -2409,8 +2425,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
               pure $ fromValueOf (DefaultUniArray uniA) $ Vector.fromListN (length xs) xs
             _ -> throwError $ structuralUnliftingError "Expected a list but got something else"
         {-# INLINE listToArrayDenotation #-}
-     in makeBuiltinMeaning listToArrayDenotation (runCostingFunOneArgument . paramListToArray)
-  toBuiltinMeaning _semvar IndexArray =
+     in makeBuiltinMeaning listToArrayDenotation (select costListToArray budgetOneArgument)
+  IndexArray ->
     let indexArrayDenotation :: SomeConstant uni (Vector a) -> Int -> BuiltinResult (Opaque val a)
         indexArrayDenotation (SomeConstant (Some (ValueOf uni vec))) n =
           case uni of
@@ -2424,24 +2440,24 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
               -- message, so we don't need to repeat them here.
               throwError $ structuralUnliftingError "Expected an array but got something else"
         {-# INLINE indexArrayDenotation #-}
-     in makeBuiltinMeaning indexArrayDenotation (runCostingFunTwoArguments . paramIndexArray)
-  toBuiltinMeaning _semvar Bls12_381_G1_multiScalarMul =
+     in makeBuiltinMeaning indexArrayDenotation (select costIndexArray budgetTwoArguments)
+  Bls12_381_G1_multiScalarMul ->
     let bls12_381_G1_multiScalarMulDenotation
           :: [Integer] -> [BLS12_381.G1.Element] -> BuiltinResult BLS12_381.G1.Element
         bls12_381_G1_multiScalarMulDenotation = BLS12_381.G1.multiScalarMul
         {-# INLINE bls12_381_G1_multiScalarMulDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G1_multiScalarMulDenotation
-          (runCostingFunTwoArguments . paramBls12_381_G1_multiScalarMul)
-  toBuiltinMeaning _semvar Bls12_381_G2_multiScalarMul =
+          (select costBls12_381_G1_multiScalarMul budgetTwoArguments)
+  Bls12_381_G2_multiScalarMul ->
     let bls12_381_G2_multiScalarMulDenotation
           :: [Integer] -> [BLS12_381.G2.Element] -> BuiltinResult BLS12_381.G2.Element
         bls12_381_G2_multiScalarMulDenotation = BLS12_381.G2.multiScalarMul
         {-# INLINE bls12_381_G2_multiScalarMulDenotation #-}
      in makeBuiltinMeaning
           bls12_381_G2_multiScalarMulDenotation
-          (runCostingFunTwoArguments . paramBls12_381_G2_multiScalarMul)
-  toBuiltinMeaning _semvar InsertCoin =
+          (select costBls12_381_G2_multiScalarMul budgetTwoArguments)
+  InsertCoin ->
     let insertCoinDenotation
           :: ByteString
           -> ByteString
@@ -2453,51 +2469,51 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE insertCoinDenotation #-}
      in makeBuiltinMeaning
           insertCoinDenotation
-          (runCostingFunFourArguments . paramInsertCoin)
-  toBuiltinMeaning _semvar LookupCoin =
+          (select costInsertCoin budgetFourArguments)
+  LookupCoin ->
     let lookupCoinDenotation :: ByteString -> ByteString -> ValueMaxDepth -> Integer
         lookupCoinDenotation p t (ValueMaxDepth v) = Value.lookupCoin p t v
         {-# INLINE lookupCoinDenotation #-}
      in makeBuiltinMeaning
           lookupCoinDenotation
-          (runCostingFunThreeArguments . paramLookupCoin)
-  toBuiltinMeaning _semvar UnionValue =
+          (select costLookupCoin budgetThreeArguments)
+  UnionValue ->
     let unionValueDenotation :: ValueTotalSize -> ValueTotalSize -> BuiltinResult Value
         unionValueDenotation (ValueTotalSize v1) (ValueTotalSize v2) = Value.unionValue v1 v2
         {-# INLINE unionValueDenotation #-}
      in makeBuiltinMeaning
           unionValueDenotation
-          (runCostingFunTwoArguments . paramUnionValue)
-  toBuiltinMeaning _semvar ValueContains =
+          (select costUnionValue budgetTwoArguments)
+  ValueContains ->
     let valueContainsDenotation :: ValueTotalSize -> ValueTotalSize -> BuiltinResult Bool
         valueContainsDenotation (ValueTotalSize v1) (ValueTotalSize v2) =
           Value.valueContains v1 v2
         {-# INLINE valueContainsDenotation #-}
      in makeBuiltinMeaning
           valueContainsDenotation
-          (runCostingFunTwoArguments . paramValueContains)
-  toBuiltinMeaning _semvar ValueData =
+          (select costValueContains budgetTwoArguments)
+  ValueData ->
     let valueDataDenotation :: ValueTotalSize -> BuiltinResult Data
         valueDataDenotation (ValueTotalSize v) = Value.valueData v
         {-# INLINE valueDataDenotation #-}
      in makeBuiltinMeaning
           valueDataDenotation
-          (runCostingFunOneArgument . paramValueData)
-  toBuiltinMeaning _semvar UnValueData =
+          (select costValueData budgetOneArgument)
+  UnValueData ->
     let unValueDataDenotation :: DataNodeCount -> BuiltinResult Value
         unValueDataDenotation (DataNodeCount d) = Value.unValueData d
         {-# INLINE unValueDataDenotation #-}
      in makeBuiltinMeaning
           unValueDataDenotation
-          (runCostingFunOneArgument . paramUnValueData)
-  toBuiltinMeaning _semvar ScaleValue =
+          (select costUnValueData budgetOneArgument)
+  ScaleValue ->
     let scaleValueDenotation :: Integer -> ValueTotalSize -> BuiltinResult Value
         scaleValueDenotation scalar (ValueTotalSize v) = Value.scaleValue scalar v
         {-# INLINE scaleValueDenotation #-}
      in makeBuiltinMeaning
           scaleValueDenotation
-          (runCostingFunTwoArguments . paramScaleValue)
-  toBuiltinMeaning _semvar MultiIndexArray =
+          (select costScaleValue budgetTwoArguments)
+  MultiIndexArray ->
     -- Indices are 'Integer', not 'Int'. 'indexArray' takes a scalar 'Int', which unlifts via a
     -- special 'ReadKnown' instance (read as 'Integer', then range-checked); a '[Int]' instance is
     -- possible but pointless here (an extra traversal and allocations, and the bounds check still
@@ -2513,37 +2529,36 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
         {-# INLINE multiIndexArrayDenotation #-}
      in makeBuiltinMeaning
           multiIndexArrayDenotation
-          (runCostingFunTwoArguments . paramMultiIndexArray)
-  toBuiltinMeaning _semvar Policies =
+          (select costMultiIndexArray budgetTwoArguments)
+  Policies ->
     let policiesDenotation :: ValueOuterSize -> [ByteString]
         policiesDenotation (ValueOuterSize v) = Value.policies v
         {-# INLINE policiesDenotation #-}
      in makeBuiltinMeaning
           policiesDenotation
-          (runCostingFunOneArgument . paramPolicies)
-  toBuiltinMeaning _semvar AssetCount =
+          (select costPolicies budgetOneArgument)
+  AssetCount ->
     let assetCountDenotation :: Value -> Integer
         assetCountDenotation = toInteger . Value.totalSize
         {-# INLINE assetCountDenotation #-}
      in makeBuiltinMeaning
           assetCountDenotation
-          (runCostingFunOneArgument . paramAssetCount)
-  toBuiltinMeaning _semvar KeepPolicies =
+          (select costAssetCount budgetOneArgument)
+  KeepPolicies ->
     let keepPoliciesDenotation :: [ByteString] -> ValueOuterDepth -> BuiltinResult Value
         keepPoliciesDenotation ps (ValueOuterDepth v) = Value.keepPolicies ps v
         {-# INLINE keepPoliciesDenotation #-}
      in makeBuiltinMeaning
           keepPoliciesDenotation
-          (runCostingFunTwoArguments . paramKeepPolicies)
-  toBuiltinMeaning _semvar DropPolicies =
+          (select costKeepPolicies budgetTwoArguments)
+  DropPolicies ->
     let dropPoliciesDenotation :: [ByteString] -> ValueOuterDepth -> BuiltinResult Value
         dropPoliciesDenotation ps (ValueOuterDepth v) = Value.dropPolicies ps v
         {-# INLINE dropPoliciesDenotation #-}
      in makeBuiltinMeaning
           dropPoliciesDenotation
-          (runCostingFunTwoArguments . paramDropPolicies)
-  -- See Note [Inlining meanings of builtins].
-  {-# INLINE toBuiltinMeaning #-}
+          (select costDropPolicies budgetTwoArguments)
+{-# INLINE defaultBuiltinMeaning #-}
 
 -- \*** IMPORTANT! *** When you're adding a new builtin above you typically won't
 --       be able to add a sensible costing function until the implementation is
@@ -2554,7 +2569,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
 --       costs are important (for example on testnets) until the implementation is
 --       complete and a proper costing function has been defined.  Once the
 --       builtin is ready for general use replace `unimplementedCostingFun` with
---       the appropriate `param<BuiltinName>` from BuiltinCostModelBase.
+--       the appropriate costing field from BuiltinCostModel.Field.
 --
 --       Please leave this comment immediately after the definition of the final
 --       builtin to maximise the chances of it being seen the next time someone

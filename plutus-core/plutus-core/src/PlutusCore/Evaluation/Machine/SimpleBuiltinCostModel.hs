@@ -13,12 +13,13 @@ module PlutusCore.Evaluation.Machine.SimpleBuiltinCostModel
   , defaultSimpleBuiltinCostModel
   ) where
 
+import Data.Aeson (Result (..), fromJSON, toJSON)
 import Data.Aeson.Key as Key (toText)
 import Data.Aeson.KeyMap qualified as KeyMap
-import Data.Aeson.THReader (readJSONFromFile)
 import Data.Bifunctor
 import Data.Text (Text, replace)
-import PlutusCore.DataFilePaths qualified as DFP
+import Language.Haskell.TH.Syntax (examineCode, liftCode, liftTyped)
+import PlutusCore.Evaluation.Machine.BuiltinCostModel.Field (defaultModel, modelC)
 import PlutusCore.Evaluation.Machine.CostingFun.SimpleJSON
 
 type BuiltinCostMap = [(Text, CpuAndMemoryModel)]
@@ -28,7 +29,12 @@ type BuiltinCostKeyMap = KeyMap.KeyMap CpuAndMemoryModel
 TODO: maybe we should take account of the semantic variant here. -}
 defaultBuiltinCostKeyMap :: BuiltinCostKeyMap
 defaultBuiltinCostKeyMap =
-  $$(readJSONFromFile DFP.latestBuiltinCostModelFile)
+  -- Agda has historically used variant C. Check its simpler representation
+  -- against the Haskell model at compile time.
+  $$( liftCode $ case fromJSON (toJSON (defaultModel modelC)) of
+        Error message -> fail message
+        Success model -> examineCode (liftTyped model)
+    )
 
 -- replace underscores _ by dashes -
 builtinName :: Text -> Text

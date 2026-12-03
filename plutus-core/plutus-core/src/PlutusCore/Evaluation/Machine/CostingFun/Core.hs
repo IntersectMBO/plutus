@@ -12,6 +12,14 @@
 
 module PlutusCore.Evaluation.Machine.CostingFun.Core
   ( CostingFun (..)
+  , CostModelFormula (..)
+  , interpretTwoArgumentModel
+  , budgetOneArgument
+  , budgetTwoArguments
+  , budgetThreeArguments
+  , budgetFourArguments
+  , budgetFiveArguments
+  , budgetSixArguments
   , UnimplementedCostingFun (..)
   , Intercept (..)
   , Slope (..)
@@ -101,7 +109,7 @@ data CostingFun model = CostingFun
   { costingFunCpu :: model
   , costingFunMemory :: model
   }
-  deriving stock (Show, Eq, Generic, Lift)
+  deriving stock (Show, Eq, Generic, Lift, Functor)
   deriving anyclass (Default, NFData)
 
 {-| In the initial stages of implementing a new builtin it is necessary to
@@ -130,6 +138,14 @@ makeUnimplementedCostingFun c =
   const $ CostingFun (c k) (c k)
   where
     k = 100_000_000_000
+
+{-| A model describes a cost as a function of the argument size streams.
+The generic API selects the formula once when the runtime is built. The
+variant templates apply the inline interpreter to a known constructor. -}
+class CostModelFormula model where
+  type Formula model
+  dynamicFormula :: model -> Formula model
+  staticFormula :: model -> Formula model
 
 ---------------- Types for use within costing functions ----------------
 
@@ -264,8 +280,8 @@ We optimize all @runCostingFun*@ functions in the same way:
 
 1. the two calls to @run*Model@ are placed right after matching on the first argument, so that
    they are partially computed and cached, which results in them being called only once per builtin
-2. we use a strict case-expression for matching, which GHC can't move inside the resulting lambda
-   (unlike a strict let-expression for example)
+2. the CPU and memory fields of CostingFun are strict. Mapping dynamicFormula over them
+   evaluates both partially applied functions before the budget function consumes its arguments
 3. the whole definition is marked with @INLINE@, because it gets worker-wrapper transformed and we
    don't want to keep the worker separate from the wrapper as it just results in unnecessary
    wrapping-unwrapping
@@ -296,6 +312,10 @@ for example @-fstg-lift-lams@ looks suspicious:
 
 This wasn't investigated.
 
+The static templates supply 'id' instead of 'lazy' to the same interpreter.
+GHC can then beta-reduce the selected CPU and memory formulas inside the builtin.
+The budget functions take those formulas directly.
+
 These optimizations gave us a ~3.2% speedup at the time this Note was written.
 -}
 
@@ -305,13 +325,20 @@ runCostingFunOneArgument
   => CostingFun ModelOneArgument
   -> a1
   -> ExBudgetStream
-runCostingFunOneArgument (CostingFun cpu mem) =
-  case (runOneArgumentModel cpu, runOneArgumentModel mem) of
-    (!runCpu, !runMem) -> onMemoryUsages $ \mem1 ->
-      zipCostStream
-        (runCpu mem1)
-        (runMem mem1)
+runCostingFunOneArgument = budgetOneArgument . fmap dynamicFormula
 {-# INLINE runCostingFunOneArgument #-}
+
+budgetOneArgument
+  :: ExMemoryUsage a1
+  => CostingFun (Formula ModelOneArgument)
+  -> a1
+  -> ExBudgetStream
+budgetOneArgument (CostingFun runCpu runMem) =
+  onMemoryUsages $ \mem1 ->
+    zipCostStream
+      (runCpu mem1)
+      (runMem mem1)
+{-# INLINE budgetOneArgument #-}
 
 {-| Take an intercept, a slope and a stream and scale each element of the stream by the slope and
 cons the intercept to the stream afterwards. -}
@@ -346,17 +373,32 @@ scaleQuadratically (OneVariableQuadraticFunction (Coefficient0 c) (Coefficient1 
         f x = 2 * a * x * r + a * x * x + b * x
 {-# INLINE scaleQuadratically #-}
 
+instance CostModelFormula ModelOneArgument where
+  type Formula ModelOneArgument = CostStream -> CostStream
+  dynamicFormula = runOneArgumentModel
+  {-# INLINE dynamicFormula #-}
+  staticFormula = interpretOneArgumentModel id
+  {-# INLINE staticFormula #-}
+
 runOneArgumentModel
   :: ModelOneArgument
   -> CostStream
   -> CostStream
-runOneArgumentModel (ModelOneArgumentConstantCost c) =
-  lazy $ \_ -> CostLast c
-runOneArgumentModel (ModelOneArgumentLinearInX (OneVariableLinearFunction intercept slope)) =
-  lazy $ \costs1 -> scaleLinearly intercept slope costs1
-runOneArgumentModel (ModelOneArgumentQuadraticInX f) =
-  lazy $ \costs1 -> scaleQuadratically f costs1
+runOneArgumentModel = interpretOneArgumentModel lazy
 {-# OPAQUE runOneArgumentModel #-}
+
+interpretOneArgumentModel
+  :: (Formula ModelOneArgument -> Formula ModelOneArgument)
+  -> ModelOneArgument
+  -> Formula ModelOneArgument
+interpretOneArgumentModel cache = \case
+  ModelOneArgumentConstantCost c ->
+    cache $ \_ -> CostLast c
+  ModelOneArgumentLinearInX (OneVariableLinearFunction intercept slope) ->
+    cache $ \costs1 -> scaleLinearly intercept slope costs1
+  ModelOneArgumentQuadraticInX f ->
+    cache $ \costs1 -> scaleQuadratically f costs1
+{-# INLINE interpretOneArgumentModel #-}
 
 ---------------- Two-argument costing functions ----------------
 
@@ -602,13 +644,23 @@ runCostingFunTwoArguments
   -> a1
   -> a2
   -> ExBudgetStream
-runCostingFunTwoArguments (CostingFun cpu mem) =
-  case (runTwoArgumentModel cpu, runTwoArgumentModel mem) of
-    (!runCpu, !runMem) -> onMemoryUsages $ \mem1 mem2 ->
-      zipCostStream
-        (runCpu mem1 mem2)
-        (runMem mem1 mem2)
+runCostingFunTwoArguments = budgetTwoArguments . fmap dynamicFormula
 {-# INLINE runCostingFunTwoArguments #-}
+
+budgetTwoArguments
+  :: ( ExMemoryUsage a1
+     , ExMemoryUsage a2
+     )
+  => CostingFun (Formula ModelTwoArguments)
+  -> a1
+  -> a2
+  -> ExBudgetStream
+budgetTwoArguments (CostingFun runCpu runMem) =
+  onMemoryUsages $ \mem1 mem2 ->
+    zipCostStream
+      (runCpu mem1 mem2)
+      (runMem mem1 mem2)
+{-# INLINE budgetTwoArguments #-}
 
 {-| Take an intercept, two slopes and two streams, and scale each element of
 the first stream by the first slope, each element of the second stream by the
@@ -624,117 +676,116 @@ scaleLinearlyTwoVariables (Intercept intercept) (Slope slope1) stream1 (Slope sl
     )
 {-# INLINE scaleLinearlyTwoVariables #-}
 
+instance CostModelFormula ModelTwoArguments where
+  type Formula ModelTwoArguments = CostStream -> CostStream -> CostStream
+  dynamicFormula = runTwoArgumentModel
+  {-# INLINE dynamicFormula #-}
+  staticFormula = interpretTwoArgumentModel id runTwoArgumentModel
+  {-# INLINE staticFormula #-}
+
 runTwoArgumentModel
   :: ModelTwoArguments
   -> CostStream
   -> CostStream
   -> CostStream
-runTwoArgumentModel
-  (ModelTwoArgumentsConstantCost c) = lazy $ \_ _ -> CostLast c
-runTwoArgumentModel
-  (ModelTwoArgumentsAddedSizes (OneVariableLinearFunction intercept slope)) =
-    lazy $ \costs1 costs2 ->
+runTwoArgumentModel = interpretTwoArgumentModel lazy runTwoArgumentModel
+{-# OPAQUE runTwoArgumentModel #-}
+
+interpretTwoArgumentModel
+  :: (Formula ModelTwoArguments -> Formula ModelTwoArguments)
+  -> (ModelTwoArguments -> Formula ModelTwoArguments)
+  -> ModelTwoArguments
+  -> Formula ModelTwoArguments
+interpretTwoArgumentModel cache nested = \case
+  ModelTwoArgumentsConstantCost c -> cache $ \_ _ -> CostLast c
+  ModelTwoArgumentsAddedSizes (OneVariableLinearFunction intercept slope) ->
+    cache $ \costs1 costs2 ->
       scaleLinearly intercept slope $ addCostStream costs1 costs2
-runTwoArgumentModel
-  (ModelTwoArgumentsSubtractedSizes (ModelSubtractedSizes intercept slope minSize)) =
-    lazy $ \costs1 costs2 -> do
+  ModelTwoArgumentsSubtractedSizes (ModelSubtractedSizes intercept slope minSize) ->
+    cache $ \costs1 costs2 -> do
       let !size1 = sumCostStream costs1
           !size2 = sumCostStream costs2
       scaleLinearly intercept slope $ CostLast (max minSize $ size1 - size2)
-runTwoArgumentModel
-  (ModelTwoArgumentsMultipliedSizes (OneVariableLinearFunction intercept slope)) =
-    lazy $ \costs1 costs2 -> do
+  ModelTwoArgumentsMultipliedSizes (OneVariableLinearFunction intercept slope) ->
+    cache $ \costs1 costs2 -> do
       let !size1 = sumCostStream costs1
           !size2 = sumCostStream costs2
       scaleLinearly intercept slope $ CostLast (size1 * size2)
-runTwoArgumentModel
-  (ModelTwoArgumentsMinSize (OneVariableLinearFunction intercept slope)) =
-    lazy $ \costs1 costs2 -> do
+  ModelTwoArgumentsMinSize (OneVariableLinearFunction intercept slope) ->
+    cache $ \costs1 costs2 -> do
       scaleLinearly intercept slope $ minCostStream costs1 costs2
-runTwoArgumentModel
-  (ModelTwoArgumentsMaxSize (OneVariableLinearFunction intercept slope)) =
-    lazy $ \costs1 costs2 -> do
+  ModelTwoArgumentsMaxSize (OneVariableLinearFunction intercept slope) ->
+    cache $ \costs1 costs2 -> do
       let !size1 = sumCostStream costs1
           !size2 = sumCostStream costs2
       scaleLinearly intercept slope $ CostLast (max size1 size2)
-runTwoArgumentModel
-  (ModelTwoArgumentsLinearInX (OneVariableLinearFunction intercept slope)) =
-    lazy $ \costs1 _ ->
+  ModelTwoArgumentsLinearInX (OneVariableLinearFunction intercept slope) ->
+    cache $ \costs1 _ ->
       scaleLinearly intercept slope costs1
-runTwoArgumentModel
-  (ModelTwoArgumentsLinearInY (OneVariableLinearFunction intercept slope)) =
-    lazy $ \_ costs2 ->
+  ModelTwoArgumentsLinearInY (OneVariableLinearFunction intercept slope) ->
+    cache $ \_ costs2 ->
       scaleLinearly intercept slope costs2
-runTwoArgumentModel
-  (ModelTwoArgumentsLinearInY2 (ModelSubtractedSizes intercept slope _)) =
-    lazy $ \_ costs2 ->
+  ModelTwoArgumentsLinearInY2 (ModelSubtractedSizes intercept slope _) ->
+    cache $ \_ costs2 ->
       scaleLinearly intercept slope costs2
-runTwoArgumentModel
-  (ModelTwoArgumentsLinearInXAndY (TwoVariableLinearFunction intercept slope1 slope2)) =
-    lazy $ \costs1 costs2 ->
+  ModelTwoArgumentsLinearInXAndY (TwoVariableLinearFunction intercept slope1 slope2) ->
+    cache $ \costs1 costs2 ->
       scaleLinearlyTwoVariables intercept slope1 costs1 slope2 costs2
-runTwoArgumentModel
   -- See Note [Backward compatibility for costing functions]
   -- Off the diagonal, return the constant.  On the diagonal, run the one-variable linear model.
-  (ModelTwoArgumentsLinearOnDiagonal (ModelConstantOrLinear c intercept slope)) =
-    lazy $ \costs1 costs2 -> do
+  ModelTwoArgumentsLinearOnDiagonal (ModelConstantOrLinear c intercept slope) ->
+    cache $ \costs1 costs2 -> do
       let !size1 = sumCostStream costs1
           !size2 = sumCostStream costs2
       if size1 == size2
         then scaleLinearly intercept slope $ CostLast size1
         else CostLast c
-runTwoArgumentModel
   -- Off the diagonal, return the constant.  On the diagonal, run the other model.
-  (ModelTwoArgumentsConstOffDiagonal (ModelConstantOrOneArgument c m)) =
+  ModelTwoArgumentsConstOffDiagonal (ModelConstantOrOneArgument c m) ->
     case runOneArgumentModel m of
-      !run -> lazy $ \costs1 costs2 -> do
+      !run -> cache $ \costs1 costs2 -> do
         let !size1 = sumCostStream costs1
             !size2 = sumCostStream costs2
         if size1 /= size2
           then CostLast c
           else run (CostLast size1)
-runTwoArgumentModel
   -- Below the diagonal, return the constant. Above the diagonal, run the other model.
-  (ModelTwoArgumentsConstBelowDiagonal (ModelConstantOrTwoArguments c m)) =
-    case runTwoArgumentModel m of
-      !run -> lazy $ \costs1 costs2 -> do
+  ModelTwoArgumentsConstBelowDiagonal (ModelConstantOrTwoArguments c m) ->
+    case nested m of
+      !run -> cache $ \costs1 costs2 -> do
         let !size1 = sumCostStream costs1
             !size2 = sumCostStream costs2
         if size1 > size2
           then CostLast c
           else run (CostLast size1) (CostLast size2)
-runTwoArgumentModel
   -- Above the diagonal, return the constant. Below the diagonal, run the other model.
-  (ModelTwoArgumentsConstAboveDiagonal (ModelConstantOrTwoArguments c m)) =
-    case runTwoArgumentModel m of
-      !run -> lazy $ \costs1 costs2 -> do
+  ModelTwoArgumentsConstAboveDiagonal (ModelConstantOrTwoArguments c m) ->
+    case nested m of
+      !run -> cache $ \costs1 costs2 -> do
         let !size1 = sumCostStream costs1
             !size2 = sumCostStream costs2
         if size1 < size2
           then CostLast c
           else run (CostLast size1) (CostLast size2)
-runTwoArgumentModel
-  (ModelTwoArgumentsAboveAndBelowDiagonal (ModelConstantOrTwoArguments _c m)) =
-    case runTwoArgumentModel m of
-      !run -> lazy $ \costs1 costs2 -> do
+  ModelTwoArgumentsAboveAndBelowDiagonal (ModelConstantOrTwoArguments _c m) ->
+    case nested m of
+      !run -> cache $ \costs1 costs2 -> do
         let !size1 = sumCostStream costs1
             !size2 = sumCostStream costs2
         run (CostLast (max size1 size2)) (CostLast (min size1 size2))
-runTwoArgumentModel
-  (ModelTwoArgumentsQuadraticInY f) =
-    lazy $ \_ costs2 -> scaleQuadratically f costs2
-runTwoArgumentModel
-  (ModelTwoArgumentsQuadraticInXAndY f) =
-    lazy $ \costs1 costs2 ->
+  ModelTwoArgumentsQuadraticInY f ->
+    cache $ \_ costs2 -> scaleQuadratically f costs2
+  ModelTwoArgumentsQuadraticInXAndY f ->
+    cache $ \costs1 costs2 ->
       let !size1 = sumCostStream costs1
           !size2 = sumCostStream costs2
        in CostLast $ evaluateTwoVariableQuadraticFunction f size1 size2
-runTwoArgumentModel (ModelTwoArgumentsWithInteractionInXAndY f) =
-  lazy $ \costs1 costs2 ->
-    let !size1 = sumCostStream costs1
-        !size2 = sumCostStream costs2
-     in CostLast $ evaluateTwoVariableWithInteractionFunction f size1 size2
-{-# OPAQUE runTwoArgumentModel #-}
+  ModelTwoArgumentsWithInteractionInXAndY f ->
+    cache $ \costs1 costs2 ->
+      let !size1 = sumCostStream costs1
+          !size2 = sumCostStream costs2
+       in CostLast $ evaluateTwoVariableWithInteractionFunction f size1 size2
+{-# INLINE interpretTwoArgumentModel #-}
 
 ---------------- Three-argument costing functions ----------------
 
@@ -758,67 +809,74 @@ instance Default ModelThreeArguments where
 instance UnimplementedCostingFun ModelThreeArguments where
   unimplementedCostingFun = makeUnimplementedCostingFun ModelThreeArgumentsConstantCost
 
+instance CostModelFormula ModelThreeArguments where
+  type Formula ModelThreeArguments = CostStream -> CostStream -> CostStream -> CostStream
+  dynamicFormula = runThreeArgumentModel
+  {-# INLINE dynamicFormula #-}
+  staticFormula = interpretThreeArgumentModel id
+  {-# INLINE staticFormula #-}
+
 runThreeArgumentModel
   :: ModelThreeArguments
   -> CostStream
   -> CostStream
   -> CostStream
   -> CostStream
-runThreeArgumentModel (ModelThreeArgumentsConstantCost c) = lazy $ \_ _ _ -> CostLast c
-runThreeArgumentModel
-  (ModelThreeArgumentsLinearInX (OneVariableLinearFunction intercept slope)) =
-    lazy $ \costs1 _ _ ->
+runThreeArgumentModel = interpretThreeArgumentModel lazy
+{-# OPAQUE runThreeArgumentModel #-}
+
+interpretThreeArgumentModel
+  :: (Formula ModelThreeArguments -> Formula ModelThreeArguments)
+  -> ModelThreeArguments
+  -> Formula ModelThreeArguments
+interpretThreeArgumentModel cache = \case
+  ModelThreeArgumentsConstantCost c -> cache $ \_ _ _ -> CostLast c
+  ModelThreeArgumentsLinearInX (OneVariableLinearFunction intercept slope) ->
+    cache $ \costs1 _ _ ->
       scaleLinearly intercept slope costs1
-runThreeArgumentModel
-  (ModelThreeArgumentsLinearInY (OneVariableLinearFunction intercept slope)) =
-    lazy $ \_ costs2 _ ->
+  ModelThreeArgumentsLinearInY (OneVariableLinearFunction intercept slope) ->
+    cache $ \_ costs2 _ ->
       scaleLinearly intercept slope costs2
-runThreeArgumentModel
-  (ModelThreeArgumentsLinearInZ (OneVariableLinearFunction intercept slope)) =
-    lazy $ \_ _ costs3 ->
+  ModelThreeArgumentsLinearInZ (OneVariableLinearFunction intercept slope) ->
+    cache $ \_ _ costs3 ->
       scaleLinearly intercept slope costs3
-runThreeArgumentModel
-  (ModelThreeArgumentsQuadraticInZ f) =
-    lazy $ \_ _ costs3 -> scaleQuadratically f costs3
-{- Either a literal number of bytes or a linear function.  This is for
-   `integerToByteString`, where if the second argument is zero, the output
-   bytestring has the minimum length required to contain the converted integer,
-   but if the second argument is nonzero it specifies the exact length of the
-   output bytestring. We could generalise this to something like `LinearInYOrZ`
-   since the argument wrapping takes care of calculating the memory usages for
-   us anyway (the costing function here knows nothing about the wrapper: it just
-   gets a number from `onMemoryUsages`).
--}
-runThreeArgumentModel
-  (ModelThreeArgumentsLiteralInYOrLinearInZ (OneVariableLinearFunction intercept slope)) =
-    lazy $ \_ costs2 costs3 ->
+  ModelThreeArgumentsQuadraticInZ f ->
+    cache $ \_ _ costs3 -> scaleQuadratically f costs3
+  {- Either a literal number of bytes or a linear function.  This is for
+     `integerToByteString`, where if the second argument is zero, the output
+     bytestring has the minimum length required to contain the converted integer,
+     but if the second argument is nonzero it specifies the exact length of the
+     output bytestring. We could generalise this to something like `LinearInYOrZ`
+     since the argument wrapping takes care of calculating the memory usages for
+     us anyway (the costing function here knows nothing about the wrapper: it just
+     gets a number from `onMemoryUsages`).
+  -}
+  ModelThreeArgumentsLiteralInYOrLinearInZ (OneVariableLinearFunction intercept slope) ->
+    cache $ \_ costs2 costs3 ->
       let !width = sumCostStream costs2
        in if width == 0
             then scaleLinearly intercept slope costs3
             else costs2
-runThreeArgumentModel
-  (ModelThreeArgumentsLinearInMaxYZ (OneVariableLinearFunction intercept slope)) =
-    lazy $ \_ costs2 costs3 ->
+  ModelThreeArgumentsLinearInMaxYZ (OneVariableLinearFunction intercept slope) ->
+    cache $ \_ costs2 costs3 ->
       let !size2 = sumCostStream costs2
           !size3 = sumCostStream costs3
        in scaleLinearly intercept slope $ CostLast (max size2 size3)
-runThreeArgumentModel
-  (ModelThreeArgumentsLinearInYAndZ (TwoVariableLinearFunction intercept slope2 slope3)) =
-    lazy $ \_costs1 costs2 costs3 ->
+  ModelThreeArgumentsLinearInYAndZ (TwoVariableLinearFunction intercept slope2 slope3) ->
+    cache $ \_costs1 costs2 costs3 ->
       scaleLinearlyTwoVariables intercept slope2 costs2 slope3 costs3
-runThreeArgumentModel
-  (ModelThreeArgumentsQuadraticInYAndZ f) =
-    lazy $ \_ costs2 costs3 ->
+  ModelThreeArgumentsQuadraticInYAndZ f ->
+    cache $ \_ costs2 costs3 ->
       let !size2 = sumCostStream costs2
           !size3 = sumCostStream costs3
        in CostLast $ evaluateTwoVariableQuadraticFunction f size2 size3
-runThreeArgumentModel (ModelThreeArgumentsExpModCost f) =
-  lazy $ \costs1 costs2 costs3 ->
-    let !size1 = sumCostStream costs1
-        !size2 = sumCostStream costs2
-        !size3 = sumCostStream costs3
-     in CostLast $ evaluateExpModCostingFunction f size1 size2 size3
-{-# OPAQUE runThreeArgumentModel #-}
+  ModelThreeArgumentsExpModCost f ->
+    cache $ \costs1 costs2 costs3 ->
+      let !size1 = sumCostStream costs1
+          !size2 = sumCostStream costs2
+          !size3 = sumCostStream costs3
+       in CostLast $ evaluateExpModCostingFunction f size1 size2 size3
+{-# INLINE interpretThreeArgumentModel #-}
 
 -- See Note [runCostingFun* API].
 runCostingFunThreeArguments
@@ -831,13 +889,25 @@ runCostingFunThreeArguments
   -> a2
   -> a3
   -> ExBudgetStream
-runCostingFunThreeArguments (CostingFun cpu mem) =
-  case (runThreeArgumentModel cpu, runThreeArgumentModel mem) of
-    (!runCpu, !runMem) -> onMemoryUsages $ \mem1 mem2 mem3 ->
-      zipCostStream
-        (runCpu mem1 mem2 mem3)
-        (runMem mem1 mem2 mem3)
+runCostingFunThreeArguments = budgetThreeArguments . fmap dynamicFormula
 {-# INLINE runCostingFunThreeArguments #-}
+
+budgetThreeArguments
+  :: ( ExMemoryUsage a1
+     , ExMemoryUsage a2
+     , ExMemoryUsage a3
+     )
+  => CostingFun (Formula ModelThreeArguments)
+  -> a1
+  -> a2
+  -> a3
+  -> ExBudgetStream
+budgetThreeArguments (CostingFun runCpu runMem) =
+  onMemoryUsages $ \mem1 mem2 mem3 ->
+    zipCostStream
+      (runCpu mem1 mem2 mem3)
+      (runMem mem1 mem2 mem3)
+{-# INLINE budgetThreeArguments #-}
 
 ---------------- Four-argument costing functions ----------------
 
@@ -853,6 +923,13 @@ instance Default ModelFourArguments where
 instance UnimplementedCostingFun ModelFourArguments where
   unimplementedCostingFun = makeUnimplementedCostingFun ModelFourArgumentsConstantCost
 
+instance CostModelFormula ModelFourArguments where
+  type Formula ModelFourArguments = CostStream -> CostStream -> CostStream -> CostStream -> CostStream
+  dynamicFormula = runFourArgumentModel
+  {-# INLINE dynamicFormula #-}
+  staticFormula = interpretFourArgumentModel id
+  {-# INLINE staticFormula #-}
+
 runFourArgumentModel
   :: ModelFourArguments
   -> CostStream
@@ -860,12 +937,19 @@ runFourArgumentModel
   -> CostStream
   -> CostStream
   -> CostStream
-runFourArgumentModel (ModelFourArgumentsConstantCost c) = lazy $ \_ _ _ _ -> CostLast c
-runFourArgumentModel
-  (ModelFourArgumentsLinearInU (OneVariableLinearFunction intercept slope)) =
-    lazy $ \_ _ _ costs4 ->
-      scaleLinearly intercept slope costs4
+runFourArgumentModel = interpretFourArgumentModel lazy
 {-# OPAQUE runFourArgumentModel #-}
+
+interpretFourArgumentModel
+  :: (Formula ModelFourArguments -> Formula ModelFourArguments)
+  -> ModelFourArguments
+  -> Formula ModelFourArguments
+interpretFourArgumentModel cache = \case
+  ModelFourArgumentsConstantCost c -> cache $ \_ _ _ _ -> CostLast c
+  ModelFourArgumentsLinearInU (OneVariableLinearFunction intercept slope) ->
+    cache $ \_ _ _ costs4 ->
+      scaleLinearly intercept slope costs4
+{-# INLINE interpretFourArgumentModel #-}
 
 -- See Note [runCostingFun* API].
 runCostingFunFourArguments
@@ -880,13 +964,27 @@ runCostingFunFourArguments
   -> a3
   -> a4
   -> ExBudgetStream
-runCostingFunFourArguments (CostingFun cpu mem) =
-  case (runFourArgumentModel cpu, runFourArgumentModel mem) of
-    (!runCpu, !runMem) -> onMemoryUsages $ \mem1 mem2 mem3 mem4 ->
-      zipCostStream
-        (runCpu mem1 mem2 mem3 mem4)
-        (runMem mem1 mem2 mem3 mem4)
+runCostingFunFourArguments = budgetFourArguments . fmap dynamicFormula
 {-# INLINE runCostingFunFourArguments #-}
+
+budgetFourArguments
+  :: ( ExMemoryUsage a1
+     , ExMemoryUsage a2
+     , ExMemoryUsage a3
+     , ExMemoryUsage a4
+     )
+  => CostingFun (Formula ModelFourArguments)
+  -> a1
+  -> a2
+  -> a3
+  -> a4
+  -> ExBudgetStream
+budgetFourArguments (CostingFun runCpu runMem) =
+  onMemoryUsages $ \mem1 mem2 mem3 mem4 ->
+    zipCostStream
+      (runCpu mem1 mem2 mem3 mem4)
+      (runMem mem1 mem2 mem3 mem4)
+{-# INLINE budgetFourArguments #-}
 
 ---------------- Five-argument costing functions ----------------
 
@@ -901,6 +999,15 @@ instance Default ModelFiveArguments where
 instance UnimplementedCostingFun ModelFiveArguments where
   unimplementedCostingFun = makeUnimplementedCostingFun ModelFiveArgumentsConstantCost
 
+instance CostModelFormula ModelFiveArguments where
+  type
+    Formula ModelFiveArguments =
+      CostStream -> CostStream -> CostStream -> CostStream -> CostStream -> CostStream
+  dynamicFormula = runFiveArgumentModel
+  {-# INLINE dynamicFormula #-}
+  staticFormula = interpretFiveArgumentModel id
+  {-# INLINE staticFormula #-}
+
 runFiveArgumentModel
   :: ModelFiveArguments
   -> CostStream
@@ -909,8 +1016,16 @@ runFiveArgumentModel
   -> CostStream
   -> CostStream
   -> CostStream
-runFiveArgumentModel (ModelFiveArgumentsConstantCost c) = lazy $ \_ _ _ _ _ -> CostLast c
+runFiveArgumentModel = interpretFiveArgumentModel lazy
 {-# OPAQUE runFiveArgumentModel #-}
+
+interpretFiveArgumentModel
+  :: (Formula ModelFiveArguments -> Formula ModelFiveArguments)
+  -> ModelFiveArguments
+  -> Formula ModelFiveArguments
+interpretFiveArgumentModel cache = \case
+  ModelFiveArgumentsConstantCost c -> cache $ \_ _ _ _ _ -> CostLast c
+{-# INLINE interpretFiveArgumentModel #-}
 
 -- See Note [runCostingFun* API].
 runCostingFunFiveArguments
@@ -927,13 +1042,29 @@ runCostingFunFiveArguments
   -> a4
   -> a5
   -> ExBudgetStream
-runCostingFunFiveArguments (CostingFun cpu mem) =
-  case (runFiveArgumentModel cpu, runFiveArgumentModel mem) of
-    (!runCpu, !runMem) -> onMemoryUsages $ \mem1 mem2 mem3 mem4 mem5 ->
-      zipCostStream
-        (runCpu mem1 mem2 mem3 mem4 mem5)
-        (runMem mem1 mem2 mem3 mem4 mem5)
+runCostingFunFiveArguments = budgetFiveArguments . fmap dynamicFormula
 {-# INLINE runCostingFunFiveArguments #-}
+
+budgetFiveArguments
+  :: ( ExMemoryUsage a1
+     , ExMemoryUsage a2
+     , ExMemoryUsage a3
+     , ExMemoryUsage a4
+     , ExMemoryUsage a5
+     )
+  => CostingFun (Formula ModelFiveArguments)
+  -> a1
+  -> a2
+  -> a3
+  -> a4
+  -> a5
+  -> ExBudgetStream
+budgetFiveArguments (CostingFun runCpu runMem) =
+  onMemoryUsages $ \mem1 mem2 mem3 mem4 mem5 ->
+    zipCostStream
+      (runCpu mem1 mem2 mem3 mem4 mem5)
+      (runMem mem1 mem2 mem3 mem4 mem5)
+{-# INLINE budgetFiveArguments #-}
 
 ---------------- Six-argument costing functions ----------------
 
@@ -948,6 +1079,15 @@ instance Default ModelSixArguments where
 instance UnimplementedCostingFun ModelSixArguments where
   unimplementedCostingFun = makeUnimplementedCostingFun ModelSixArgumentsConstantCost
 
+instance CostModelFormula ModelSixArguments where
+  type
+    Formula ModelSixArguments =
+      CostStream -> CostStream -> CostStream -> CostStream -> CostStream -> CostStream -> CostStream
+  dynamicFormula = runSixArgumentModel
+  {-# INLINE dynamicFormula #-}
+  staticFormula = interpretSixArgumentModel id
+  {-# INLINE staticFormula #-}
+
 runSixArgumentModel
   :: ModelSixArguments
   -> CostStream
@@ -957,8 +1097,16 @@ runSixArgumentModel
   -> CostStream
   -> CostStream
   -> CostStream
-runSixArgumentModel (ModelSixArgumentsConstantCost c) = lazy $ \_ _ _ _ _ _ -> CostLast c
+runSixArgumentModel = interpretSixArgumentModel lazy
 {-# OPAQUE runSixArgumentModel #-}
+
+interpretSixArgumentModel
+  :: (Formula ModelSixArguments -> Formula ModelSixArguments)
+  -> ModelSixArguments
+  -> Formula ModelSixArguments
+interpretSixArgumentModel cache = \case
+  ModelSixArgumentsConstantCost c -> cache $ \_ _ _ _ _ _ -> CostLast c
+{-# INLINE interpretSixArgumentModel #-}
 
 -- See Note [runCostingFun* API].
 runCostingFunSixArguments
@@ -977,10 +1125,28 @@ runCostingFunSixArguments
   -> a5
   -> a6
   -> ExBudgetStream
-runCostingFunSixArguments (CostingFun cpu mem) =
-  case (runSixArgumentModel cpu, runSixArgumentModel mem) of
-    (!runCpu, !runMem) -> onMemoryUsages $ \mem1 mem2 mem3 mem4 mem5 mem6 ->
-      zipCostStream
-        (runCpu mem1 mem2 mem3 mem4 mem5 mem6)
-        (runMem mem1 mem2 mem3 mem4 mem5 mem6)
+runCostingFunSixArguments = budgetSixArguments . fmap dynamicFormula
 {-# INLINE runCostingFunSixArguments #-}
+
+budgetSixArguments
+  :: ( ExMemoryUsage a1
+     , ExMemoryUsage a2
+     , ExMemoryUsage a3
+     , ExMemoryUsage a4
+     , ExMemoryUsage a5
+     , ExMemoryUsage a6
+     )
+  => CostingFun (Formula ModelSixArguments)
+  -> a1
+  -> a2
+  -> a3
+  -> a4
+  -> a5
+  -> a6
+  -> ExBudgetStream
+budgetSixArguments (CostingFun runCpu runMem) =
+  onMemoryUsages $ \mem1 mem2 mem3 mem4 mem5 mem6 ->
+    zipCostStream
+      (runCpu mem1 mem2 mem3 mem4 mem5 mem6)
+      (runMem mem1 mem2 mem3 mem4 mem5 mem6)
+{-# INLINE budgetSixArguments #-}

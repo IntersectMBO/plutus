@@ -8,8 +8,8 @@
 module PlutusCore.Evaluation.Machine.MachineParameters
 where
 
-import PlutusCore (UniOf)
 import PlutusCore.Builtin
+import PlutusCore.Core.Type (UniOf)
 
 import Control.DeepSeq
 import Control.Lens

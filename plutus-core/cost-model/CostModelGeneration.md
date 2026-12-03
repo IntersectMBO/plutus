@@ -59,13 +59,16 @@ costing functions involves a number of steps.
   observed differences in the final decimal places of the output of the R models
   on different machines).
 
-* The specific cost model data to be used by the Plutus Core evaluator should be
-  checked in to git in the file
-  [`plutus-core/cost-model/data/builtinCostModelC.json`](./data/builtinCostModelC.json).
-  There are also files called `builtinCostModelA.json` and
-  `builtinCostModelB.json` which are used for evaluating scripts prior to the
-  Chang hard fork: data for new builtins can (if fact, must) be added to these
-  files, but the existing content must not be changed.  The CSV file containing
+* Put the calibrated shapes and coefficients in the Haskell
+  [builtin cost models](../plutus-core/src/PlutusCore/Evaluation/Machine/BuiltinCostModel/).
+  A defines the full model. B extends A, C and D extend B, and E extends D.
+  Semantics variants F and G use models D and E respectively. Changes to an
+  inherited entry affect every variant that uses it, so preserve the models for
+  historical protocol versions when adding an override. Keep the corresponding
+  `builtinCostModel{A,B,C,D,E}.json` files in [data](./data/) in sync. These
+  files pin the serialized format and are also used by external tooling.
+
+  The CSV file containing
   the benchmark results used to generate the cost model should be checked in to
   the repository; this is not strictly necessary but it can be useful to have
   the raw data available if the details of the cost model need to be looked at
@@ -74,9 +77,13 @@ costing functions involves a number of steps.
   [`plutus-core/cost-model/data/benching-conway.csv`](./data/benching-conway.csv)
   and any new results should be added to the end of that file.
 
-* When the rest of the `plutus-core` package is compiled, the contents of
-  `builtCostModelC.json` are read and used by some Template Haskell code to
-  construct Haskell functions which implement the cost models.
+* Each [machine-parameter module](../plutus-core/src/PlutusCore/Evaluation/Machine/MachineParameters/Default/)
+  builds the runtime with a concrete semantics variant and cost model. GHC can
+  inline the CPU and memory formulas while the ledger supplies their coefficients.
+  To check this, inspect the simplified Core for the variant's `mkParameters`.
+  In `AddInteger`, the four coefficient lookups precede the first
+  `BuiltinExpectArgument`, and the budget uses integer size and arithmetic
+  directly. In `IfThenElse`, the fixed charge uses no argument sizes.
 
 * To ensure consistency, `cabal bench plutus-core:cost-model-test` runs some
   QuickCheck tests to run the R models and the Haskell models and checks that
@@ -153,11 +160,11 @@ difficult to keep track of where everything is.
    converting the first character of their name to lower case, so in textual
    Plutus core our function will be called `xorByteString`.
 
-2. Add a clause for the new function in the instances for `ToBuiltinMeaning` in
-  [`PlutusCore.Default.Builtins`](../plutus-core/src/PlutusCore/Default/Builtins.hs):
+2. Add a clause for the new function to `defaultBuiltinMeaning` in
+  [`PlutusCore.Default.Builtins`](../plutus-core/src/PlutusCore/Default/Builtins.hs).
 
     ```
-    toBuiltinMeaning XorByteString =
+    XorByteString ->
         let xorByteStringDenotation :: Data.ByteString.ByteString -> Data.ByteString.ByteString -> Data.ByteString.ByteString
             xorByteStringDenotation a b =
                       Data.ByteString.pack $ zipWith (Data.Bits.xor) (Data.ByteString.unpack a) (Data.ByteString.unpack b)
@@ -232,8 +239,8 @@ There are types `ModelOneArgument`, `ModelTwoArguments`,
 describing different forms of costing function for functions with the
 appropriate number of functions.  The existing costing function types should
 suffice in most situations, but new constructors can be added if necessary:
-in this case you should add new cases to the appropriate
-`run<N>ArgumentModel` and `runCostingFunction<N>Arguments` functions.
+in this case add a branch to the corresponding `interpret<N>ArgumentModel`
+function and a template for its coefficients.
 
 For `xorByteString` it would be reasonable to expect the time taken to be linear
 in the minimum of the argument sizes (the function stops when it gets to the end
@@ -255,69 +262,40 @@ diagnostic purposes).  It should be clear how to do this.  For the
     , paramXorByteString                   = unitCostTwoArguments
 ```
 
-#### Step 3: add an outline costing function entry in the JSON file
+#### Step 3: add the costing function to the Haskell model
 
-Add a new entry to each of the three JSON files ([`builtinCostModelA.json`](./data/builtinCostModelA.json), and `B` and `C`) in [`data`](./data/):
+Add the field to [model A](../plutus-core/src/PlutusCore/Evaluation/Machine/BuiltinCostModel/A.hs)
+and override it in any variant that uses different coefficients or a different
+shape. This example charges for the smaller of two arguments.
 
-```
-    "xorByteString": {
-        "cpu": {
-            "arguments": {
-                "intercept": 0,
-                "slope": 0
-            },
-            "type": "min_size"
-        },
-        "memory": {
-            "arguments": {
-                "intercept": 0,
-                "slope": 0
-            },
-            "type": "min_size"
-        }
-    }
+```haskell
+    shapeXorByteString =
+        Costing "xorByteString"
+          (Linear ModelTwoArgumentsMinSize 0 0)
+          (Linear ModelTwoArgumentsMinSize 0 0)
+    {-# INLINE shapeXorByteString #-}
 ```
 
-The coefficients here are unimportant at the moment so we set them all to zero:
-Correct figures will be filled in later based on benchmarking results, but we
-need to add the basic form of the costing functions first to avoid a circularity
-problem: see the Note "Modifying the Cost Model" in
-[`PlutusCore.Evaluation.Machine.ExBudgetingDefaults`](../plutus-core/src/PlutusCore/Evaluation/Machine/ExBudgetingDefaults.hs).
-
-The JSON keys are obtained automatically from the types in
-[`PlutusCore.Evaluation.Machine.CostingFun.Core`](../plutus-core/src/PlutusCore/Evaluation/Machine/CostingFun/Core.hs)
-by the code in `PlutusCore.Evaluation.Machine.CostingFun.JSON`.  In
-our case, the costing function is given by the
-`ModelTwoArgumentsMinSize` constructor of the `ModelTwoArguments`
-type. The type prefix `ModelTwoArguments` is removed from the
-constructor name and the remaining `MinSize` is converted to
-`min_size` by the Aeson library's
-[`camelTo2`](https://hackage.haskell.org/package/aeson/docs/Data-Aeson.html#v:camelTo2)
-transformation.  Similarly, the names of the
-`modelMinSizeIntercept` and `modelMinSizeSlope` fields in the
-`ModelMinSize` type are converted to `slope` and `intercept`.  In
-many cases you should be able to see what the JSON should look like by
-looking at existing entries in
-[`builtinCostModelC.json`](./data/builtinCostModelC.json), but in case
-of difficulty try the alternative method mentioned in the "Modifying
-the Cost Model" note.
-
+The string is the ledger parameter prefix. Each pair of numbers gives the
+default intercept and slope, first for CPU and then for memory. Replace these
+placeholders with calibrated coefficients before enabling the builtin. Update
+the JSON fixtures in [data](./data/) to match. The cost model JSON tests
+compare the serialized Haskell defaults against these files for every variant.
 
 #### Step 4: add the correct costing function to the definition of the new builtin
 
 Now go back to
 [`Builtins.hs`](../plutus-core/src/PlutusCore/Default/Builtins.hs) and replace
-`unimplementedCostingFun` in the definition of the builtin with the appropriate
-`param<builtin-name>` function:
+`unimplementedCostingFun` in the definition of the builtin with the typed field key and the budget function for its arity.
 
     ```
-    toBuiltinMeaning XorByteString =
+    XorByteString ->
         let xorByteStringDenotation :: Data.ByteString.ByteString -> Data.ByteString.ByteString -> Data.ByteString.ByteString
             xorByteStringDenotation a b =
                       Data.ByteString.pack $ zipWith (Data.Bits.xor) (Data.ByteString.unpack a) (Data.ByteString.unpack b)
         in makeBuiltinMeaning
                xorByteStringDenotation
-               (runCostingFunTwoArguments . paramXorByteString)
+               (select costXorByteString budgetTwoArguments)
     ```
 
 #### Step 5: add a benchmark for the new builtin and run it
@@ -472,19 +450,12 @@ how to do this) and then run the tests with `cabal bench
 plutus-core:cost-model-test`.
 
 
-#### Step 9: update the cost model JSON files
+#### Step 9: apply the calibrated coefficients
 
-Once the previous steps have been carried out, proceed as described in the first
-section: feed the CSV file containing the updated benchmark results (see Step 5)
-to `generate-cost-model` to produce a new JSON cost model file, which will
-contain sensible coefficients for the costing functions for the new builtin in
-place of the arbitrary ones we added in Step 3.  The CSV file which is consumed
-by `generate-cost-model` _must_ contain benchmark results for every builtin, but
-when you're adding one or more new builtins you'll only be interested in the
-JSON output for the relavent functions: this should be extracted and appended to
-the three `builtinCostModelA/B/C.json` files.  Once this is done, check in the
-extended CSV file and the three JSON files and make sure that everything builds
-and that all tests pass.
+Run `generate-cost-model` with the updated CSV from Step 5. The input must
+contain benchmark results for every builtin. Copy the calibrated coefficients
+for the new builtins into the Haskell definitions from Step 3 and their JSON
+fixtures. Check in the extended CSV, Haskell models and fixtures together.
 
 (In future we hope to make this process easier to carry out, and perhaps also to
 provide some mechanism to allow external contributors can run benchmarks on

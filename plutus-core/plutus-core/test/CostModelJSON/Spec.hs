@@ -10,11 +10,8 @@ Those data files are the frozen format, so they are used as the expected output 
 no second copy is needed. Comparing against them catches renamed fields, renamed constructor
 tags, and fields appearing or disappearing.
 
-Note that the models under test are themselves loaded from those files by Template Haskell, so
-this is a fixed-point check on the encoder rather than a check on the cost model numbers: a
-changed coefficient moves both sides together. Anything that breaks decoding already fails the
-build at that splice, which leaves the case where 'toJSON' alone drifts away from 'parseJSON' —
-possible because the two are written out separately.
+The builtin models are defined in Haskell, so these fixtures also pin their shapes and
+default coefficients. The CEK machine-step defaults are loaded from JSON at compile time.
 
 Everything is compared as 'Data.Aeson.Value's. Field order carries no meaning here: every
 consumer either parses the JSON or goes through 'CostModelParams', which is a sorted map. -}

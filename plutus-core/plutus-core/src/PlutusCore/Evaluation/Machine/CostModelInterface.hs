@@ -10,6 +10,7 @@ module PlutusCore.Evaluation.Machine.CostModelInterface
   , CekMachineCosts
   , extractCostModelParams
   , applyCostModelParams
+  , applyCekMachineCostParams
   , CostModelApplyError (..)
   , CostModelApplyWarn (..)
   )
@@ -380,3 +381,8 @@ applyCostModelParams
   -> CostModelParams
   -> m (CostModel evaluatorcosts builtincosts)
 applyCostModelParams = applySplitCostModelParams cekMachineCostsPrefix
+
+-- | Apply the CEK part of an already validated parameter map.
+applyCekMachineCostParams
+  :: MonadError CostModelApplyError m => CekMachineCosts -> CostModelParams -> m CekMachineCosts
+applyCekMachineCostParams costs = applyParams costs . _machineParams . splitParams cekMachineCostsPrefix

@@ -41,6 +41,13 @@ module PlutusCore.Evaluation.Machine.BuiltinCostModel
   , ModelFourArguments (..)
   , ModelFiveArguments (..)
   , ModelSixArguments (..)
+  , CostModelFormula (..)
+  , budgetOneArgument
+  , budgetTwoArguments
+  , budgetThreeArguments
+  , budgetFourArguments
+  , budgetFiveArguments
+  , budgetSixArguments
   , runCostingFunOneArgument
   , runCostingFunTwoArguments
   , runCostingFunThreeArguments
@@ -67,11 +74,6 @@ import Language.Haskell.TH.Syntax hiding (Name, newName)
 type BuiltinCostModel = BuiltinCostModelBase CostingFun
 
 -- See  Note [Budgeting units] in ExBudgeting.hs
-
--- If the types here change there may be difficulties compiling this file
--- because it doesn't match builtinCostModel.json (which is parsed during
--- compilation).  In that case, manually change the JSON to match or do what it
--- says in Note [Modifying the cost model] in ExBudgetingDefaults.hs.
 
 {-| The main model which contains all data required to predict the cost of
 builtin functions. See 'CostModelGeneration.md' for how this is

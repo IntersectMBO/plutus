@@ -298,6 +298,21 @@ library
     PlutusCore.Default.Universe
     PlutusCore.Default.Universe.Cardano
     PlutusCore.Eq
+    PlutusCore.Evaluation.Machine.BuiltinCostModel.A
+    PlutusCore.Evaluation.Machine.BuiltinCostModel.B
+    PlutusCore.Evaluation.Machine.BuiltinCostModel.C
+    PlutusCore.Evaluation.Machine.BuiltinCostModel.D
+    PlutusCore.Evaluation.Machine.BuiltinCostModel.E
+    PlutusCore.Evaluation.Machine.BuiltinCostModel.Field
+    PlutusCore.Evaluation.Machine.BuiltinCostModel.FieldTH
+    PlutusCore.Evaluation.Machine.BuiltinCostModel.Template
+    PlutusCore.Evaluation.Machine.MachineParameters.Default.A
+    PlutusCore.Evaluation.Machine.MachineParameters.Default.B
+    PlutusCore.Evaluation.Machine.MachineParameters.Default.C
+    PlutusCore.Evaluation.Machine.MachineParameters.Default.D
+    PlutusCore.Evaluation.Machine.MachineParameters.Default.E
+    PlutusCore.Evaluation.Machine.MachineParameters.Default.F
+    PlutusCore.Evaluation.Machine.MachineParameters.Default.G
     PlutusCore.Parser.Builtin
     PlutusCore.Parser.ParserCommon
     PlutusCore.Parser.Type

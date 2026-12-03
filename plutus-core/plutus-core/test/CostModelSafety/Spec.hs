@@ -32,8 +32,13 @@ import PlutusCore.Crypto.BLS12_381.Pairing qualified as BLS12_381.Pairing
 import PlutusCore.Data (Data (..))
 import PlutusCore.Default
 import PlutusCore.Evaluation.Machine.BuiltinCostModel (BuiltinCostModel)
+import PlutusCore.Evaluation.Machine.CostModelInterface
+  ( CostModelApplyError
+  , applyCostModelParams
+  , extractCostModelParams
+  )
 import PlutusCore.Evaluation.Machine.ExBudget (ExBudget (ExBudget))
-import PlutusCore.Evaluation.Machine.ExBudgetStream (sumExBudgetStream)
+import PlutusCore.Evaluation.Machine.ExBudgetStream (ExBudgetStream (..), sumExBudgetStream)
 import PlutusCore.Evaluation.Machine.ExBudgetingDefaults (cekCostModelForVariant)
 import PlutusCore.Evaluation.Machine.ExMemoryUsage
   ( DataNodeCount
@@ -45,18 +50,26 @@ import PlutusCore.Evaluation.Machine.ExMemoryUsage
   , ValueOuterSize
   , ValueTotalSize
   )
-import PlutusCore.Evaluation.Machine.MachineParameters (CostModel (..))
+import PlutusCore.Evaluation.Machine.MachineParameters
+  ( CostModel (..)
+  , builtinsRuntime
+  , machineCosts
+  )
+import PlutusCore.Evaluation.Machine.MachineParameters.Default (mkMachineVariantParametersFor)
 import PlutusCore.Value (Value)
 import PlutusCore.Value qualified as Value
+import UntypedPlutusCore.Evaluation.Machine.Cek (CekValue (VCon))
 import UntypedPlutusCore.Evaluation.Machine.Cek.CekMachineCosts
   ( CekMachineCosts
   , CekMachineCostsBase (..)
   )
 
+import Control.Monad (forM_)
 import Data.ByteString qualified as BS
 import Data.Functor.Identity (Identity (..))
 import Data.Kind qualified as GHC (Type)
 import Data.List.Extra (enumerate)
+import Data.Map.Strict qualified as Map
 import Data.Text (Text)
 import Data.Vector.Strict (Vector)
 import Data.Vector.Strict qualified as Vector
@@ -72,6 +85,8 @@ import Test.Tasty
 import Test.Tasty.HUnit
   ( Assertion
   , assertBool
+  , assertEqual
+  , assertFailure
   , testCase
   )
 import Type.Reflection
@@ -119,10 +134,7 @@ testMachineCostModel
 
 {- Much of the code here is based on Evaluation.Spec and
    PlutusCore.Generators.Hedgehog.Builtin.  The tests are complicated by the
-   fact that We can't just read the models from `builtinCostModels.json` and
-   check them since the actual models are defined by calls to `toBuiltinMeaning`
-   in PlutusCore.Default.Builtins and those are free to supply their own costing
-   functions and ignore the definitions in the JSON file.  The costing functions
+   fact that the builtin meaning selects its own costing function. The models
    end up in the `BuiltinMeanings` and we can't access them directly and feed
    them suitable input sizes: instead we have to manufacture terms containing
    constants of the desired sizes and feed them to the denotation of the
@@ -239,6 +251,13 @@ genArgs semvar bn = case meaning of
     meaning :: BuiltinMeaning Term (CostingPart DefaultUni DefaultFun)
     meaning = toBuiltinMeaning semvar bn
 
+-- | Inspect the stream before forcing the result, including for failing builtins.
+builtinBudget :: [val] -> BuiltinRuntime val -> ExBudgetStream
+builtinBudget [] (BuiltinCostedResult budgets _) = budgets
+builtinBudget (arg : args) (BuiltinExpectArgument next) = builtinBudget args (next arg)
+builtinBudget args (BuiltinExpectForce next) = builtinBudget args next
+builtinBudget _ _ = error "Wrong number of builtin arguments"
+
 -- FIXME (https://github.com/IntersectMBO/plutus-private/issues/1733):
 -- this doesn't work in some cases: for example if we have a costing
 -- function 10-2*size we'll only test it on for a small value of size (0 or 1)
@@ -253,16 +272,7 @@ testCosts semvar runtimes bn =
   let args0 = genArgs semvar bn
       runtime0 = lookupBuiltin bn runtimes
 
-      eval :: [Term] -> BuiltinRuntime Term -> ExBudget
-      eval [] (BuiltinCostedResult budgetStream _) = sumExBudgetStream budgetStream
-      eval (arg : args) (BuiltinExpectArgument toRuntime) =
-        eval args (toRuntime arg)
-      eval args (BuiltinExpectForce runtime) =
-        eval args runtime
-      eval _ _ =
-        error $ "Wrong number of args for builtin " <> show bn <> ": " <> show args0
-
-      ExBudget cpuUsage memUsage = eval args0 runtime0
+      ExBudget cpuUsage memUsage = sumExBudgetStream $ builtinBudget args0 runtime0
    in testCase (show bn) $ do
         -- Every builtin is expected to have a CPU cost of at least 1000 ExCPU (~ 1
         -- ns).  There's code in models.R which is supposed to ensure this.
@@ -278,13 +288,56 @@ testBuiltinCostModel semvar model =
   let runtimes = toBuiltinsRuntime semvar model
    in map (testCosts semvar runtimes) (enumerate @DefaultFun)
 
+-- Give every parameter a distinct value, so a lookup using a neighboring
+-- builtin's key or a hardcoded default is observable in the charged budgets.
+testSpecializedCosts :: BuiltinSemanticsVariant DefaultFun -> Assertion
+testSpecializedCosts variant = do
+  let model = cekCostModelForVariant variant
+  defaults <- maybe (assertFailure "Missing default parameters") pure (extractCostModelParams model)
+  forM_ ["unknown-cost", "addInteger-cpu-type"] $ \invalidKey -> do
+    let invalid = Map.singleton invalidKey 1
+    assertEqual
+      (show invalidKey)
+      (() <$ applyCostModelParams model invalid :: Either CostModelApplyError ())
+      (() <$ mkMachineVariantParametersFor [variant] invalid)
+  let allOverrides = Map.fromAscList $ zip (Map.keys defaults) [101 ..]
+  forM_ [mempty, Map.filter even allOverrides, allOverrides] $ \overrides -> do
+    updated <- either (assertFailure . show) pure (applyCostModelParams model overrides)
+    variants <- either (assertFailure . show) pure (mkMachineVariantParametersFor [variant] overrides)
+    case variants of
+      [(_, parameters)] -> do
+        assertEqual "CEK parameters" (_machineCostModel updated) (machineCosts parameters)
+        let reference = toBuiltinsRuntime variant (_builtinCostModel updated)
+            check builtin args = do
+              let costs runtime = chunks $ builtinBudget args (lookupBuiltin builtin runtime)
+              assertEqual (show builtin) (costs reference) (costs (builtinsRuntime parameters))
+        forM_ (enumerate @DefaultFun) $ \builtin ->
+          traverse constantValue (genArgs variant builtin) >>= check builtin
+        -- Exercise both branches of the diagonal models and a multi-chunk Data cost.
+        let integer :: Integer -> CekValue DefaultUni DefaultFun ()
+            integer = VCon . PLC.someValue
+            big = integer (2 ^ (256 :: Int))
+            small = integer 1
+        forM_ [DivideInteger, QuotientInteger, RemainderInteger, ModInteger] $ \builtin ->
+          forM_ [[small, big], [big, small], [big, big]] (check builtin)
+        let tree = VCon (PLC.someValue (List [I 1, List [I 2, I 3]]))
+        check EqualsData [tree, tree]
+      _ -> assertFailure "Expected parameters for one variant"
+  where
+    constantValue :: Term -> IO (CekValue DefaultUni DefaultFun ())
+    constantValue (PLC.Constant _ c) = pure (VCon c)
+    constantValue _ = assertFailure "Expected a constant builtin argument"
+    chunks (ExBudgetLast x) = [x]
+    chunks (ExBudgetCons x xs) = x : chunks xs
+
 test_costModelSafety :: TestTree
 test_costModelSafety =
   let mkTest semvar =
-        let CostModel machineCosts builtinCosts = cekCostModelForVariant semvar
+        let CostModel cekCosts builtinCosts = cekCostModelForVariant semvar
          in testGroup
               ("Cost model for " ++ show semvar)
-              [ testCase "Machine costs" $ testMachineCostModel machineCosts
+              [ testCase "Machine costs" $ testMachineCostModel cekCosts
+              , testCase "Specialized costs with ledger overrides" $ testSpecializedCosts semvar
               , testGroup "Builtin costs" $ testBuiltinCostModel semvar builtinCosts
               ]
    in testGroup "Cost model safety test" $
