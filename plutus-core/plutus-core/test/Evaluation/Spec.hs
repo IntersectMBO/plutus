@@ -1,4 +1,5 @@
 -- editorconfig-checker-disable-file
+{-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE LambdaCase #-}
@@ -9,6 +10,7 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 
 module Evaluation.Spec (test_evaluation) where
 
@@ -114,13 +116,13 @@ test_alwaysThrows =
 prop_builtinEvaluation
   :: forall uni fun
    . (PrettyUni uni, Pretty fun)
-  => BuiltinsRuntime fun (Term uni fun)
+  => BuiltinsRuntime fun (Evaluated (Term uni fun))
   -> fun
   -> (fun -> Gen [Term uni fun])
   -- ^ A function making a generator for @fun@'s arguments.
   -> ( fun
        -> [Term uni fun]
-       -> Either SomeException (BuiltinResult (Term uni fun))
+       -> Either SomeException ()
        -> PropertyT IO ()
      )
   {-^ A function that takes a builtin function, a list of arguments, and the evaluation
@@ -131,12 +133,12 @@ prop_builtinEvaluation runtimes bn mkGen f = property $ do
   let
     eval
       :: [Term uni fun]
-      -> BuiltinRuntime (Term uni fun)
-      -> BuiltinResult (Term uni fun)
-    eval [] (BuiltinCostedResult _ y) =
-      y
+      -> BuiltinRuntime (Evaluated (Term uni fun))
+      -> ()
+    eval [] (BuiltinCostedResult _ finish) = case finish (# #) of
+      !_ -> ()
     eval (arg : args) (BuiltinExpectArgument toRuntime) =
-      eval args (toRuntime arg)
+      eval args (toRuntime (Evaluated arg))
     eval args (BuiltinExpectForce runtime) =
       eval args runtime
     eval _ _ =
@@ -174,13 +176,13 @@ genArgs
 genArgs semvar genArg bn = sequenceA $ case meaning of
   BuiltinMeaning tySch _ _ -> go tySch
     where
-      go :: forall args res. TypeScheme (Term uni fun) args res -> [Gen (Term uni fun)]
+      go :: forall args res. TypeScheme (Evaluated (Term uni fun)) args res -> [Gen (Term uni fun)]
       go = \case
         TypeSchemeResult -> []
         TypeSchemeArrow sch -> genArg (typeRep @(Head args)) : go sch
         TypeSchemeAll _ sch -> go sch
   where
-    meaning :: BuiltinMeaning (Term uni fun) (CostingPart uni fun)
+    meaning :: BuiltinMeaning (Evaluated (Term uni fun)) (CostingPart uni fun)
     meaning = toBuiltinMeaning semvar bn
 
 type family Head a where

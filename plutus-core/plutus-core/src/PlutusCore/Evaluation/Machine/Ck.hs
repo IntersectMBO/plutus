@@ -6,9 +6,12 @@
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE RankNTypes #-}
+{-# LANGUAGE StandaloneKindSignatures #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE UndecidableInstances #-}
+{-# LANGUAGE UnliftedDatatypes #-}
 
 -- | The CK machine.
 module PlutusCore.Evaluation.Machine.Ck
@@ -16,6 +19,7 @@ module PlutusCore.Evaluation.Machine.Ck
   , CkEvaluationException
   , CkM
   , CkValue
+  , CkValueU
   , runCk
   , splitStructuralOperational
   , unsafeSplitStructuralOperational
@@ -42,9 +46,11 @@ import Control.Monad.ST
 import Data.Bifunctor
 import Data.DList (DList)
 import Data.DList qualified as DList
+import Data.Kind qualified as GHC
 import Data.List.Extras (wix)
 import Data.STRef
 import Data.Text (Text)
+import GHC.Exts (UnliftedType)
 import GHC.IsList (fromList)
 import Prettyprinter (vcat)
 import Universe
@@ -52,32 +58,43 @@ import Universe
 infix 4 |>, <|
 
 -- See Note [Show instance for BuiltinRuntime] in the CEK machine.
-instance Show (BuiltinRuntime (CkValue uni fun)) where
+instance Show (BuiltinRuntime (CkValueU uni fun)) where
   show _ = "<builtin_runtime>"
 
-data CkValue uni fun
+data CkValue uni fun = CkValue (CkValueU uni fun)
+
+type CkValueU :: (GHC.Type -> GHC.Type) -> GHC.Type -> UnliftedType
+data CkValueU uni fun
   = VCon (Some (ValueOf uni))
   | VTyAbs TyName (Kind ()) (Term TyName Name uni fun ())
   | VLamAbs Name (Type TyName uni ()) (Term TyName Name uni fun ())
-  | VIWrap (Type TyName uni ()) (Type TyName uni ()) (CkValue uni fun)
-  | VBuiltin (Term TyName Name uni fun ()) (BuiltinRuntime (CkValue uni fun))
+  | VIWrap (Type TyName uni ()) (Type TyName uni ()) (CkValueU uni fun)
+  | VBuiltin (Term TyName Name uni fun ()) (BuiltinRuntime (CkValueU uni fun))
   | VConstr (Type TyName uni ()) Word64 [CkValue uni fun]
 
-deriving stock instance
-  (GShow uni, Everywhere uni Show, Show fun, Closed uni)
-  => Show (CkValue uni fun)
+instance (GShow uni, Everywhere uni Show, Show fun, Closed uni) => Show (CkValue uni fun) where
+  showsPrec p (CkValue v) = showParen (p > 10) $ case v of
+    VCon c -> showString "VCon" . field c
+    VTyAbs name kind body -> showString "VTyAbs" . field name . field kind . field body
+    VLamAbs name ty body -> showString "VLamAbs" . field name . field ty . field body
+    VIWrap pat ty x -> showString "VIWrap" . field pat . field ty . field (CkValue x)
+    VBuiltin term runtime -> showString "VBuiltin" . field term . field runtime
+    VConstr ty tag xs -> showString "VConstr" . field ty . field tag . field xs
+    where
+      field :: Show a => a -> ShowS
+      field x = showChar ' ' . showsPrec 11 x
 
-ckValueToTerm :: CkValue uni fun -> Term TyName Name uni fun ()
+ckValueToTerm :: CkValueU uni fun -> Term TyName Name uni fun ()
 ckValueToTerm = \case
   VCon val -> Constant () val
   VTyAbs tn k body -> TyAbs () tn k body
   VLamAbs name ty body -> LamAbs () name ty body
   VIWrap ty1 ty2 val -> IWrap () ty1 ty2 $ ckValueToTerm val
   VBuiltin term _ -> term
-  VConstr ty i es -> Constr () ty i (fmap ckValueToTerm es)
+  VConstr ty i es -> Constr () ty i (map (\(CkValue e) -> ckValueToTerm e) es)
 
 data CkEnv uni fun s = CkEnv
-  { ckEnvRuntime :: BuiltinsRuntime fun (CkValue uni fun)
+  { ckEnvRuntime :: BuiltinsRuntime fun (CkValueU uni fun)
   , ckCaserBuiltin :: CaserBuiltin uni
   , -- 'Nothing' means no logging. 'DList' is due to the fact that we need efficient append
     -- as we store logs as "latest go last".
@@ -85,7 +102,7 @@ data CkEnv uni fun s = CkEnv
   }
 
 instance (PrettyUni uni, Pretty fun) => PrettyBy PrettyConfigPlc (CkValue uni fun) where
-  prettyBy cfg = prettyBy cfg . ckValueToTerm
+  prettyBy cfg (CkValue v) = prettyBy cfg (ckValueToTerm v)
 
 data CkUserError
   = -- | 'Case' over a value of a built-in type failed.
@@ -129,9 +146,9 @@ emitCkM logs = do
     Nothing -> pure ()
     Just logsRef -> lift . lift $ modifySTRef logsRef (`DList.append` logs)
 
-type instance UniOf (CkValue uni fun) = uni
+type instance UniOf (CkValueU uni fun) = uni
 
-instance HasConstant (CkValue uni fun) where
+instance HasConstant (CkValueU uni fun) where
   asConstant (VCon val) = pure val
   asConstant _ = throwError notAConstant
 
@@ -139,11 +156,11 @@ instance HasConstant (CkValue uni fun) where
 
 data Frame uni fun
   = -- | @[V _]@
-    FrameAwaitArg (CkValue uni fun)
+    FrameAwaitArg (CkValueU uni fun)
   | -- | @[_ N]@
     FrameAwaitFunTerm (Term TyName Name uni fun ())
   | -- | @[_ V]@
-    FrameAwaitFunValue (CkValue uni fun)
+    FrameAwaitFunValue (CkValueU uni fun)
   | -- | @{_ A}@
     FrameTyInstArg (Type TyName uni ())
   | -- | @(unwrap _)@
@@ -153,18 +170,14 @@ data Frame uni fun
   | FrameConstr (Type TyName uni ()) Word64 [Term TyName Name uni fun ()] [CkValue uni fun]
   | FrameCase [Term TyName Name uni fun ()]
 
-deriving stock instance
-  (GShow uni, Closed uni, uni `Everywhere` Show, Show fun)
-  => Show (Frame uni fun)
-
 type Context uni fun = [Frame uni fun]
 
 -- See Note [ExMemoryUsage instances for non-constants].
-instance ExMemoryUsage (CkValue uni fun) where
+instance ExMemoryUsage (CkValueU uni fun) where
   memoryUsage = error "Internal error: 'memoryUsage' for 'CkValue' is not supposed to be forced"
 
 runCkM
-  :: BuiltinsRuntime fun (CkValue uni fun)
+  :: BuiltinsRuntime fun (CkValueU uni fun)
   -> CaserBuiltin uni
   -> Bool
   -> (forall s. CkM uni fun s a)
@@ -229,7 +242,7 @@ _ |> var@Var {} =
 > s , (constr I V0 ... Vj-1 _ Tj+1 ... Tn) ◅ Vj ↦ s , (constr i V0 ... Vj _ Tj+2... Tn) ▻ Tj+1
 > s , (case _ C0 ... CN) ◅ (constr i V1 .. Vm) ↦ s , [_ V1 ... Vm] ▻ Ci -}
 (<|)
-  :: Context uni fun -> CkValue uni fun -> CkM uni fun s (Term TyName Name uni fun ())
+  :: Context uni fun -> CkValueU uni fun -> CkM uni fun s (Term TyName Name uni fun ())
 [] <| val = pure $ ckValueToTerm val
 FrameTyInstArg ty : stack <| fun = instantiateEvaluate stack ty fun
 FrameAwaitFunTerm arg : stack <| fun = FrameAwaitArg fun : stack |> arg
@@ -241,7 +254,7 @@ FrameUnwrap : stack <| wrapped = case wrapped of
   _ ->
     throwErrorWithCause (StructuralError NonWrapUnwrappedMachineError) $ ckValueToTerm wrapped
 FrameConstr ty i todo done : stack <| e =
-  let done' = e : done
+  let done' = CkValue e : done
    in case todo of
         t : ts -> FrameConstr ty i ts done' : stack |> t
         [] -> stack <| VConstr ty i (reverse done')
@@ -250,7 +263,7 @@ FrameCase cs : stack <| e = case e of
     Just t -> go (reverse args) stack |> t
       where
         go [] s = s
-        go (arg : rest) s = go rest (FrameAwaitFunValue arg : s)
+        go (CkValue arg : rest) s = go rest (FrameAwaitFunValue arg : s)
     Nothing ->
       throwErrorWithCause (StructuralError $ MissingCaseBranchMachineError i) $ ckValueToTerm e
   VCon val -> do
@@ -263,7 +276,7 @@ FrameCase cs : stack <| e = case e of
   _ -> throwErrorWithCause (StructuralError NonConstrScrutinizedMachineError) $ ckValueToTerm e
 
 transferConstantSpine :: Spine (Some (ValueOf uni)) -> Context uni fun -> Context uni fun
-transferConstantSpine args ctx = foldr ((:) . FrameAwaitFunValue . VCon) ctx args
+transferConstantSpine args ctx = foldr (\c rest -> FrameAwaitFunValue (VCon c) : rest) ctx args
 
 {-| Take a possibly partial builtin application and
 
@@ -275,13 +288,13 @@ and proceed with the returning phase of the CK machine. -}
 evalBuiltinApp
   :: Context uni fun
   -> Term TyName Name uni fun ()
-  -> BuiltinRuntime (CkValue uni fun)
+  -> BuiltinRuntime (CkValueU uni fun)
   -> CkM uni fun s (Term TyName Name uni fun ())
 evalBuiltinApp stack term runtime = case runtime of
-  BuiltinCostedResult _ getFXs -> case getFXs of
-    BuiltinSuccess y -> stack <| y
-    BuiltinSuccessWithLogs logs y -> emitCkM logs *> (stack <| y)
-    BuiltinFailure logs err -> emitCkM logs *> throwBuiltinErrorWithCause term err
+  BuiltinCostedResult _ getFXs -> case getFXs (# #) of
+    BuiltinSuccessU y -> stack <| y
+    BuiltinSuccessWithLogsU logs y -> emitCkM logs *> (stack <| y)
+    BuiltinFailureU logs err -> emitCkM logs *> throwBuiltinErrorWithCause term err
   _ -> stack <| VBuiltin term runtime
 
 {-| Instantiate a term with a type and proceed.
@@ -292,7 +305,7 @@ not. In any other case, fail. -}
 instantiateEvaluate
   :: Context uni fun
   -> Type TyName uni ()
-  -> CkValue uni fun
+  -> CkValueU uni fun
   -> CkM uni fun s (Term TyName Name uni fun ())
 instantiateEvaluate stack ty (VTyAbs tn _k body) =
   -- No kind check - too expensive at run time.
@@ -315,8 +328,8 @@ and either calculate the builtin application or stick a 'Apply' on top of its 'T
 representation depending on whether the application is saturated or not. -}
 applyEvaluate
   :: Context uni fun
-  -> CkValue uni fun
-  -> CkValue uni fun
+  -> CkValueU uni fun
+  -> CkValueU uni fun
   -> CkM uni fun s (Term TyName Name uni fun ())
 applyEvaluate stack (VLamAbs name _ body) arg =
   stack |> termSubstClosedTerm name (ckValueToTerm arg) body
@@ -334,7 +347,7 @@ applyEvaluate _ val _ =
   throwErrorWithCause (StructuralError NonFunctionalApplicationMachineError) $ ckValueToTerm val
 
 runCk
-  :: BuiltinsRuntime fun (CkValue uni fun)
+  :: BuiltinsRuntime fun (CkValueU uni fun)
   -> CaserBuiltin uni
   -> Bool
   -> Term TyName Name uni fun ()
@@ -343,7 +356,7 @@ runCk runtime caser emitting term = runCkM runtime caser emitting $ [] |> term
 
 -- | Evaluate a term using the CK machine with logging enabled.
 evaluateCk
-  :: BuiltinsRuntime fun (CkValue uni fun)
+  :: BuiltinsRuntime fun (CkValueU uni fun)
   -> CaserBuiltin uni
   -> Term TyName Name uni fun ()
   -> (Either (CkEvaluationException uni fun) (Term TyName Name uni fun ()), [Text])
@@ -351,7 +364,7 @@ evaluateCk runtime caser = runCk runtime caser True
 
 -- | Evaluate a term using the CK machine with logging disabled.
 evaluateCkNoEmit
-  :: BuiltinsRuntime fun (CkValue uni fun)
+  :: BuiltinsRuntime fun (CkValueU uni fun)
   -> CaserBuiltin uni
   -> Term TyName Name uni fun ()
   -> Either (CkEvaluationException uni fun) (Term TyName Name uni fun ())
@@ -359,8 +372,8 @@ evaluateCkNoEmit runtime caser = fst . runCk runtime caser False
 
 -- | Unlift a value using the CK machine.
 readKnownCk
-  :: ReadKnown (Term TyName Name uni fun ()) a
-  => BuiltinsRuntime fun (CkValue uni fun)
+  :: ReadKnown (Evaluated (Term TyName Name uni fun ())) a
+  => BuiltinsRuntime fun (CkValueU uni fun)
   -> CaserBuiltin uni
   -> Term TyName Name uni fun ()
   -> Either (CkEvaluationException uni fun) a

@@ -49,7 +49,7 @@ data MachineVariantParameters machineCosts fun val
 {-| At execution time we need a 'BuiltinsRuntime' object which includes both the cost model for
 builtins and their denotations. This bundles one of those together with the cost model for evaluator
 steps and a 'CaserBuiltin' specifying how casing on values of built-in types works.
-The @val@ type will be 'CekValue' when we're using this with the CEK machine. -}
+The @val@ type will be 'CekValueU' when we're using this with the CEK machine. -}
 data MachineParameters machineCosts fun val
   = MachineParameters
   { machineCaserBuiltin :: CaserBuiltin (UniOf val)

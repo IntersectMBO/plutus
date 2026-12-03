@@ -25,6 +25,7 @@ import Hedgehog hiding (Size, Var)
 import Hedgehog.Gen qualified as Gen
 import Hedgehog.Range qualified as Range
 import Test.Tasty
+import Test.Tasty.HUnit (assertFailure, testCase, (@?=))
 import Test.Tasty.Hedgehog
 
 import Data.Text (Text)
@@ -32,8 +33,8 @@ import Data.Text (Text)
 {-| Lift a Haskell value into a PLC term, evaluate it and unlift the result back to the original
 Haskell value. -}
 makeRead
-  :: ( MakeKnown (TPLC.Term TyName Name DefaultUni DefaultFun ()) a
-     , ReadKnown (UPLC.Term Name DefaultUni DefaultFun ()) a
+  :: ( MakeKnown (Evaluated (TPLC.Term TyName Name DefaultUni DefaultFun ())) a
+     , ReadKnown (Evaluated (UPLC.Term Name DefaultUni DefaultFun ())) a
      )
   => a -> EvaluationResult a
 makeRead x = do
@@ -48,8 +49,8 @@ makeRead x = do
     Right (Right res) -> res
 
 builtinRoundtrip
-  :: ( MakeKnown (TPLC.Term TyName Name DefaultUni DefaultFun ()) a
-     , ReadKnown (UPLC.Term Name DefaultUni DefaultFun ()) a
+  :: ( MakeKnown (Evaluated (TPLC.Term TyName Name DefaultUni DefaultFun ())) a
+     , ReadKnown (Evaluated (UPLC.Term Name DefaultUni DefaultFun ())) a
      , Show a
      , Eq a
      )
@@ -87,10 +88,26 @@ test_collectText semVar = testPropertyNamed (show semVar) (fromString $ show sem
     Right (EvaluationSuccess _, strs') -> return strs'
   strs === strs'
 
+-- The denotation and the lifting of its result may both emit logs.
+test_nestedLogs :: TestTree
+test_nestedLogs = testCase "nested logs in builtin results" $ do
+  let liftNested
+        :: BuiltinResult Integer -> BuiltinResultU (Evaluated (UPLC.Term Name DefaultUni DefaultFun ()))
+      liftNested inner = makeKnown (BuiltinSuccessWithLogs (pure "outer") inner)
+  case liftNested (BuiltinSuccessWithLogs (pure "inner") 1) of
+    BuiltinSuccessWithLogsU logs (Evaluated term) -> do
+      toList logs @?= ["outer", "inner"]
+      term @?= mkConstant () (1 :: Integer)
+    _ -> assertFailure "expected success with logs"
+  case liftNested (BuiltinFailure (pure "inner") BuiltinEvaluationFailure) of
+    BuiltinFailureU logs BuiltinEvaluationFailure -> toList logs @?= ["outer", "inner"]
+    _ -> assertFailure "expected failure with logs"
+
 test_makeRead :: TestTree
 test_makeRead =
   testGroup
     "makeRead"
     [ test_textRoundtrip
+    , test_nestedLogs
     , testGroup "collectText" $ map test_collectText enumerate
     ]
