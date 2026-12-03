@@ -1,36 +1,22 @@
-## Analysis of mainnet script events
+# Mainnet script analysis up until October 2023
 
-The `analyse-script-events` executable provides some simple analyses of on-chain
-script events.  In order to use this you must have a dump of the script events
-that have occurred on the Cardano blockchain: instructions on how to do this can
-be found in
-[test-onchain-evaluation/README.md](../test-onchain-evaluation/README.md).  The
-dump consists of a number of `.bz2` files with names like
+This document and the ones that it links contain the results of various analyses
+of script events on the Cardano mainnet up until October 2023.  The raw data was
+collected by a tool which used to run on Amazon Web Services and the analysis
+was performed by the `analyse-script-events` executable in `plutus-ledger-api`.
+Both of these are now obsolete and have been superseded by the tools in the
+[plutus-script-evaluation](https://github.com/IntersectMBO/plutus-script-evaluation)
+repository.  The results of the analyses are preserved here for reference.
 
-```
-0000000105908766-ae0fda07afb26a9c0636e7578cc10e379393ed830e7f7574d60032004da6287a.event.bz2
-```
 
-The first part of the name specifies the slot containing the first script event
-in the file; the number of events per file is not fixed, but the more recent
-files typically contain about 50,000 events.  The files contain scripts which
-have been run on the chain, together with their inputs encoded using the
-[Data](https://github.com/IntersectMBO/plutus/blob/master/plutus-core/plutus-core/src/PlutusCore/Data.hs)
-type. For standard validation scripts the inputs consist of datum, redeemer, and
-script context; for minting policies the inputs are a redeemer and script
-context.
+The remainder of this document is taken from the original README file for
+`analyse-script-events` and describes the analyses provided by the tool
+and the results which were obtained in October 2023.
 
-To run an analysis type
-```
-cabal run analyse-script-events <dir> <analysis>.
-```
+## Analyses
 
-The `dir` argument specifies the path to a directory containing uncompressed
-`.event` files (possibly the full set, or perhaps just a subset).  It may take
-several hours for the analysis to complete depending on the complexity of the
-analysis and the number of files to be analysed.
+Avaiable analyses:
 
-There are currently five analyses available:
 * `datums`: analyse the structure of `Data` objects containing transaction datums
 * `redeemers`: analyse the structure of `Data` objects containing redeemers
 * `script-data`: analyse the structure of `Data` objects occurring inside scripts
