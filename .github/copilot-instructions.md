@@ -76,8 +76,7 @@ cabal run plc evaluate -- -h    # Show help for evaluation options
 The project supports multiple GHC versions. Use specific shells:
 ```bash
 nix develop --no-warn-dirty --accept-flake-config .#ghc96   # Primary (default)
-nix develop --no-warn-dirty --accept-flake-config .#ghc98   # Alternative
-nix develop --no-warn-dirty --accept-flake-config .#ghc910  # Alternative
+nix develop --no-warn-dirty --accept-flake-config .#ghc912  # Also supported
 ```
 
 ## Testing
@@ -104,12 +103,14 @@ cabal test plutus-ledger-api-test     # 5-10 minutes
 
 Regenerate all golden test files:
 ```bash
-./scripts/regen-goldens.sh  # NEVER CANCEL - takes 45-75 minutes, timeout: 120+ minutes
+./scripts/regen-goldens.sh          # both ghc96 and ghc912 shells - NEVER CANCEL - takes 45-75 minutes, timeout: 120+ minutes
+./scripts/regen-goldens.sh current  # only with the toolchain already on PATH
 ```
 
-For plugin tests with multiple GHC versions:
+Golden files are GHC-version-specific (stored in `9.6/` and `9.12/` subdirectories), so they must be regenerated under each supported GHC version. For plugin tests:
 ```bash
 nix develop .#ghc96 --command cabal test plutus-tx-plugin --test-options=--accept
+nix develop .#ghc912 --command cabal test plutus-tx-plugin --test-options=--accept
 ```
 
 ### Validation Scenarios
@@ -141,8 +142,8 @@ ALWAYS run these validation steps after making changes:
 
 4. **Formatting validation**:
    ```bash
-   stylish-haskell --config .stylish-haskell.yaml --check <modified-files>
-   cabal-fmt --check <modified-cabal-files>
+   pre-commit run fourmolu --all-files
+   pre-commit run cabal-fmt --all-files
    ```
 
 ### Performance and Conformance Testing
@@ -161,14 +162,15 @@ The repository includes specialized test suites:
 
 ### Pre-commit Hooks and Formatting
 
-Pre-commit hooks are defined in the Nix shell configuration and run automatically on commit. The Nix environment provides the following formatting tools:
+Pre-commit hooks are defined in `nix/shell.nix` and run automatically on commit. The enabled hooks are fourmolu (Haskell, run with `--unsafe` and configured by `fourmolu.yaml`), cabal-fmt, nixpkgs-fmt and prettier. The stylish-haskell, hlint and shellcheck hooks are disabled.
 
 ```bash
-# These tools are available in the Nix shell:
-stylish-haskell --config .stylish-haskell.yaml <files>  # Haskell formatting
-cabal-fmt <cabal-files>                                  # Cabal file formatting
-fourmolu --mode inplace <files>                          # Alternative Haskell formatter
+# Run the hooks manually over the whole tree (omit --all-files for changed files only):
+pre-commit run fourmolu --all-files    # Haskell formatting
+pre-commit run cabal-fmt --all-files   # Cabal file formatting
 ```
+
+`plutus-metatheory/src/MAlonzo` is generated code and is excluded from formatting.
 
 If you commit outside the Nix shell, you may get:
 ```
@@ -181,9 +183,7 @@ In this case, use `git commit --no-verify` or ensure you're in the Nix environme
 
 ### Linting
 
-Two hlint configurations exist:
-- `./.hlint.yaml` - Suggested hints for editors
-- `./.github/.hlint.yaml` - Enforced hints for CI
+`./.hlint.yaml` provides suggested hints for editors. hlint is not enforced by the pre-commit hooks.
 
 ### Haskell Language Server
 
@@ -262,8 +262,7 @@ When modifying core functionality:
 The CI pipeline requires:
 1. **No compiler warnings** (builds with `-Werror`)
 2. **All tests passing** across all supported GHC versions
-3. **Proper formatting** (stylish-haskell, cabal-fmt)
-4. **No lint violations** per `.github/.hlint.yaml`
+3. **Proper formatting** (fourmolu, cabal-fmt)
 
 ## Troubleshooting Common Issues
 
@@ -295,8 +294,8 @@ The CI pipeline requires:
 - **HLS not working** → Ensure you're using `haskell-language-server` (not `-wrapper`)
 - **Formatting errors in CI** → Run formatting tools before commit:
   ```bash
-  stylish-haskell --config .stylish-haskell.yaml -i <files>
-  cabal-fmt -i <cabal-files>
+  pre-commit run fourmolu --all-files
+  pre-commit run cabal-fmt --all-files
   ```
 
 ## Development Workflow Examples
@@ -320,6 +319,7 @@ The CI pipeline requires:
 2. Test with multiple GHC versions:
    ```bash
    nix develop .#ghc96 --command cabal test plutus-tx-plugin
+   nix develop .#ghc912 --command cabal test plutus-tx-plugin
    ```
 3. Update golden tests for all GHC versions if needed
 
