@@ -95,7 +95,7 @@ evaluateCek
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> (Either (CekEvaluationException Name uni fun) (Term Name uni fun ()), [Text])
-evaluateCek = Common.evaluateCek S.runCekDeBruijn
+evaluateCek = Common.evaluateCek S.runCekDeBruijn restrictingEnormous
 
 {-| Evaluate a term using the Steppable CEK machine with logging disabled.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
@@ -104,7 +104,7 @@ evaluateCekNoEmit
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) (Term Name uni fun ())
-evaluateCekNoEmit = Common.evaluateCekNoEmit S.runCekDeBruijn
+evaluateCekNoEmit = Common.evaluateCekNoEmit S.runCekDeBruijn restrictingEnormous
 
 {-| Unlift a value using the Steppable CEK machine.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
@@ -113,4 +113,4 @@ readKnownCek
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) a
-readKnownCek = Common.readKnownCek S.runCekDeBruijn
+readKnownCek = Common.readKnownCek S.runCekDeBruijn restrictingEnormous

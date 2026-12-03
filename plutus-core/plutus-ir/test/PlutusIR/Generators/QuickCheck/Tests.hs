@@ -24,7 +24,7 @@ import PlutusIR
 import PlutusIR.Test ()
 import UntypedPlutusCore qualified as UPLC
 import UntypedPlutusCore.Evaluation.Machine.Cek
-  ( restrictingLarge
+  ( largeBudget
   , runCekNoEmit
   , unsafeSplitStructuralOperational
   )
@@ -220,10 +220,10 @@ noStructuralErrors term =
   -- Throw on a structural evaluation error and succeed on both an operational evaluation error and
   -- evaluation success.
   void . evaluate . unsafeSplitStructuralOperational . fst $ do
-    -- Using 'restrictingLarge' so that evaluation of the arbitrarily generated term always finishes
+    -- Using 'largeBudget' so that evaluation of the arbitrarily generated term always finishes
     -- in reasonable time even if evaluation loops (in which case we'll get an out-of-budget
     -- failure).
-    runCekNoEmit defaultCekParametersForTesting restrictingLarge term
+    runCekNoEmit defaultCekParametersForTesting largeBudget term
 
 -- | Test that evaluation of well-typed terms doesn't fail with a structural error.
 prop_noStructuralErrors :: Property

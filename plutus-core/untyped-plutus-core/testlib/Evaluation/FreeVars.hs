@@ -10,7 +10,7 @@ import PlutusCore.MkPlc
 import PlutusCore.StdLib.Data.Unit
 import PlutusPrelude
 import UntypedPlutusCore as UPLC
-import UntypedPlutusCore.Evaluation.Machine.Cek
+import UntypedPlutusCore.Evaluation.Machine.Cek hiding (runCekDeBruijn)
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal
 import UntypedPlutusCore.Test.DeBruijn.Bad
 import UntypedPlutusCore.Test.DeBruijn.Good

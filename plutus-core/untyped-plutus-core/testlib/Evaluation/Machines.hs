@@ -79,7 +79,7 @@ test_machines =
     , testCaseBranches "CEK case branches" $
         cekResultToEither
           . _cekReportResult
-          . Cek.runCekDeBruijn Plc.defaultCekParametersForTesting restrictingEnormous noEmitter
+          . Cek.runCekDeBruijn Plc.defaultCekParametersForTesting enormousBudget noEmitter
     , testCaseBranches "SteppableCEK case branches" $
         cekResultToEither
           . _cekReportResult
@@ -127,7 +127,7 @@ testBudget runtime name term =
     ".uplc"
     ( render $
         prettyPlcReadable $
-          runCekNoEmit
+          runCekNoEmitWithMode
             ( MachineParameters def $
                 MachineVariantParameters Plc.defaultCekMachineCostsForTesting runtime
             )

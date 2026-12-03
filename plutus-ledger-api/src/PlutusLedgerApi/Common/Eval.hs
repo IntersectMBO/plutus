@@ -229,7 +229,8 @@ assertWellFormedCostModelParams = void . Plutus.applyCostModelParams Plutus.defa
 {-| Evaluate a fully-applied term using the CEK machine. Useful for mimicking the behaviour of the
 on-chain evaluator. -}
 evaluateTerm
-  :: UPLC.ExBudgetMode cost DefaultUni DefaultFun
+  :: UPLC.CekBudgeting budget cost
+  => budget
   -> MajorProtocolVersion
   -> Version
   -> VerboseMode
@@ -274,7 +275,7 @@ evaluateScriptRestricting ll pv verbose ectx budget p args = swap $ runWriter @L
   appliedTerm <- mkTermToEvaluate ll pv p args
   let ScriptNamedDeBruijn (UPLC.Program _ plcVersion _) = deserialisedScript p
       UPLC.CekReport res (UPLC.RestrictingSt (ExRestrictingBudget final)) logs =
-        evaluateTerm (UPLC.restricting $ ExRestrictingBudget budget) pv plcVersion verbose ectx appliedTerm
+        evaluateTerm (ExRestrictingBudget budget) pv plcVersion verbose ectx appliedTerm
   processLogsAndErrors ll logs res
   pure (budget `minusExBudget` final)
 
