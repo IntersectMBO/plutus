@@ -765,7 +765,7 @@ trip v = testCase (unwords ["roundtrip", sshow v])
   -- direct comparison
   (unflat (flat v :: B.ByteString) :: Decoded a) @?= (Right v :: Decoded a)
 
-tripShow :: forall a. (Show a, Flat a, Eq a) => a -> TestTree
+tripShow :: forall a. (Show a, Flat a) => a -> TestTree
 tripShow v = testCase (unwords ["roundtrip", sshow v])
   $
   -- we use show to get Right NaN == Right NaN
@@ -828,7 +828,7 @@ sshow = take 80 . show
 
 showB = show . B.unpack
 
-errDec :: forall a. (Flat a, Eq a, Show a) => Proxy a -> [Word8] -> [TestTree]
+errDec :: forall a. Flat a => Proxy a -> [Word8] -> [TestTree]
 
 --errDec _ bs = [testCase "bad decode" $ let ev = (des bs::Decoded a) in ev @?= Left ""]
 errDec _ bs = [ testCase "bad decode"

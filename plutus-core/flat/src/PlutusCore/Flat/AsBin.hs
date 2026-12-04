@@ -120,5 +120,5 @@ instance Flat a => Flat (AsBin a) where
 
   encode = error "unused"
 
-  decode :: Flat a => Get (AsBin a)
+  decode :: Get (AsBin a)
   decode = uncurry AsBin <$> binOf (decode :: Get a)

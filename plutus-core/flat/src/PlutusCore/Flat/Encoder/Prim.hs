@@ -72,6 +72,7 @@ import Data.Text.Internal qualified as TI
 #endif
 import Data.Text.Encoding qualified as TE
 import Foreign
+import Foreign.Marshal.Utils (copyBytes)
 import PlutusCore.Flat.Data.ZigZag
 -- import Debug.Trace
 #include "MachDeps.h"
@@ -525,7 +526,7 @@ writeBS bs op -- @(BS.PS foreignPointer sourceOffset sourceLength) op
     --                          | otherwise = do
     --                           let l = min 255 len
     --                           op' <- pokeWord' op (fromIntegral l)
-    --                           BS.memcpy op' off l
+    --                           copyBytes op' off l
     --                           go (op' `plusPtr` l) (off `plusPtr` l) (len-l)
 
 {-# INLINE asWord64 #-}
