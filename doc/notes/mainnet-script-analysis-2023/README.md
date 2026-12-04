@@ -38,8 +38,8 @@ memUsage numNodes depth numI maxIsize totalIsize numB maxBsize totalBsize numL m
 ...
 ```
 
-The table can subjected to further analysis as required: for example it can be
-directly loaded into R as a frame.
+The table can be subjected to further analysis as required: for example it can
+be directly loaded into R as a frame.
 
 The fields are as follows:
 
@@ -50,7 +50,7 @@ The fields are as follows:
 * `numI`: the number of `I` nodes (these contain Integer values).
 * `maxIsize`: the maximum `memoryUsage` over all `I` nodes.
 * `totalIsize`: the total `memoryUsage` of all `I` nodes.
-* `numB`: the number of `I` nodes (these contain ByteString values).
+* `numB`: the number of `B` nodes (these contain ByteString values).
 * `maxBsize`: the maximum `memoryUsage` over all `B` nodes.
 * `totalBsize`: the total `memoryUsage` of all `B` nodes.
 * `numL`: the number of `List` nodes.
@@ -121,6 +121,6 @@ rm osort.tmp
 
 The `count-builtins` analysis simply traverses the AST of each validator script
 and accumulates the total number of times each built-in function appears,
-printing out a table of frequencies once every validatorhas been processed.  See
+printing out a table of frequencies once every validator has been processed.  See
 [Builtins.md](./Builtins.md) for an example.
 
