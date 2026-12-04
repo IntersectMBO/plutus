@@ -76,6 +76,25 @@ maxValue configValue proposedValue = configValue Tx.>= proposedValue
 notEqual configValue proposedValue = configValue Tx./= proposedValue
 ```
 
+By default, every predicate listed for a parameter must hold. To accept a value that meets any one
+of several alternatives instead, list the alternatives under `anyOf`, each as its own list of
+predicates. A value is accepted if it meets every predicate of at least one alternative. For
+example, this accepts zero, or any value from 300,000 through 600,000:
+
+```json
+{
+  "type": "integer",
+  "predicates": {
+    "anyOf": [
+      [{ "minValue": 0 }, { "maxValue": 0 }],
+      [{ "minValue": 300000 }, { "maxValue": 600000 }]
+    ]
+  }
+}
+```
+
+`anyOf` must list at least one alternative, and no alternative may be empty.
+
 A parameter whose value is optional (a `Maybe`-like value, which a proposal may also set) is expressed in the `Config` by wrapping its rules with `ParamMaybe`.
 In JSON, it is expressed `"optional": true`.
 The predicates of such a parameter only apply when the proposal sets the value.

@@ -81,8 +81,9 @@ validateParamValue = \case
       [] -> B.fromOpaque . BI.null
 
     validatePreds :: forall a. Tx.Ord a => Predicates a -> a -> Bool
-    validatePreds (Predicates preds) (validatePred -> validatePredAppliedToActual) =
-      List.all validatePredAppliedToActual preds
+    validatePreds (Predicates alternatives) (validatePred -> validatePredAppliedToActual) =
+      -- accepted if every predicate of at least one alternative holds
+      List.any (List.all validatePredAppliedToActual) alternatives
 
     validatePred :: forall a. Tx.Ord a => a -> Predicate a -> Bool
     validatePred actualValue (predKey, expectedPredValues) =
