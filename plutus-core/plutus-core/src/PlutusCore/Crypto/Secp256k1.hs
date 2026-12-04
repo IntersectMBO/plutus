@@ -13,8 +13,9 @@ import PlutusCore.Crypto.Utils
 import Data.ByteString qualified as BS
 
 #ifdef WITH_CRYPTO
+import Cardano.Binary.FixedSizeCodec (rawDecodeFixedSized)
 import Cardano.Crypto.DSIGN.Class qualified as DSIGN
-import Cardano.Crypto.DSIGN.EcdsaSecp256k1 (EcdsaSecp256k1DSIGN, toMessageHash)
+import Cardano.Crypto.DSIGN.EcdsaSecp256k1 (EcdsaSecp256k1DSIGN)
 import Cardano.Crypto.DSIGN.SchnorrSecp256k1 (SchnorrSecp256k1DSIGN)
 import Data.Text (Text)
 #endif
@@ -51,11 +52,11 @@ verifyEcdsaSecp256k1Signature
   -> BuiltinResult Bool
 #ifdef WITH_CRYPTO
 verifyEcdsaSecp256k1Signature pk msg sig =
-  case DSIGN.rawDeserialiseVerKeyDSIGN @EcdsaSecp256k1DSIGN pk of
+  case rawDecodeFixedSized @(DSIGN.VerKeyDSIGN EcdsaSecp256k1DSIGN) pk of
     Nothing -> failWithMessage loc "Invalid verification key."
-    Just pk' -> case DSIGN.rawDeserialiseSigDSIGN @EcdsaSecp256k1DSIGN sig of
+    Just pk' -> case rawDecodeFixedSized @(DSIGN.SigDSIGN EcdsaSecp256k1DSIGN) sig of
       Nothing -> failWithMessage loc "Invalid signature."
-      Just sig' -> case toMessageHash msg of
+      Just sig' -> case rawDecodeFixedSized msg of
         Nothing -> failWithMessage loc "Invalid message hash."
         Just msg' -> pure $ case DSIGN.verifyDSIGN () pk' msg' sig' of
           Left _ -> False
@@ -94,9 +95,9 @@ verifySchnorrSecp256k1Signature
   -> BuiltinResult Bool
 #ifdef WITH_CRYPTO
 verifySchnorrSecp256k1Signature pk msg sig =
-  case DSIGN.rawDeserialiseVerKeyDSIGN @SchnorrSecp256k1DSIGN pk of
+  case rawDecodeFixedSized @(DSIGN.VerKeyDSIGN SchnorrSecp256k1DSIGN) pk of
     Nothing -> failWithMessage loc "Invalid verification key."
-    Just pk' -> case DSIGN.rawDeserialiseSigDSIGN @SchnorrSecp256k1DSIGN sig of
+    Just pk' -> case rawDecodeFixedSized @(DSIGN.SigDSIGN SchnorrSecp256k1DSIGN) sig of
       Nothing -> failWithMessage loc "Invalid signature."
       Just sig' -> pure $ case DSIGN.verifyDSIGN () pk' msg sig' of
         Left _ -> False
