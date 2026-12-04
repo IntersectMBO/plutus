@@ -912,7 +912,7 @@ benchmark flat-decode
     , bytestring
     , criterion
     , deepseq
-    , flat
+    , plutus-core:flat
     , plutus-core
     , plutus-core:flat
     , plutus-ledger-api
