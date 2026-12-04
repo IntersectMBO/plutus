@@ -23,9 +23,12 @@ import Prelude
 -- builtin's domain, including integers that do not fit in a machine 'Int', are errors rather
 -- than wrap-around conversions.
 builtinsTests :: TestTree
-builtinsTests =
+builtinsTests = testGroup "Builtins" [arrayTests, byteStringTests, integerTests, valueTests]
+
+arrayTests :: TestTree
+arrayTests =
   testGroup
-    "Builtins"
+    "Array"
     [ testGroup
         "indexArray"
         [ testCase "in-range index" $ BI.indexArray arr 2 @?= 30
@@ -56,7 +59,19 @@ builtinsTests =
             throwsErrorCall
               (BI.multiIndexArray arr (BI.BuiltinList (replicate (maximumIndexCount + 1) 0)))
         ]
-    , testGroup
+    ]
+  where
+    arr :: BI.BuiltinArray BI.BuiltinInteger
+    arr = BI.listToArray (BI.BuiltinList [10, 20, 30])
+
+    unList :: BI.BuiltinList a -> [a]
+    unList (BI.BuiltinList xs) = xs
+
+byteStringTests :: TestTree
+byteStringTests =
+  testGroup
+    "ByteString"
+    [ testGroup
         "consByteString"
         [ testCase "in-range byte" $ unBS (BI.consByteString 65 abc) @?= C8.pack "Aabc"
         , testCase "byte above 255 fails" $ throwsErrorCall (BI.consByteString 256 abc)
@@ -113,7 +128,19 @@ builtinsTests =
         , testCase "amount exceeding maxBound::Int fails" $
             throwsErrorCall (BI.rotateByteString abc (2 ^ (64 :: Int)))
         ]
-    , testGroup
+    ]
+  where
+    abc :: BI.BuiltinByteString
+    abc = BI.BuiltinByteString (C8.pack "abc")
+
+    unBS :: BI.BuiltinByteString -> C8.ByteString
+    unBS (BI.BuiltinByteString bs) = bs
+
+integerTests :: TestTree
+integerTests =
+  testGroup
+    "Integer"
+    [ testGroup
         "caseInteger"
         [ testCase "in-range scrutinee" $ BI.caseInteger 1 [10 :: Integer, 20, 30] @?= 20
         , testCase "scrutinee equal to branch count fails" $
@@ -123,20 +150,7 @@ builtinsTests =
         , testCase "scrutinee exceeding maxBound::Int fails" $
             throwsErrorCall (BI.caseInteger (2 ^ (64 :: Int) + 1) [10 :: Integer, 20, 30])
         ]
-    , valueTests
     ]
-  where
-    arr :: BI.BuiltinArray BI.BuiltinInteger
-    arr = BI.listToArray (BI.BuiltinList [10, 20, 30])
-
-    abc :: BI.BuiltinByteString
-    abc = BI.BuiltinByteString (C8.pack "abc")
-
-    unBS :: BI.BuiltinByteString -> C8.ByteString
-    unBS (BI.BuiltinByteString bs) = bs
-
-    unList :: BI.BuiltinList a -> [a]
-    unList (BI.BuiltinList xs) = xs
 
 -- The Haskell implementations of the CIP-0168 builtins must agree with the on-chain
 -- builtins: `keepPolicies` and `dropPolicies` accept a list of exactly
@@ -220,14 +234,14 @@ valueTests =
     overLong :: ByteString
     overLong = BS.replicate (Value.maxKeyLen + 1) 0
 
+    -- Build a `Value` from @(currency, token, quantity)@ triples with the off-chain `insertCoin`.
+    fromTriples :: [(ByteString, ByteString, Integer)] -> Value
+    fromTriples = go (BI.BuiltinValue Value.empty)
+      where
+        go (BI.BuiltinValue v) [] = v
+        go acc ((c, t, q) : rest) =
+          go (BI.insertCoin (BI.BuiltinByteString c) (BI.BuiltinByteString t) q acc) rest
+
 throwsErrorCall :: a -> Assertion
 throwsErrorCall x =
   assertBool "expected the evaluation to fail" (isLeft (pureTry @ErrorCall x))
-
--- | Build a `Value` from @(currency, token, quantity)@ triples with the off-chain `insertCoin`.
-fromTriples :: [(ByteString, ByteString, Integer)] -> Value
-fromTriples = go (BI.BuiltinValue Value.empty)
-  where
-    go (BI.BuiltinValue v) [] = v
-    go acc ((c, t, q) : rest) =
-      go (BI.insertCoin (BI.BuiltinByteString c) (BI.BuiltinByteString t) q acc) rest
