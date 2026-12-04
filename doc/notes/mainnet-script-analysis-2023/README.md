@@ -15,7 +15,7 @@ and the results which were obtained in October 2023.
 
 ## Analyses
 
-Avaiable analyses:
+Available analyses:
 
 * `datums`: analyse the structure of `Data` objects containing transaction datums
 * `redeemers`: analyse the structure of `Data` objects containing redeemers
