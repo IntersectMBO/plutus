@@ -156,6 +156,19 @@ test-suite generated-conformance-cases-roundtrip
     , QuickCheck
     , tasty
 
+executable check-conformance
+  import:         lang, os-support
+  main-is:        Main.hs
+  hs-source-dirs: check-conformance
+  build-depends:
+    , base                >=4.9   && <5
+    , directory
+    , filepath
+    , plutus-conformance
+    , plutus-core         ^>=1.73
+    , text
+    , time
+
 test-suite conformance-consistency
   import:         lang, os-support
   type:           exitcode-stdio-1.0
