@@ -182,7 +182,6 @@ library plutus-ledger-api-testlib
   hs-source-dirs:  testlib
   exposed-modules:
     PlutusLedgerApi.Test.Common.EvaluationContext
-    PlutusLedgerApi.Test.EvaluationEvent
     PlutusLedgerApi.Test.Examples
     PlutusLedgerApi.Test.ScriptContextBuilder.Builder
     PlutusLedgerApi.Test.ScriptContextBuilder.Lenses
@@ -201,7 +200,6 @@ library plutus-ledger-api-testlib
     , barbies
     , base                             >=4.9   && <5
     , base16-bytestring
-    , base64-bytestring
     , bytestring
     , containers
     , lens
@@ -209,11 +207,8 @@ library plutus-ledger-api-testlib
     , plutus-core:plutus-core-testlib
     , plutus-ledger-api                ^>=1.73
     , plutus-tx                        ^>=1.73
-    , prettyprinter
     , QuickCheck
-    , serialise
     , template-haskell
-    , text
 
 test-suite plutus-ledger-api-test
   import:         lang
