@@ -3,7 +3,7 @@
 This document and the ones that it links contain the results of various analyses
 of script events on the Cardano mainnet up until October 2023.  The raw data was
 collected by a tool which used to run on Amazon Web Services and the analysis
-was performed by the `analyse-script-events` executable in `plutus-ledger-api`.
+was performed by the [`analyse-script-events`](https://github.com/IntersectMBO/plutus/blob/1.73.0.0/plutus-ledger-api/exe/analyse-script-events/Main.hs) executable in `plutus-ledger-api`.
 Both of these are now obsolete and have been superseded by the tools in the
 [plutus-script-evaluation](https://github.com/IntersectMBO/plutus-script-evaluation)
 repository.  The results of the analyses are preserved here for reference.
