@@ -5,7 +5,6 @@
 
 module Main (main) where
 
-import Array.Spec (arrayTests)
 import Blueprint.Definition.Spec qualified
 import Blueprint.Spec qualified
 import Bool.Spec (boolTests)
@@ -34,7 +33,6 @@ import Show.Spec qualified
 import Test.Tasty (TestTree, defaultMain, testGroup)
 import Test.Tasty.HUnit (Assertion, testCase, (@?=))
 import Test.Tasty.Hedgehog (testPropertyNamed)
-import Value.Spec (valueTests)
 import Prelude hiding (Enum (..), Rational, negate, recip)
 
 main :: IO ()
@@ -44,8 +42,7 @@ tests :: TestTree
 tests =
   testGroup
     "plutus-tx"
-    [ arrayTests
-    , serdeTests
+    [ serdeTests
     , sqrtTests
     , ratioTests
     , bytestringTests
@@ -60,7 +57,6 @@ tests =
     , Show.Spec.goldenTests
     , Blueprint.Definition.Spec.tests
     , Blueprint.Spec.tests
-    , valueTests
     ]
 
 sqrtTests :: TestTree

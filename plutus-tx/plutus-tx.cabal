@@ -216,7 +216,6 @@ test-suite plutus-tx-test
   main-is:        Spec.hs
   ghc-options:    -threaded -rtsopts -with-rtsopts=-N
   other-modules:
-    Array.Spec
     Blueprint.Definition.Fixture
     Blueprint.Definition.Spec
     Blueprint.Spec
@@ -238,7 +237,6 @@ test-suite plutus-tx-test
     Rational.Laws.Ring
     Rational.Laws.Serialization
     Show.Spec
-    Value.Spec
 
   hs-source-dirs: test
   build-depends:

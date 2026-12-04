@@ -74,6 +74,9 @@ The builtins here have definitions so they can be used in off-chain code too.
 However they *must* be replaced by the compiler when used in Plutus Tx code, so
 in particular they must *not* be inlined, otherwise we can't spot them to replace
 them.
+
+Add tests for off-chain wrappers to plutus-tx/test/Builtins/Spec.hs. Group related
+builtins together when they share fixtures or properties.
 -}
 
 {- Note [Delaying error]
