@@ -64,6 +64,7 @@ import UntypedPlutusCore.Evaluation.Machine.Cek.CekMachineCosts
   , CekMachineCostsBase (..)
   )
 
+import Control.Exception (evaluate)
 import Control.Monad (forM_)
 import Data.ByteString qualified as BS
 import Data.Functor.Identity (Identity (..))
@@ -78,6 +79,7 @@ import Data.Word
   , Word8
   )
 import GHC.Natural
+import System.Mem.StableName (makeStableName)
 import Test.Tasty
   ( TestTree
   , testGroup
@@ -330,6 +332,23 @@ testSpecializedCosts variant = do
     chunks (ExBudgetLast x) = [x]
     chunks (ExBudgetCons x xs) = x : chunks xs
 
+-- Keep the producer opaque so the optimizer cannot independently share its
+-- results. Repeated lookups must get their sharing from the runtime table.
+runtimeMeaning
+  :: BuiltinSemanticsVariant DefaultFun -> DefaultFun -> BuiltinMeaning Term BuiltinCostModel
+runtimeMeaning = toBuiltinMeaning
+{-# OPAQUE runtimeMeaning #-}
+
+testRuntimeSharing :: BuiltinSemanticsVariant DefaultFun -> BuiltinCostModel -> Assertion
+testRuntimeSharing variant model = do
+  let runtime = toTabulatedBuiltinsRuntimeWith (runtimeMeaning variant) model
+      entryName fun = evaluate (lookupBuiltin fun runtime) >>= makeStableName
+      builtins = enumerate @DefaultFun
+  first <- traverse entryName builtins
+  second <- traverse entryName (reverse builtins)
+  forM_ (zip3 builtins first (reverse second)) $ \(fun, a, b) ->
+    assertBool (show fun ++ " runtime was rebuilt on lookup") (a == b)
+
 test_costModelSafety :: TestTree
 test_costModelSafety =
   let mkTest semvar =
@@ -337,6 +356,7 @@ test_costModelSafety =
          in testGroup
               ("Cost model for " ++ show semvar)
               [ testCase "Machine costs" $ testMachineCostModel cekCosts
+              , testCase "Polymorphic runtime shares entries" $ testRuntimeSharing semvar builtinCosts
               , testCase "Specialized costs with ledger overrides" $ testSpecializedCosts semvar
               , testGroup "Builtin costs" $ testBuiltinCostModel semvar builtinCosts
               ]

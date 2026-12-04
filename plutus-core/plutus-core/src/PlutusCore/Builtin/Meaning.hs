@@ -464,3 +464,17 @@ toBuiltinsRuntimeWith meaning cost =
   -- feels free to turn it into a join point instead of a proper thunk.
   lazy . BuiltinsRuntime $ toBuiltinRuntime cost . meaning
 {-# INLINE toBuiltinsRuntimeWith #-}
+
+{-| Give each builtin a shared entry even when the value representation is
+polymorphic. GHC can otherwise leave runtime construction inside the lookup
+function for builtins such as FstPair. Forcing the boxed array here creates
+the table once per cost model, while its elements stay lazy until requested. -}
+toTabulatedBuiltinsRuntimeWith
+  :: (Bounded fun, Enum fun, Ix fun)
+  => (fun -> BuiltinMeaning val cost)
+  -> cost
+  -> BuiltinsRuntime fun val
+toTabulatedBuiltinsRuntimeWith meaning cost =
+  let !entries = tabulateArray (toBuiltinRuntime cost . meaning)
+   in BuiltinsRuntime (entries !)
+{-# INLINE toTabulatedBuiltinsRuntimeWith #-}

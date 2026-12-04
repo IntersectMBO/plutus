@@ -15,9 +15,12 @@ selectCost :: CostField model -> (CostingFun (Formula model) -> r) -> CostModelP
 selectCost field budget params = withCostingFun (modelA field) budget params
 {-# INLINE selectCost #-}
 
+meaning :: HasMeaningIn DefaultUni val => DefaultFun -> BuiltinMeaning val CostModelParams
+meaning fun = inline (defaultBuiltinMeaning selectCost DefaultFunSemanticsVariantA fun)
+{-# INLINE meaning #-}
+
 runtime :: HasMeaningIn DefaultUni val => CostModelParams -> BuiltinsRuntime DefaultFun val
-runtime = toBuiltinsRuntimeWith $ \fun ->
-  inline (defaultBuiltinMeaning selectCost DefaultFunSemanticsVariantA fun)
+runtime = toTabulatedBuiltinsRuntimeWith meaning
 {-# INLINE runtime #-}
 
 mkParameters
@@ -25,4 +28,4 @@ mkParameters
   => CekMachineCosts
   -> CostModelParams
   -> MachineVariantParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
-mkParameters costs params = MachineVariantParameters costs $ inline runtime params
+mkParameters costs params = MachineVariantParameters costs $ toBuiltinsRuntimeWith meaning params
