@@ -11,6 +11,7 @@ import PlutusCore.Crypto.Utils
 import Data.ByteString qualified as BS
 
 #ifdef WITH_CRYPTO
+import Cardano.Binary.FixedSizeCodec (rawDecodeFixedSized)
 import Cardano.Crypto.DSIGN.Class qualified as DSIGN
 import Cardano.Crypto.DSIGN.Ed25519 (Ed25519DSIGN)
 import Data.Text (Text)
@@ -30,9 +31,9 @@ verifyEd25519Signature
   -> BuiltinResult Bool
 #ifdef WITH_CRYPTO
 verifyEd25519Signature pk msg sig =
-  case DSIGN.rawDeserialiseVerKeyDSIGN @Ed25519DSIGN pk of
+  case rawDecodeFixedSized @(DSIGN.VerKeyDSIGN Ed25519DSIGN) pk of
     Nothing -> failWithMessage loc "Invalid verification key."
-    Just pk' -> case DSIGN.rawDeserialiseSigDSIGN @Ed25519DSIGN sig of
+    Just pk' -> case rawDecodeFixedSized @(DSIGN.SigDSIGN Ed25519DSIGN) sig of
       Nothing -> failWithMessage loc "Invalid signature."
       Just sig' ->
         pure $

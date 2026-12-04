@@ -451,6 +451,7 @@ executable ed25519-costs
   build-depends:
     , base                     >=4.9   && <5
     , bytestring
+    , cardano-binary
     , cardano-crypto-class
     , hedgehog
     , plutus-benchmark-common
@@ -470,6 +471,7 @@ test-suite ed25519-costs-test
   build-depends:
     , base                             >=4.9   && <5
     , bytestring
+    , cardano-binary
     , cardano-crypto-class
     , hedgehog
     , plutus-benchmark-common
@@ -815,11 +817,11 @@ library coop
     , containers
     , crypton
     , lens
-    , memory
     , plutus-ledger-api
     , plutus-tx          ^>=1.73
     , plutus-tx-plugin   ^>=1.73
     , QuickCheck
+    , ram
 
 test-suite coop-test
   import:         lang, ghc-version-support, os-support
@@ -912,7 +914,6 @@ benchmark flat-decode
     , bytestring
     , criterion
     , deepseq
-    , flat
     , plutus-core
     , plutus-core:flat
     , plutus-ledger-api
