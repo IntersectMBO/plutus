@@ -4,15 +4,15 @@
     "predicates": [
       {
         "minValue": 30,
-        "$comment": "txFeePerByte must not be lower than 30 (0.000030 ada)"
+        "$comment": "TFPB-01: txFeePerByte must not be lower than 30 (0.000030 ada)"
       },
       {
         "maxValue": 1000,
-        "$comment": "txFeePerByte must not exceed 1,000 (0.001 ada)"
+        "$comment": "TFPB-02: txFeePerByte must not exceed 1,000 (0.001 ada)"
       },
       {
         "minValue": 0,
-        "$comment": "txFeePerByte must not be negative"
+        "$comment": "TFPB-03: txFeePerByte must not be negative"
       }
     ],
     "$comment": "txFeePerByte"
@@ -23,15 +23,15 @@
     "predicates": [
       {
         "minValue": 100000,
-        "$comment": "txFeeFixed must not be lower than 100,000 (0.1 ada)"
+        "$comment": "TFF-01: txFeeFixed must not be lower than 100,000 (0.1 ada)"
       },
       {
         "maxValue": 10000000,
-        "$comment": "txFeeFixed must not exceed 10,000,000 (10 ada)"
+        "$comment": "TFF-02: txFeeFixed must not exceed 10,000,000 (10 ada)"
       },
       {
         "minValue": 0,
-        "$comment": "txFeeFixed must not be negative"
+        "$comment": "TFF-03: txFeeFixed must not be negative"
       }
     ],
     "$comment": "txFeeFixed"
@@ -41,15 +41,15 @@
     "predicates": [
       {
         "maxValue": { "numerator": 5, "denominator": 1000 },
-        "$comment": "monetaryExpansion must not exceed 0.005"
+        "$comment": "ME-01: monetaryExpansion must not exceed 0.005"
       },
       {
         "minValue": { "numerator": 1, "denominator": 1000 },
-        "$comment": "monetaryExpansion must not be lower than 0.001"
+        "$comment": "ME-02: monetaryExpansion must not be lower than 0.001"
       },
       {
         "minValue": { "numerator": 0, "denominator": 1000 },
-        "$comment": "monetaryExpansion must not be negative"
+        "$comment": "ME-03: monetaryExpansion must not be negative"
       }
     ],
     "$comment": "monetaryExpansion"
@@ -60,19 +60,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 10, "denominator": 100 },
-        "$comment": "treasuryCut must not be lower than 0.1 (10%)"
+        "$comment": "TC-01: treasuryCut must not be lower than 0.1 (10%)"
       },
       {
         "maxValue": { "numerator": 30, "denominator": 100 },
-        "$comment": "treasuryCut must not exceed 0.3 (30%)"
+        "$comment": "TC-02: treasuryCut must not exceed 0.3 (30%)"
       },
       {
         "minValue": { "numerator": 0, "denominator": 100 },
-        "$comment": "treasuryCut must not be negative"
+        "$comment": "TC-03: treasuryCut must not be negative"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "treasuryCut must not exceed 1.0 (100%)"
+        "$comment": "TC-04: treasuryCut must not exceed 1.0 (100%)"
       }
     ],
     "$comment": "treasuryCut"
@@ -83,10 +83,10 @@
     "predicates": [
       {
         "minValue": 0,
-        "$comment": "minPoolCost must not be negative" },
+        "$comment": "MPC-01: minPoolCost must not be negative" },
       {
         "maxValue": 500000000,
-        "$comment": "minPoolCost must not exceed 500,000,000 (500 ada)"
+        "$comment": "MPC-02: minPoolCost must not exceed 500,000,000 (500 ada)"
       }
     ],
     "$comment": "minPoolCost"
@@ -97,19 +97,19 @@
     "predicates": [
       {
         "minValue": 3000,
-        "$comment": "utxoCostPerByte must not be lower than 3,000  (0.003 ada)"
+        "$comment": "UCPB-01: utxoCostPerByte must not be lower than 3,000 (0.003 ada)"
       },
       {
         "maxValue": 6500,
-        "$comment": "utxoCostPerByte must not exceed 6,500 (0.0065 ada)"
+        "$comment": "UCPB-02: utxoCostPerByte must not exceed 6,500 (0.0065 ada)"
       },
       {
         "notEqual": 0,
-        "$comment": "utxoCostPerByte must not be zero"
+        "$comment": "UCPB-03: utxoCostPerByte must not be zero"
       },
       {
         "minValue": 0,
-        "$comment": "utxoCostPerByte must not be negative"
+        "$comment": "UCPB-04: utxoCostPerByte must not be negative"
       }
     ],
     "$comment": "utxoCostPerByte"
@@ -123,11 +123,11 @@
     "predicates": [
       {
         "maxValue": { "numerator": 2000, "denominator": 10000 },
-        "$comment": "executionUnitPrices[priceMemory] must not exceed 2,000 / 10,000"
+        "$comment": "EIUP-PM-01: executionUnitPrices[priceMemory] must not exceed 2,000 / 10,000"
       },
       {
         "minValue": { "numerator": 400, "denominator": 10000 },
-        "$comment": "executionUnitPrices[priceMemory] must not be lower than 400 / 10,000"
+        "$comment": "EIUP-PM-02: executionUnitPrices[priceMemory] must not be lower than 400 / 10,000"
       }
     ],
     "$comment": "executionUnitPrices[priceMemory]"
@@ -138,11 +138,11 @@
     "predicates": [
       {
         "maxValue": { "numerator": 2000, "denominator": 10000000 },
-        "$comment": "executionUnitPrices[priceSteps] must not exceed 2,000 / 10,000,000"
+        "$comment": "EIUP-PS-01: executionUnitPrices[priceSteps] must not exceed 2,000 / 10,000,000"
       },
       {
         "minValue": { "numerator": 500, "denominator": 10000000 },
-        "$comment": "executionUnitPrices[priceSteps] must not be lower than 500 / 10,000,000"
+        "$comment": "EIUP-PS-02: executionUnitPrices[priceSteps] must not be lower than 500 / 10,000,000"
       }
     ],
     "$comment": "executionUnitPrices[priceSteps]"
@@ -153,11 +153,11 @@
     "predicates": [
       {
         "maxValue": 122880,
-        "$comment": "maxBlockBodySize must not exceed 122,880 Bytes (120KB)"
+        "$comment": "MBBS-01: maxBlockBodySize must not exceed 122,880 bytes (120KB)"
       },
       {
         "minValue": 24576,
-        "$comment": "maxBlockBodySize must not be lower than 24,576 Bytes (24KB)"
+        "$comment": "MBBS-02: maxBlockBodySize must not be lower than 24,576 bytes (24KB)"
       }
     ],
     "$comment": "maxBlockBodySize"
@@ -168,11 +168,11 @@
     "predicates": [
       {
         "maxValue": 40000000,
-        "$comment": "maxTxExecutionUnits[memory] must not exceed 40,000,000 units"
+        "$comment": "MTEU-M-01: maxTxExecutionUnits[memory] must not exceed 40,000,000 units"
       },
       {
         "minValue": 0,
-        "$comment": "maxTxExecutionUnits[memory] must not be negative"
+        "$comment": "MTEU-M-02: maxTxExecutionUnits[memory] must not be negative"
       }
 
     ],
@@ -184,11 +184,11 @@
     "predicates": [
       {
         "maxValue": 15000000000,
-        "$comment": "maxTxExecutionUnits[steps] must not exceed 15,000,000,000 (15Bn) units"
+        "$comment": "MTEU-S-01: maxTxExecutionUnits[steps] must not exceed 15,000,000,000 (15Bn) units"
       },
       {
         "minValue": 0,
-        "$comment": "maxTxExecutionUnits[steps] must not be negative"
+        "$comment": "MTEU-S-02: maxTxExecutionUnits[steps] must not be negative"
       }
 
     ],
@@ -200,11 +200,11 @@
     "predicates": [
       {
         "maxValue": 120000000,
-        "$comment": "maxBlockExecutionUnits[memory] must not exceed 120,000,000 units"
+        "$comment": "MBEU-M-01: maxBlockExecutionUnits[memory] must not exceed 120,000,000 units"
       },
       {
         "minValue": 0,
-        "$comment": "maxBlockExecutionUnits[memory] must not be negative"
+        "$comment": "MBEU-M-02: maxBlockExecutionUnits[memory] must not be negative"
       }
     ],
     "$comment": "maxBlockExecutionUnits[memory]"
@@ -215,11 +215,11 @@
     "predicates": [
       {
         "maxValue": 40000000000,
-        "$comment": "maxBlockExecutionUnits[steps] must not exceed 40,000,000,000 (40Bn) units"
+        "$comment": "MBEU-S-01: maxBlockExecutionUnits[steps] must not exceed 40,000,000,000 (40Bn) units"
       },
       {
         "minValue": 0,
-        "$comment": "maxBlockExecutionUnits[steps] must not be negative"
+        "$comment": "MBEU-S-02: maxBlockExecutionUnits[steps] must not be negative"
       }
     ],
     "$comment": "maxBlockExecutionUnits[steps]"
@@ -230,11 +230,11 @@
     "predicates": [
       {
         "maxValue": 12288,
-        "$comment": "maxValueSize must not exceed 12,288 Bytes (12KB)"
+        "$comment": "MVS-01: maxValueSize must not exceed 12,288 bytes (12KB)"
       },
       {
         "minValue": 0,
-        "$comment": "maxValueSize must not be negative"
+        "$comment": "MVS-02: maxValueSize must not be negative"
       }
 
     ],
@@ -246,19 +246,19 @@
     "predicates": [
       {
         "minValue": 100,
-        "$comment": "collateralPercentage must not be lower than 100"
+        "$comment": "CP-01: collateralPercentage must not be lower than 100"
       },
       {
         "maxValue": 200,
-        "$comment": "collateralPercentage must not exceed 200"
+        "$comment": "CP-02: collateralPercentage must not exceed 200"
       },
       {
         "minValue": 0,
-        "$comment": "collateralPercentage must not be negative"
+        "$comment": "CP-03: collateralPercentage must not be negative"
       },
       {
         "notEqual": 0,
-        "$comment": "collateralPercentage must not be zero"
+        "$comment": "CP-04: collateralPercentage must not be zero"
       }
 
     ],
@@ -270,7 +270,7 @@
     "predicates": [
       {
         "minValue": 1,
-        "$comment": "maxCollateralInputs must not be lower than 1"
+        "$comment": "MCI-01: maxCollateralInputs must not be lower than 1"
       }
     ],
     "$comment": "maxCollateralInputs"
@@ -281,19 +281,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "No confidence action thresholds must be in the range 51%-75%"
+        "$comment": "VT-NC-01: \"No Confidence\" action thresholds must be in the range 51%-75%"
       },
       {
         "maxValue": { "numerator": 75, "denominator": 100 },
-        "$comment": "No confidence action thresholds must be in the range 51%-75%"
+        "$comment": "VT-NC-01: \"No Confidence\" action thresholds must be in the range 51%-75%"
       }
     ],
     "$comment": "poolVotingThresholds[motionNoConfidence]"
@@ -304,19 +304,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "Update Constitutional committee action thresholds must be in the range 51%-90%"
+        "$comment": "VT-CC-01: \"Update Committee\" action thresholds must be in the range 51%-90%"
       },
       {
         "maxValue": { "numerator": 90, "denominator": 100 },
-        "$comment": "Update Constitutional committee action thresholds must be in the range 65%-90%"
+        "$comment": "VT-CC-01: \"Update Committee\" action thresholds must be in the range 51%-90%"
       }
     ],
     "$comment": "poolVotingThresholds[committeeNormal]"
@@ -327,19 +327,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "Update Constitutional committee action thresholds must be in the range 51%-90%"
+        "$comment": "VT-CC-01: \"Update Committee\" action thresholds must be in the range 51%-90%"
       },
       {
         "maxValue": { "numerator": 90, "denominator": 100 },
-        "$comment": "Update Constitutional committee action thresholds must be in the range 51%-90%"
+        "$comment": "VT-CC-01: \"Update Committee\" action thresholds must be in the range 51%-90%"
       }
     ],
     "$comment": "poolVotingThresholds[committeeNoConfidence]"
@@ -350,19 +350,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "Hard fork action thresholds must be in the range 51%-80%"
+        "$comment": "VT-HF-01: \"Hard Fork Initiation\" action thresholds must be in the range 51%-80%"
       },
       {
         "maxValue": { "numerator": 80, "denominator": 100 },
-        "$comment": "Hard fork action thresholds must be in the range 51%-80%"
+        "$comment": "VT-HF-01: \"Hard Fork Initiation\" action thresholds must be in the range 51%-80%"
       }
     ],
     "$comment": "poolVotingThresholds[hardForkInitiation]"
@@ -388,19 +388,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "No confidence action thresholds must be in the range 51%-75%"
+        "$comment": "VT-NC-01: \"No Confidence\" action thresholds must be in the range 51%-75%"
       },
       {
         "maxValue": { "numerator": 75, "denominator": 100 },
-        "$comment": "No confidence action thresholds must be in the range 51%-75%"
+        "$comment": "VT-NC-01: \"No Confidence\" action thresholds must be in the range 51%-75%"
       }
     ],
     "$comment": "dRepVotingThresholds[motionNoConfidence]"
@@ -411,19 +411,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "Update Constitutional committee action thresholds must be in the range 51%-90%"
+        "$comment": "VT-CC-01: \"Update Committee\" action thresholds must be in the range 51%-90%"
       },
       {
         "maxValue": { "numerator": 90, "denominator": 100 },
-        "$comment": "Update Constitutional committee action thresholds must be in the range 51%-90%"
+        "$comment": "VT-CC-01: \"Update Committee\" action thresholds must be in the range 51%-90%"
       }
     ],
     "$comment": "dRepVotingThresholds[committeeNormal]"
@@ -434,19 +434,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "Update Constitutional committee action thresholds must be in the range 51%-90%"
+        "$comment": "VT-CC-01: \"Update Committee\" action thresholds must be in the range 51%-90%"
       },
       {
         "maxValue": { "numerator": 90, "denominator": 100 },
-        "$comment": "Update Constitutional committee action thresholds must be in the range 51%-90%"
+        "$comment": "VT-CC-01: \"Update Committee\" action thresholds must be in the range 51%-90%"
       }
     ],
     "$comment": "dRepVotingThresholds[committeeNoConfidence]"
@@ -457,19 +457,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 65, "denominator": 100 },
-        "$comment": "New Constitution or guardrails script action thresholds must be in the range 65%-90%"
+        "$comment": "VT-CON-01: \"New Constitution\" action thresholds must be in the range 65%-90%"
       },
       {
         "maxValue": { "numerator": 90, "denominator": 100 },
-        "$comment": "New Constitution or guardrails script action thresholds must be in the range 65%-90%"
+        "$comment": "VT-CON-01: \"New Constitution\" action thresholds must be in the range 65%-90%"
       }
     ],
     "$comment": "dRepVotingThresholds[updateToConstitution]"
@@ -480,19 +480,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "Hard fork action thresholds must be in the range 51%-80%"
+        "$comment": "VT-HF-01: \"Hard Fork Initiation\" action thresholds must be in the range 51%-80%"
       },
       {
         "maxValue": { "numerator": 80, "denominator": 100 },
-        "$comment": "Hard fork action thresholds must be in the range 51%-80%"
+        "$comment": "VT-HF-01: \"Hard Fork Initiation\" action thresholds must be in the range 51%-80%"
       }
     ],
     "$comment": "dRepVotingThresholds[hardForkInitiation]"
@@ -503,19 +503,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "Economic, network and technical parameter thresholds must be in the range 51%-75%"
+        "$comment": "VT-GEN-02a: Economic, network and technical/security parameter thresholds must be in the range 51%-75%"
       },
       {
         "maxValue": { "numerator": 75, "denominator": 100 },
-        "$comment": "Economic, network and technical parameter thresholds must be in the range 51%-75%"
+        "$comment": "VT-GEN-02a: Economic, network and technical/security parameter thresholds must be in the range 51%-75%"
       }
     ],
     "$comment": "dRepVotingThresholds[ppNetworkGroup]"
@@ -526,19 +526,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "Economic, network and technical parameter thresholds must be in the range 51%-75%"
+        "$comment": "VT-GEN-02a: Economic, network and technical/security parameter thresholds must be in the range 51%-75%"
       },
       {
         "maxValue": { "numerator": 75, "denominator": 100 },
-        "$comment": "Economic, network and technical parameter thresholds must be in the range 51%-75%"
+        "$comment": "VT-GEN-02a: Economic, network and technical/security parameter thresholds must be in the range 51%-75%"
       }
     ],
     "$comment": "dRepVotingThresholds[ppEconomicGroup]"
@@ -549,19 +549,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 51, "denominator": 100 },
-        "$comment": "Economic, network and technical parameter thresholds must be in the range 51%-75%"
+        "$comment": "VT-GEN-02a: Economic, network and technical/security parameter thresholds must be in the range 51%-75%"
       },
       {
         "maxValue": { "numerator": 75, "denominator": 100 },
-        "$comment": "Economic, network and technical parameter thresholds must be in the range 51%-75%"
+        "$comment": "VT-GEN-02a: Economic, network and technical/security parameter thresholds must be in the range 51%-75%"
       }
     ],
     "$comment": "dRepVotingThresholds[ppTechnicalGroup]"
@@ -572,19 +572,19 @@
     "predicates": [
       {
         "minValue": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: at least 50% here; this parameter's higher minimum makes it more than 50%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (this line checks at least 50%; the parameter's higher minimum makes it more than 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
-        "$comment": "VT-GEN-01: at most 100%"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100%"
       },
       {
         "minValue": { "numerator": 75, "denominator": 100 },
-        "$comment": "Governance parameter thresholds must be in the range 75%-90%"
+        "$comment": "VT-GEN-03: Governance parameter thresholds must be in the range 75%-90%"
       },
       {
         "maxValue": { "numerator": 90, "denominator": 100 },
-        "$comment": "Governance parameter thresholds must be in the range 75%-90%"
+        "$comment": "VT-GEN-03: Governance parameter thresholds must be in the range 75%-90%"
       }
     ],
     "$comment": "dRepVotingThresholds[ppGovGroup]"
@@ -599,7 +599,7 @@
       },
       {
         "notEqual": { "numerator": 50, "denominator": 100 },
-        "$comment": "VT-GEN-01: strictly greater than half"
+        "$comment": "VT-GEN-01: All thresholds must be greater than 50% and less than or equal to 100% (with the 50% minimum, this excludes exactly 50%)"
       },
       {
         "maxValue": { "numerator": 100, "denominator": 100 },
@@ -614,15 +614,15 @@
     "predicates": [
       {
         "minValue": 0,
-        "$comment": "committeeMinSize must not be negative"
+        "$comment": "CMS-01: committeeMinSize must not be negative"
       },
       {
         "minValue": 3,
-        "$comment": "committeeMinSize must not be lower than 3"
+        "$comment": "CMS-02: committeeMinSize must not be lower than 3"
       },
       {
         "maxValue": 10,
-        "$comment": "committeeMinSize must not exceed 10"
+        "$comment": "CMS-03: committeeMinSize must not exceed 10"
       }
     ],
     "$comment": "committeeMinSize"
@@ -633,19 +633,19 @@
     "predicates": [
       {
         "notEqual": 0,
-        "$comment": "committeeMaxTermLength must not be zero"
+        "$comment": "CMTL-01a: committeeMaxTermLength must not be zero"
       },
       {
         "minValue": 0,
-        "$comment": "committeeMaxTermLength must not negative"
+        "$comment": "CMTL-02a: committeeMaxTermLength must not be negative"
       },
       {
         "minValue": 18,
-        "$comment": "committeeMaxTermLength must not be lower than 18 epochs (90 days, or approximately 3 months)"
+        "$comment": "CMTL-03a: committeeMaxTermLength must not be lower than 18 epochs (90 days, or approximately 3 months)"
       },
       {
         "maxValue": 293,
-        "$comment": "committeeMaxTermLength must not exceed 293 epochs (approximately 4 years)"
+        "$comment": "CMTL-04a: committeeMaxTermLength must not exceed 293 epochs (approximately 4 years)"
       }
     ],
     "$comment": "committeeMaxTermLength"
@@ -656,11 +656,11 @@
     "predicates": [
       {
         "minValue": 1,
-        "$comment": "govActionLifetime must not be lower than 1 epoch (5 days)"
+        "$comment": "GAL-01: govActionLifetime must not be lower than 1 epoch (5 days)"
       },
       {
         "maxValue": 15,
-        "$comment": "govActionLifetime must not exceed than 15 epochs (75 days)"
+        "$comment": "GAL-02: govActionLifetime must not exceed 15 epochs (75 days)"
       }
     ],
     "$comment": "govActionLifetime"
@@ -671,11 +671,11 @@
     "predicates": [
       {
         "maxValue": 32768,
-        "$comment": "maxTxSize must not exceed 32,768 Bytes (32KB)"
+        "$comment": "MTS-01: maxTxSize must not exceed 32,768 bytes (32KB)"
       },
       {
         "minValue": 0,
-        "$comment": "maxTxSize must not be negative"
+        "$comment": "MTS-02: maxTxSize must not be negative"
       }
     ],
     "$comment": "maxTxSize"
@@ -686,15 +686,15 @@
     "predicates": [
       {
         "minValue": 0,
-        "$comment": "govDeposit must not be negative"
+        "$comment": "GD-01: govDeposit must not be negative"
       },
       {
         "minValue": 1000000,
-        "$comment": "govDeposit must not be lower than 1,000,000 (1 ada)"
+        "$comment": "GD-02: govDeposit must not be lower than 1,000,000 (1 ada)"
       },
       {
         "maxValue": 10000000000000,
-        "$comment": "govDeposit must not exceed 10,000,000,000,000 (10 Million ada)"
+        "$comment": "GD-03a: govDeposit must not exceed 10,000,000,000,000 (10 million ada)"
       }
     ],
     "$comment": "govActionDeposit (govDeposit in v7)"
@@ -705,15 +705,15 @@
     "predicates": [
       {
         "minValue": 0,
-        "$comment": "dRepDeposit must not be negative"
+        "$comment": "DRD-01: dRepDeposit must not be negative"
       },
       {
         "minValue": 1000000,
-        "$comment": "dRepDeposit must not be lower than 1,000,000 (1 ada)"
+        "$comment": "DRD-02: dRepDeposit must not be lower than 1,000,000 (1 ada)"
       },
       {
         "maxValue": 100000000000,
-        "$comment": "dRepDeposit must not exceed 100,000,000,000 (100,000 ada)"
+        "$comment": "DRD-03: dRepDeposit must not exceed 100,000,000,000 (100,000 ada)"
       }
     ],
     "$comment": "dRepDeposit"
@@ -724,15 +724,15 @@
     "predicates": [
       {
         "minValue": 13,
-        "$comment": "dRepActivity must not be lower than 13 epochs (2 months)"
+        "$comment": "DRA-01: dRepActivity must not be lower than 13 epochs (65 days)"
       },
       {
         "maxValue": 37,
-        "$comment": "dRepActivity must not exceed 37 epochs (6 months)"
+        "$comment": "DRA-02: dRepActivity must not exceed 37 epochs (185 days)"
       },
       {
         "minValue": 0,
-        "$comment": "dRepActivity must not be negative"
+        "$comment": "DRA-03: dRepActivity must not be negative"
       }
     ],
     "$comment": "dRepActivity"
@@ -827,11 +827,11 @@
     "predicates": [
       {
         "minValue": { "numerator": 1, "denominator": 1 },
-        "$comment": "MPL-01: when set, not lower than 1"
+        "$comment": "MPL-01: maxPledgeLeverage, when set, must not be lower than 1"
       },
       {
         "maxValue": { "numerator": 10000, "denominator": 1 },
-        "$comment": "MPL-02: when set, not more than 10,000"
+        "$comment": "MPL-02: maxPledgeLeverage, when set, must not exceed 10,000"
       }
     ],
     "$comment": "maxPledgeLeverage (null accepted: MPL-03)"
@@ -857,11 +857,11 @@
     "predicates": [
       {
         "maxValue": 5000,
-        "$comment": "maxBlockHeaderSize must not exceed 5,000 Bytes"
+        "$comment": "MBHS-01: maxBlockHeaderSize must not exceed 5,000 bytes"
       },
       {
         "minValue": 0,
-        "$comment": "maxBlockHeaderSize must not be negative"
+        "$comment": "MBHS-02: maxBlockHeaderSize must not be negative"
       }
     ],
     "$comment": "maxBlockHeaderSize"
@@ -968,13 +968,13 @@
           },
           {
             "maxValue": 0,
-            "$comment": "MEBTS-08: zero"
+            "$comment": "MEBTS-08: maxEndorserBlockTxsSize must be either zero or at least 90,112 bytes (this alternative: zero)"
           }
         ],
         [
           {
             "minValue": 90112,
-            "$comment": "MEBTS-08: at least 90,112 bytes"
+            "$comment": "MEBTS-08: maxEndorserBlockTxsSize must be either zero or at least 90,112 bytes (this alternative: at least 90,112 bytes)"
           },
           {
             "maxValue": 12000000,
@@ -982,7 +982,7 @@
           }
         ]
       ],
-      "$comment": "MEBTS-08: zero, or 90,112 through 12,000,000 bytes"
+      "$comment": "MEBTS-08: maxEndorserBlockTxsSize must be either zero or at least 90,112 bytes (with MEBTS-03's ceiling: zero, or 90,112 through 12,000,000 bytes)"
     },
     "$comment": "maxEndorserBlockTxsSize"
   },
@@ -1037,15 +1037,15 @@
     "predicates": [
       {
         "minValue": 1000000,
-        "$comment": "stakeAddressDeposit must not be lower than 1,000,000 (1 ada)"
+        "$comment": "SAD-01: stakeAddressDeposit must not be lower than 1,000,000 (1 ada)"
       },
       {
         "maxValue": 5000000,
-        "$comment": "stakeAddressDeposit must not exceed 5,000,000 (5 ada)"
+        "$comment": "SAD-02: stakeAddressDeposit must not exceed 5,000,000 (5 ada)"
       },
       {
         "minValue": 0,
-        "$comment": "stakeAddressDeposit must not be negative"
+        "$comment": "SAD-03: stakeAddressDeposit must not be negative"
       }
     ],
     "$comment": "stakeAddressDeposit"
@@ -1056,15 +1056,15 @@
     "predicates": [
       {
         "minValue": 250000000,
-        "$comment": "stakePoolDeposit must not be lower than 250,000,000 (250 ada)"
+        "$comment": "SPD-01: stakePoolDeposit must not be lower than 250,000,000 (250 ada)"
       },
       {
         "maxValue": 500000000,
-        "$comment": "stakePoolDeposit must not exceed 500,000,000 (500 ada)"
+        "$comment": "SPD-02: stakePoolDeposit must not exceed 500,000,000 (500 ada)"
       },
       {
         "minValue": 0,
-        "$comment": "stakePoolDeposit must not be negative"
+        "$comment": "SPD-03: stakePoolDeposit must not be negative"
       }
     ],
     "$comment": "stakePoolDeposit"
@@ -1086,19 +1086,19 @@
     "predicates": [
       {
         "minValue": 250,
-        "$comment": "stakePoolTargetNum must not be lower than 250"
+        "$comment": "SPTN-01: stakePoolTargetNum must not be lower than 250"
       },
       {
         "maxValue": 2000,
-        "$comment": "stakePoolTargetNum must not exceed 2,000"
+        "$comment": "SPTN-02: stakePoolTargetNum must not exceed 2,000"
       },
       {
         "minValue": 0,
-        "$comment": "stakePoolTargetNum must not be negative"
+        "$comment": "SPTN-03: stakePoolTargetNum must not be negative"
       },
       {
         "notEqual": 0,
-        "$comment": "stakePoolTargetNum must not be zero"
+        "$comment": "SPTN-04: stakePoolTargetNum must not be zero"
       }
     ],
     "$comment": "stakePoolTargetNum"
@@ -1109,15 +1109,15 @@
     "predicates": [
       {
         "minValue": { "numerator": 1, "denominator": 10 },
-        "$comment": "poolPledgeInfluence must not be lower than 0.1"
+        "$comment": "PPI-01: poolPledgeInfluence must not be lower than 0.1"
       },
       {
         "maxValue": { "numerator": 10, "denominator": 10 },
-        "$comment": "poolPledgeInfluence must not exceed 1.0"
+        "$comment": "PPI-02: poolPledgeInfluence must not exceed 1.0"
       },
       {
         "minValue": { "numerator": 0, "denominator": 10 },
-        "$comment": "poolPledgeInfluence must not be negative"
+        "$comment": "PPI-03: poolPledgeInfluence must not be negative"
       }
     ],
     "$comment": "poolPledgeInfluence"
