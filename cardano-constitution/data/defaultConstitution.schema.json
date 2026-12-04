@@ -18,8 +18,14 @@
                         , "$comment": "If true, the proposed value may be unset (`Constr 1 []`), in which case it is accepted without checking any predicates;"
                         , "$comment": "or set (`Constr 0 [value]`), in which case `value` is checked against the type and predicates as usual."
                         },
-            "predicates": { "type": "array"
-                            , "items": { "$ref": "#/$defs/predKeyValue" }
+            "predicates": { "oneOf": [ { "$ref": "#/$defs/predicateList" },
+                                       { "type": "object",
+                                         "properties": { "anyOf": { "type": "array", "minItems": 1,
+                                                                    "items": { "$ref": "#/$defs/predicateList", "minItems": 1 } },
+                                                         "$comment": { "type": "string" } },
+                                         "required": ["anyOf"],
+                                         "additionalProperties": false } ]
+                            , "$comment": "Either a list of predicates that must all hold, or {anyOf: [list, ...]}, which accepts a value that meets every predicate of at least one list."
                             , "$comment": "Unknown Parameters and Parameters with no restrictions are treated differently:"
                             , "$comment": "An unknown parameter is not specified in the json file, whereas a no-restrictions parameter is specified with type any or with predicates==[]."
                           }
@@ -28,6 +34,7 @@
         "additionalProperties": false
     },
     "$defs": {
+        "predicateList": { "type": "array", "items": { "$ref": "#/$defs/predKeyValue" } },
         "predKeyValue": {"oneOf": [
             {"type": "object", "properties": {"minValue": { "$ref": "#/$defs/predValue"}, "$comment": { "type": "string" }}, "additionalProperties": false, "required": ["minValue"]},
             {"type": "object", "properties": {"maxValue": { "$ref": "#/$defs/predValue"}, "$comment": { "type": "string" }}, "additionalProperties": false, "required": ["maxValue"]},
@@ -51,6 +58,15 @@
             , "predicates": [{ "minValue": 1}, {"maxValue": 1 }]
             , "$comment": "Parameter should be least 1 and at most 1 ==> can only be 1"
             , "$comment": "A hard/frozen restriction on the parameter, because it cannot change as long as constitution remains the same"
+        }},
+        {"0": {
+            "type": "integer"
+            , "predicates": { "anyOf": [
+                [{ "minValue": 0 }, { "maxValue": 0 }],
+                [{ "minValue": 300000 }, { "maxValue": 600000 }]
+            ]}
+            , "$comment": "Alternatives: the value must meet every predicate of at least one of them"
+            , "$comment": "This allows zero, or any integer from 300000 through 600000 inclusive"
         }},
         {"0": {
             "type": "integer"
