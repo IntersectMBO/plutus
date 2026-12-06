@@ -608,10 +608,10 @@ d_numSites_190 v0 v1 v2 v3
         -> coe du_numSites'8242'_26 v0 v1 v3
       MAlonzo.Code.VerifiedCompilation.Trace.C_caseReduceT_26
         -> coe
-             MAlonzo.Code.VerifiedCompilation.UCaseReduce.d_numSitesCaseReduce_578
+             MAlonzo.Code.VerifiedCompilation.UCaseReduce.d_numSitesCaseReduce_642
              (coe (0 :: Integer)) (coe v0) (coe v1)
              (coe
-                MAlonzo.Code.VerifiedCompilation.UCaseReduce.du_sound_568
+                MAlonzo.Code.VerifiedCompilation.UCaseReduce.du_sound_632
                 (coe (0 :: Integer)) (coe v0))
       MAlonzo.Code.VerifiedCompilation.Trace.C_letFloatOutT_28
         -> coe
@@ -761,7 +761,7 @@ du_tail_270 v0
 d_reportPasses_280 ::
   Integer ->
   MAlonzo.Code.VerifiedCompilation.Trace.T_NonEmptySep_104
-    (MAlonzo.Code.Utils.T__'215'__436
+    (MAlonzo.Code.Utils.T__'215'__442
        (MAlonzo.Code.Utils.T_Either_6
           MAlonzo.Code.VerifiedCompilation.Trace.T_UncertifiedOptTag_4
           MAlonzo.Code.VerifiedCompilation.Trace.T_CertifiedOptTag_12)
@@ -775,9 +775,9 @@ d_reportPasses_280 v0 v1 v2 v3
   = case coe v1 of
       MAlonzo.Code.VerifiedCompilation.Trace.C_cons_110 v4 v5 v6
         -> case coe v5 of
-             MAlonzo.Code.Utils.C__'44'__450 v7 v8
+             MAlonzo.Code.Utils.C__'44'__456 v7 v8
                -> case coe v2 of
-                    MAlonzo.Code.Utils.C__'44'__450 v9 v10
+                    MAlonzo.Code.Utils.C__'44'__456 v9 v10
                       -> coe
                            MAlonzo.Code.Data.String.Base.d__'43''43'__20 d_hl_8
                            (coe

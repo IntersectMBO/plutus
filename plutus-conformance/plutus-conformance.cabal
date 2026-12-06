@@ -40,12 +40,15 @@ common lang
     -Wincomplete-record-updates -Wredundant-constraints -Widentities
     -Wunused-packages -Wmissing-deriving-strategies
 
+  if impl(ghc >=9.8)
+    ghc-options: -Wno-x-partial
+
 common os-support
   if (impl(ghcjs) || os(windows))
     buildable: False
 
 common ghc-version-support
-  if (impl(ghc <9.6) || impl(ghc >=9.7))
+  if !((impl(ghc >=9.6) && impl(ghc <9.7)) || (impl(ghc >=9.12) && impl(ghc <9.13)))
     buildable: False
 
 library
@@ -61,10 +64,10 @@ library
     , directory
     , filepath
     , mtl
-    , plutus-core                      ^>=1.71
+    , plutus-core                      ^>=1.72
     , plutus-core:flat
     , plutus-core:plutus-core-testlib
-    , plutus-ledger-api                ^>=1.71
+    , plutus-ledger-api                ^>=1.72
     , tagged
     , tasty
     , tasty-expected-failure
@@ -88,7 +91,7 @@ test-suite haskell-conformance
   build-depends:
     , base                >=4.9   && <5
     , plutus-conformance
-    , plutus-core         ^>=1.71
+    , plutus-core         ^>=1.72
 
 test-suite haskell-steppable-conformance
   import:         lang, os-support
@@ -100,7 +103,7 @@ test-suite haskell-steppable-conformance
   build-depends:
     , base                >=4.9   && <5
     , plutus-conformance
-    , plutus-core         ^>=1.71
+    , plutus-core         ^>=1.72
 
 test-suite agda-conformance
   import:         lang, os-support, ghc-version-support
@@ -113,8 +116,24 @@ test-suite agda-conformance
     , aeson
     , base                >=4.9   && <5
     , plutus-conformance
-    , plutus-core         ^>=1.71
-    , plutus-metatheory   ^>=1.71
+    , plutus-core         ^>=1.72
+    , plutus-metatheory   ^>=1.72
+    , transformers
+
+executable generate-agda-conformance
+  import:         lang, os-support, ghc-version-support
+  main-is:        Main.hs
+  hs-source-dirs: agda-gen
+  build-depends:
+    , base                >=4.9   && <5
+    , bytestring
+    , containers
+    , directory
+    , filepath
+    , plutus-conformance
+    , plutus-core         ^>=1.72
+    , plutus-metatheory   ^>=1.72
+    , text
     , transformers
 
 test-suite conformance-consistency
@@ -130,7 +149,7 @@ test-suite conformance-consistency
     , directory
     , filepath
     , plutus-conformance
-    , plutus-core         ^>=1.71
+    , plutus-core         ^>=1.72
     , tasty
     , tasty-golden
     , tasty-hunit

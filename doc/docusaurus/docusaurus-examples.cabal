@@ -19,9 +19,12 @@ common lang
     -Wincomplete-record-updates -Wredundant-constraints -Widentities
     -Wunused-packages -Wmissing-deriving-strategies
 
+  if impl(ghc >=9.8)
+    ghc-options: -Wno-x-partial
+
 common ghc-version-support
   -- See the section on GHC versions in CONTRIBUTING
-  if (impl(ghc <9.6) || impl(ghc >=9.7))
+  if !((impl(ghc >=9.6) && impl(ghc <9.7)) || (impl(ghc >=9.12) && impl(ghc <9.13)))
     buildable: False
 
 common os-support
@@ -40,10 +43,10 @@ library docusaurus-code
 
   build-depends:
     , base               >=4.9   && <5
-    , plutus-core        ^>=1.71
-    , plutus-ledger-api  ^>=1.71
-    , plutus-tx          ^>=1.71
-    , plutus-tx-plugin   ^>=1.71
+    , plutus-core        ^>=1.72
+    , plutus-ledger-api  ^>=1.72
+    , plutus-tx          ^>=1.72
+    , plutus-tx-plugin   ^>=1.72
 
 executable example-cip57
   import:           lang, ghc-version-support, os-support
@@ -52,11 +55,11 @@ executable example-cip57
   default-language: Haskell2010
   other-modules:    Paths_docusaurus_examples
   build-depends:
-    , base               ^>=4.18
+    , base               >=4.9   && <5
     , containers
-    , plutus-ledger-api  ^>=1.71
-    , plutus-tx          ^>=1.71
-    , plutus-tx-plugin   ^>=1.71
+    , plutus-ledger-api  ^>=1.72
+    , plutus-tx          ^>=1.72
+    , plutus-tx-plugin   ^>=1.72
 
 executable example-evaluation
   import:           lang, ghc-version-support, os-support
@@ -65,10 +68,10 @@ executable example-evaluation
   default-language: Haskell2010
   other-modules:    Paths_docusaurus_examples
   build-depends:
-    , base                         ^>=4.18
-    , plutus-ledger-api            ^>=1.71
-    , plutus-tx                    ^>=1.71
-    , plutus-tx-plugin             ^>=1.71
+    , base                         >=4.9   && <5
+    , plutus-ledger-api            ^>=1.72
+    , plutus-tx                    ^>=1.72
+    , plutus-tx-plugin             ^>=1.72
     , plutus-tx:plutus-tx-testlib
     , text
 
@@ -85,11 +88,11 @@ executable example-builtin-array
   default-language: Haskell2010
   other-modules:    Paths_docusaurus_examples
   build-depends:
-    , base                         ^>=4.18
+    , base                         >=4.9   && <5
     , colourista
-    , plutus-core                  ^>=1.71
-    , plutus-tx                    ^>=1.71
-    , plutus-tx-plugin             ^>=1.71
+    , plutus-core                  ^>=1.72
+    , plutus-tx                    ^>=1.72
+    , plutus-tx-plugin             ^>=1.72
     , plutus-tx:plutus-tx-testlib
     , text
 
@@ -109,6 +112,6 @@ executable quickstart
     , base               >=4.9   && <5
     , base16-bytestring
     , bytestring
-    , plutus-ledger-api  ^>=1.71
-    , plutus-tx          ^>=1.71
-    , plutus-tx-plugin   ^>=1.71
+    , plutus-ledger-api  ^>=1.72
+    , plutus-tx          ^>=1.72
+    , plutus-tx-plugin   ^>=1.72

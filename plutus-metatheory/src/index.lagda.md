@@ -107,6 +107,45 @@ import Builtin.Integer.Base
 import Builtin.Integer.Properties
 ```
 
+Arrays are implemented simply as lists.
+
+```
+import Builtin.Array.Base
+import Builtin.Array.Properties
+```
+
+A ByteString library together with the Cardano-specific builtins
+on ByteStrings.
+
+```
+import Builtin.Binary
+import Builtin.ByteString.Base
+import Builtin.ByteString.Order
+import Builtin.ByteString
+import Builtin.ByteString.Properties
+```
+
+The specification of Data.
+
+```
+import Builtin.Data
+```
+
+The specification of Values.
+
+```
+import Builtin.Value.Base
+import Builtin.Value.Base.Properties
+import Builtin.Value.Union
+import Builtin.Value.Union.Properties
+import Builtin.Value.Nested
+import Builtin.Value.Nested.Properties
+import Builtin.Value.Data
+import Builtin.Value.Data.Properties
+import Builtin.Value
+import Builtin.Value.Properties
+```
+
 The types of the built-in operations are defined by a signature.
 These types are abstract, and they can be made concrete to obtain the different
 notions of type used in the formalisation.
@@ -225,5 +264,14 @@ translation relations and their (semi-)decision procedures.
 
 ```
 import VerifiedCompilation
+```
+
+## Conformance tests
+
+Unit tests generated from the UPLC evaluation conformance test cases
+(see `Conformance.Eval`).
+
+```
+import Conformance
 ```
 

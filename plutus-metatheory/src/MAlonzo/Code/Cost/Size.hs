@@ -21,6 +21,7 @@ import qualified MAlonzo.Code.Agda.Builtin.Bool
 import qualified MAlonzo.Code.Agda.Builtin.Int
 import qualified MAlonzo.Code.Agda.Builtin.String
 import qualified MAlonzo.Code.Agda.Builtin.Unit
+import qualified MAlonzo.Code.Builtin
 import qualified MAlonzo.Code.Builtin.Constant.AtomicType
 import qualified MAlonzo.Code.Builtin.Signature
 import qualified MAlonzo.Code.Cost.Base
@@ -38,25 +39,25 @@ d_integerSize_4 :: Integer -> Integer
 d_integerSize_4 = size
 -- Cost.Size.byteStringSize
 d_byteStringSize_6 ::
-  MAlonzo.Code.Utils.T_ByteString_426 -> Integer
+  MAlonzo.Code.Utils.T_ByteString_432 -> Integer
 d_byteStringSize_6 = size
 -- Cost.Size.g1ElementSize
 d_g1ElementSize_8 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_764 -> Integer
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_760 -> Integer
 d_g1ElementSize_8 = size
 -- Cost.Size.g2ElementSize
 d_g2ElementSize_10 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_768 -> Integer
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_764 -> Integer
 d_g2ElementSize_10 = size
 -- Cost.Size.mlResultElementSize
 d_mlResultElementSize_12 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_772 -> Integer
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_768 -> Integer
 d_mlResultElementSize_12 = size
 -- Cost.Size.dataSize
-d_dataSize_14 :: MAlonzo.Code.Utils.T_DATA_618 -> Integer
+d_dataSize_14 :: MAlonzo.Code.Utils.T_DATA_614 -> Integer
 d_dataSize_14 = size
 -- Cost.Size.dataNodeCount
-d_dataNodeCount_16 :: MAlonzo.Code.Utils.T_DATA_618 -> Integer
+d_dataNodeCount_16 :: MAlonzo.Code.Utils.T_DATA_614 -> Integer
 d_dataNodeCount_16 = size . DataNodeCount
 -- Cost.Size.boolSize
 d_boolSize_18 :: Bool -> Integer
@@ -70,15 +71,21 @@ d_stringSize_22 ::
   MAlonzo.Code.Agda.Builtin.String.T_String_6 -> Integer
 d_stringSize_22 = size
 -- Cost.Size.valueSize
-d_valueSize_24 :: MAlonzo.Code.Utils.T_Value_776 -> Integer
+d_valueSize_24 :: MAlonzo.Code.Utils.T_Value_772 -> Integer
 d_valueSize_24 = size
 -- Cost.Size.valueMaxDepth
-d_valueMaxDepth_26 :: MAlonzo.Code.Utils.T_Value_776 -> Integer
+d_valueMaxDepth_26 :: MAlonzo.Code.Utils.T_Value_772 -> Integer
 d_valueMaxDepth_26 = size . ValueMaxDepth
+-- Cost.Size.valueOuterSize
+d_valueOuterSize_28 :: MAlonzo.Code.Utils.T_Value_772 -> Integer
+d_valueOuterSize_28 = size . ValueOuterSize
+-- Cost.Size.valueOuterDepth
+d_valueOuterDepth_30 :: MAlonzo.Code.Utils.T_Value_772 -> Integer
+d_valueOuterDepth_30 = size . ValueOuterDepth
 -- Cost.Size.defaultConstantMeasure
-d_defaultConstantMeasure_28 ::
+d_defaultConstantMeasure_32 ::
   MAlonzo.Code.RawU.T_TmCon_204 -> Integer
-d_defaultConstantMeasure_28 v0
+d_defaultConstantMeasure_32 v0
   = case coe v0 of
       MAlonzo.Code.RawU.C_tmCon_208 v1 v2
         -> case coe v1 of
@@ -106,10 +113,10 @@ d_defaultConstantMeasure_28 v0
                       -> coe d_mlResultElementSize_12 v2
                     _ -> MAlonzo.RTE.mazUnreachableError
              MAlonzo.Code.Builtin.Signature.C_list_16 v4
-               -> coe MAlonzo.Code.Utils.du_length_490 (coe v2)
+               -> coe MAlonzo.Code.Utils.du_length_496 (coe v2)
              MAlonzo.Code.Builtin.Signature.C_array_20 v4
                -> let v5
-                        = coe MAlonzo.Code.Utils.d_HSlengthOfArray_606 erased v2 in
+                        = coe MAlonzo.Code.Builtin.d_HSlengthOfArray_462 erased v2 in
                   coe
                     (case coe v5 of
                        0 -> coe (1 :: Integer)
@@ -120,21 +127,21 @@ d_defaultConstantMeasure_28 v0
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Cost.Size.defaultValueMeasure
-d_defaultValueMeasure_86 ::
+d_defaultValueMeasure_90 ::
   MAlonzo.Code.Untyped.CEK.T_Value_14 -> Integer
-d_defaultValueMeasure_86 v0
+d_defaultValueMeasure_90 v0
   = let v1 = 0 :: Integer in
     coe
       (case coe v0 of
          MAlonzo.Code.Untyped.CEK.C_V'45'con_50 v2 v3
            -> coe
-                d_defaultConstantMeasure_28
+                d_defaultConstantMeasure_32
                 (coe MAlonzo.Code.RawU.C_tmCon_208 (coe v2) (coe v3))
          _ -> coe v1)
 -- Cost.Size.valueMaxDepthMeasure
-d_valueMaxDepthMeasure_92 ::
+d_valueMaxDepthMeasure_96 ::
   MAlonzo.Code.Untyped.CEK.T_Value_14 -> Integer
-d_valueMaxDepthMeasure_92 v0
+d_valueMaxDepthMeasure_96 v0
   = let v1 = 0 :: Integer in
     coe
       (case coe v0 of
@@ -147,10 +154,42 @@ d_valueMaxDepthMeasure_92 v0
                        _ -> coe v1
                 _ -> coe v1
          _ -> coe v1)
--- Cost.Size.dataNodeCountMeasure
-d_dataNodeCountMeasure_96 ::
+-- Cost.Size.valueOuterSizeMeasure
+d_valueOuterSizeMeasure_100 ::
   MAlonzo.Code.Untyped.CEK.T_Value_14 -> Integer
-d_dataNodeCountMeasure_96 v0
+d_valueOuterSizeMeasure_100 v0
+  = let v1 = 0 :: Integer in
+    coe
+      (case coe v0 of
+         MAlonzo.Code.Untyped.CEK.C_V'45'con_50 v2 v3
+           -> case coe v2 of
+                MAlonzo.Code.Builtin.Signature.C_atomic_12 v5
+                  -> case coe v5 of
+                       MAlonzo.Code.Builtin.Constant.AtomicType.C_aValue_20
+                         -> coe d_valueOuterSize_28 v3
+                       _ -> coe v1
+                _ -> coe v1
+         _ -> coe v1)
+-- Cost.Size.valueOuterDepthMeasure
+d_valueOuterDepthMeasure_104 ::
+  MAlonzo.Code.Untyped.CEK.T_Value_14 -> Integer
+d_valueOuterDepthMeasure_104 v0
+  = let v1 = 0 :: Integer in
+    coe
+      (case coe v0 of
+         MAlonzo.Code.Untyped.CEK.C_V'45'con_50 v2 v3
+           -> case coe v2 of
+                MAlonzo.Code.Builtin.Signature.C_atomic_12 v5
+                  -> case coe v5 of
+                       MAlonzo.Code.Builtin.Constant.AtomicType.C_aValue_20
+                         -> coe d_valueOuterDepth_30 v3
+                       _ -> coe v1
+                _ -> coe v1
+         _ -> coe v1)
+-- Cost.Size.dataNodeCountMeasure
+d_dataNodeCountMeasure_108 ::
+  MAlonzo.Code.Untyped.CEK.T_Value_14 -> Integer
+d_dataNodeCountMeasure_108 v0
   = let v1 = 0 :: Integer in
     coe
       (case coe v0 of
@@ -164,9 +203,9 @@ d_dataNodeCountMeasure_96 v0
                 _ -> coe v1
          _ -> coe v1)
 -- Cost.Size.numBytesAsWords
-d_numBytesAsWords_100 ::
+d_numBytesAsWords_112 ::
   MAlonzo.Code.Untyped.CEK.T_Value_14 -> Integer
-d_numBytesAsWords_100 v0
+d_numBytesAsWords_112 v0
   = let v1 = 0 :: Integer in
     coe
       (case coe v0 of
