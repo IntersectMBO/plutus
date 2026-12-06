@@ -480,6 +480,34 @@ instance
   KnownBuiltinTypeIn DefaultUni term Value
   => ReadKnownIn DefaultUni term Value
 
+{- Note [Sharing Bool constants]
+There are only two 'Bool' constants, so we can reuse them whenever a builtin returns a 'Bool'.
+Sharing them lets GHC reuse the 'ValueOf' and the other wrappers that 'makeKnown' puts around them,
+avoiding allocations on each call.
+
+'Some' here comes from "Data.Some.Newtype". It uses 'unsafeCoerce' to hide the type of the value
+without allocating another wrapper. GHC represents this coercion as a case on 'unsafeEqualityProof'.
+The case disappears before runtime, but it can prevent GHC from sharing the surrounding code.
+
+'falseSomeValue' and 'trueSomeValue' define the whole 'Some' value outside 'makeKnown'. This keeps
+the coercion out of the way when GHC specializes 'makeKnown', allowing the subsequent wrappers
+produced by 'pure . fromConstant to be shared too.
+
+An alternative approach is to simply drop "Data.Some.Newtype.Some" so there's no coercions getting
+in the way. This was implemented in github.com/IntersectMBO/plutus/pull/8049 and it did work for
+all built-in types, however it was a much more invasive change that produced only a marginally
+better outcome (because only boolean constants sharing really matters performance-wise), so we chose
+the easy option of working around the coercions instead.
+-}
+
+-- See Note [Sharing Bool constants].
+falseSomeValue :: Some (ValueOf DefaultUni)
+falseSomeValue = Some $ ValueOf DefaultUniBool False
+
+-- See Note [Sharing Bool constants].
+trueSomeValue :: Some (ValueOf DefaultUni)
+trueSomeValue = Some $ ValueOf DefaultUniBool True
+
 instance
   KnownBuiltinTypeIn DefaultUni term Integer
   => MakeKnownIn DefaultUni term Integer
@@ -495,6 +523,11 @@ instance
 instance
   KnownBuiltinTypeIn DefaultUni term Bool
   => MakeKnownIn DefaultUni term Bool
+  where
+  -- See Note [Sharing Bool constants].
+  makeKnown False = pure $ fromConstant falseSomeValue
+  makeKnown True = pure $ fromConstant trueSomeValue
+  {-# INLINE makeKnown #-}
 instance
   KnownBuiltinTypeIn DefaultUni term Data
   => MakeKnownIn DefaultUni term Data
