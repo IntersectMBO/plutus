@@ -480,13 +480,27 @@ instance
   KnownBuiltinTypeIn DefaultUni term Value
   => ReadKnownIn DefaultUni term Value
 
--- With GHC 9.6, fromValue True/False leaves Some's unsafeEqualityProof case in makeKnown.
--- Its coercion binder prevents floating the surrounding value and result constructors, and
--- GHC does not float the whole case out of a strict context. These CAFs contain the coercion,
--- allowing the outer constructors to be shared after specialization.
+{- Note [Sharing Bool constants]
+There are only two 'Bool' constants, so we can reuse them whenever a builtin returns a 'Bool'.
+Sharing them lets GHC reuse the 'ValueOf' and the other wrappers that 'makeKnown' puts around them,
+avoiding allocations on each call.
+
+'Some' here comes from "Data.Some.Newtype". It uses 'unsafeCoerce' to hide the type of the value
+without allocating another wrapper. GHC represents this coercion as a case on 'unsafeEqualityProof'.
+The case disappears before runtime, but it can prevent GHC from sharing the surrounding code.
+
+An alternative approach is to simply drop "Data.Some.Newtype.Some" so there's no coercions getting
+in the way. This was implemented in github.com/IntersectMBO/plutus/pull/8049 and it did work for
+all built-in types, however it was a much more invasive change that produced only a marginally
+better outcome (because only boolean constants sharing really matters performance-wise), so we chose
+the easy option of working around the coercions instead.
+-}
+
+-- See Note [Sharing Bool constants].
 falseSomeValue :: Some (ValueOf DefaultUni)
 falseSomeValue = Some $ ValueOf DefaultUniBool False
 
+-- See Note [Sharing Bool constants].
 trueSomeValue :: Some (ValueOf DefaultUni)
 trueSomeValue = Some $ ValueOf DefaultUniBool True
 
@@ -506,6 +520,7 @@ instance
   KnownBuiltinTypeIn DefaultUni term Bool
   => MakeKnownIn DefaultUni term Bool
   where
+  -- See Note [Sharing Bool constants].
   makeKnown False = pure $ fromConstant falseSomeValue
   makeKnown True = pure $ fromConstant trueSomeValue
   {-# INLINE makeKnown #-}
