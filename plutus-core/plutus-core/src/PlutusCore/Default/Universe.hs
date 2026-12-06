@@ -489,6 +489,10 @@ avoiding allocations on each call.
 without allocating another wrapper. GHC represents this coercion as a case on 'unsafeEqualityProof'.
 The case disappears before runtime, but it can prevent GHC from sharing the surrounding code.
 
+'falseSomeValue' and 'trueSomeValue' define the whole 'Some' value outside 'makeKnown'. This keeps
+the coercion out of the way when GHC specializes 'makeKnown', allowing the subsequent wrappers
+produced by 'pure . fromConstant to be shared too.
+
 An alternative approach is to simply drop "Data.Some.Newtype.Some" so there's no coercions getting
 in the way. This was implemented in github.com/IntersectMBO/plutus/pull/8049 and it did work for
 all built-in types, however it was a much more invasive change that produced only a marginally
