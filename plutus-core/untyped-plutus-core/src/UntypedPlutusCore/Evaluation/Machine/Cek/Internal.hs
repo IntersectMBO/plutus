@@ -893,10 +893,11 @@ the recursive return boundary, avoiding an intermediate value allocation.
 
 Application exposes its function-constructor dispatch. This allows computing an argument
 under a known lambda or builtin to retain the function's fields across the recursive
-computing boundary. Lambda entry is shared through enterLambda, which becomes a local join
-point. Its permanent NOINLINE bounds specialization on environment shapes. Environment
-construction stays inside the join before it jumps to computing; a separate opaque helper
-for constructing the environment would introduce a call and return on lambda application.
+computing boundary. Lambda entry also inlines, so applying a lambda with a known remaining
+argument stack can jump straight to computing specialized for that stack. Sharing lambda
+entry through an opaque worker would instead require boxing the context and redispatching
+on it when the body returns. The environment alias in computing bounds specialization
+without hiding the context; see Note [CEK environment specialization barrier].
 
 Builtin saturation dispatch is exposed, while applying and forcing share builtinResultRec.
 Builtin failures report only the builtin name, so this worker does not receive the
@@ -917,11 +918,48 @@ can recur with the builtin fields and remaining argument stack, without intermed
 or frame boxes. This retains specialization of repeated partial applications while sharing
 the larger returning code after saturated results.
 
-The other recursive workers use NOINLINE [0]: they cannot inline before phase 0 but remain
+The recursive workers use NOINLINE [0]: they cannot inline before phase 0 but remain
 eligible for SpecConstr. Nine specializations permit the seven nonempty context shapes and
 the known-lambda and known-builtin argument contexts in computing. Their definitions fully
 apply the step functions; partial applications can retain higher-order calls instead of
 recursive jumps. The workers stay local, sharing the machine parameters across transitions.
+-}
+
+{- Note [CEK environment specialization barrier]
+Inlining enterLambda exposes both the remaining context and the environment constructed by
+Env.cons. Specializing computeCekRec for a known context can eliminate an intermediate frame
+and its dispatch. Specializing it for RAList constructors can instead multiply the computing
+workers by environment shapes, increasing code size and using specialization slots that
+would otherwise retain useful context and value constructors.
+
+The local NOINLINE env' alias inside computeCekRec separates these two kinds of information.
+computeStep receives env' rather than env, so its environment inspection does not directly
+expose constructor scrutiny of the recursive worker's env parameter to SpecConstr. The
+context and value constructors remain visible. This is a local barrier in the CEK engine,
+not a restriction on specializing RAList operations throughout the library. In particular,
+Env.cons and lookupVarName still inline; constructing or looking up an environment does not
+require a new ordinary helper call.
+
+The alias encloses the whole computeStep call:
+
+    let env' = env
+        {-# NOINLINE env' #-}
+     in computeStep ... ctx env' term
+
+Its scope matters. Passing (let env' = env; ... in env') as the environment argument instead
+can turn the alias into a zero-argument join inside an updatable thunk. That form adds an
+environment thunk and does not prevent the unwanted computing specializations. Putting the
+barrier only around Env.cons in enterLambda is also insufficient: known empty environments
+can still reach computing through other transitions and consume specialization slots.
+The barrier belongs at the recursive computing boundary shared by these transitions.
+
+The bang on the original env parameter preserves its evaluatedness before introducing the
+alias. This does not defer environment construction or force the argument value stored in
+it. With GHC 9.6.7 the enclosing alias survives long enough to constrain SpecConstr, then
+disappears before final STG without a runtime call or thunk. Computing retains the seven
+nonempty context specializations and the two known-lambda/known-builtin argument contexts.
+These are properties of the generated code to check when changing the compiler or these
+boundaries: NOINLINE alone is not a general guarantee about constructor specialization.
 -}
 
 type CekCompute uni fun ann s =
@@ -972,17 +1010,20 @@ enterComputeCek !ctx0 !env0 !term0 =
   where
     computeCekRec :: CekCompute uni fun ann s
     computeCekRec !ctx !env !term =
-      computeStep
-        computeCekRec
-        ( returnStep
+      -- See Note [CEK environment specialization barrier].
+      let env' = env
+          {-# NOINLINE env' #-}
+       in computeStep
             computeCekRec
-            returnCekRec
-            (forceStep computeCekRec returnCekRec builtinResultRec)
-            (applyStep enterLambda returnCekRec builtinResultRec)
-        )
-        ctx
-        env
-        term
+            ( returnStep
+                computeCekRec
+                returnCekRec
+                (forceStep computeCekRec returnCekRec builtinResultRec)
+                (applyStep enterLambda returnCekRec builtinResultRec)
+            )
+            ctx
+            env'
+            term
     {-# NOINLINE [0] computeCekRec #-}
 
     returnCekRec :: CekReturn uni fun ann s
@@ -1004,7 +1045,7 @@ enterComputeCek !ctx0 !env0 !term0 =
       -> CekValue uni fun ann
       -> CekM uni fun s (DischargeResult uni fun)
     enterLambda !ctx !body !env arg = computeCekRec ctx (Env.cons arg env) body
-    {-# NOINLINE enterLambda #-}
+    {-# INLINE enterLambda #-}
 
     builtinResultRec
       :: Context uni fun ann
