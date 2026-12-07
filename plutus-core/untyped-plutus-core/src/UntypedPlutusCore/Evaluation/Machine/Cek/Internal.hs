@@ -899,10 +899,9 @@ construction stays inside the join before it jumps to computing; a separate opaq
 for constructing the environment would introduce a call and return on lambda application.
 
 Builtin saturation dispatch is exposed, while applying and forcing each have a shared
-result worker. These workers receive the original operands, constructing the discharged
-application or force term only on failure. Passing an already assembled error term across
-that boundary can allocate a thunk even when the builtin succeeds. Budget spending still
-precedes inspecting the builtin result, and logging preserves its original order.
+result worker. Builtin failures report only the builtin name, so these workers do not
+receive the discharged application or force term. Budget spending precedes inspecting
+the builtin result, and logging preserves its original order.
 The result workers become local join points, sharing the machine parameters and jumping
 straight to returning. A separate operation that returns a value would introduce argument
 passing and a call-and-return boundary before returning can resume.
@@ -1001,36 +1000,21 @@ enterComputeCek =
     applyResultRec
       :: Context uni fun ann
       -> fun
-      -> NTerm uni fun ()
-      -> CekValue uni fun ann
       -> ExBudgetStream
       -> BuiltinResult (CekValue uni fun ann)
       -> CekM uni fun s (DischargeResult uni fun)
-    applyResultRec ctx fun funTerm arg budgets result =
-      builtinResultStep
-        returnCekRec
-        ctx
-        fun
-        (Apply () funTerm (dischargeResultToTerm $ dischargeCekValue arg))
-        budgets
-        result
+    applyResultRec ctx fun budgets result =
+      builtinResultStep returnCekRec ctx fun budgets result
     {-# NOINLINE [0] applyResultRec #-}
 
     forceResultRec
       :: Context uni fun ann
       -> fun
-      -> NTerm uni fun ()
       -> ExBudgetStream
       -> BuiltinResult (CekValue uni fun ann)
       -> CekM uni fun s (DischargeResult uni fun)
-    forceResultRec ctx fun term budgets result =
-      builtinResultStep
-        returnCekRec
-        ctx
-        fun
-        (Force () term)
-        budgets
-        result
+    forceResultRec ctx fun budgets result =
+      builtinResultStep returnCekRec ctx fun budgets result
     {-# NOINLINE [0] forceResultRec #-}
 
     computeStep
@@ -1148,7 +1132,6 @@ enterComputeCek =
       -> CekReturn uni fun ann s
       -> ( Context uni fun ann
            -> fun
-           -> NTerm uni fun ()
            -> ExBudgetStream
            -> BuiltinResult (CekValue uni fun ann)
            -> CekM uni fun s (DischargeResult uni fun)
@@ -1159,7 +1142,7 @@ enterComputeCek =
       let term' = Force () term
       case runtime of
         BuiltinExpectForce runtime' ->
-          builtinStep returnGo (resultGo ctx fun term) ctx fun term' runtime'
+          builtinStep returnGo (resultGo ctx fun) ctx fun term' runtime'
         _ ->
           throwErrorWithValue (StructuralError BuiltinTermArgumentExpectedMachineError) builtin
     forceStep _ _ _ !_ val =
@@ -1176,8 +1159,6 @@ enterComputeCek =
       -> CekReturn uni fun ann s
       -> ( Context uni fun ann
            -> fun
-           -> NTerm uni fun ()
-           -> CekValue uni fun ann
            -> ExBudgetStream
            -> BuiltinResult (CekValue uni fun ann)
            -> CekM uni fun s (DischargeResult uni fun)
@@ -1189,7 +1170,7 @@ enterComputeCek =
           term' = Apply () funTerm argTerm
       case runtime of
         BuiltinExpectArgument f ->
-          builtinStep returnGo (resultGo ctx fun funTerm arg) ctx fun term' $ f arg
+          builtinStep returnGo (resultGo ctx fun) ctx fun term' $ f arg
         _ ->
           throwErrorWithValue (StructuralError UnexpectedBuiltinTermArgumentMachineError) builtin
     applyStep _ _ _ !_ val _ =
@@ -1212,11 +1193,10 @@ enterComputeCek =
       :: CekReturn uni fun ann s
       -> Context uni fun ann
       -> fun
-      -> NTerm uni fun ()
       -> ExBudgetStream
       -> BuiltinResult (CekValue uni fun ann)
       -> CekM uni fun s (DischargeResult uni fun)
-    builtinResultStep returnGo ctx fun _term budgets0 getFXs = do
+    builtinResultStep returnGo ctx fun budgets0 getFXs = do
       let exCat = BBuiltinApp fun
           spendBudgets (ExBudgetLast budget) = spendBudget exCat budget
           spendBudgets (ExBudgetCons budget budgets) =

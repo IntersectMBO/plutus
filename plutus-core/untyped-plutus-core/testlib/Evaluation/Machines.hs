@@ -38,11 +38,11 @@ import PlutusCore.StdLib.Meta
 import PlutusCore.StdLib.Meta.Data.Function (etaExpand)
 
 import Data.Proxy (Proxy (..))
+import Data.Text (Text)
 import GHC.Exts
   ( fromList
   , fromString
   )
-import Data.Text (Text)
 import GHC.Ix
 import GHC.TypeNats (natVal)
 import Hedgehog hiding (Size, Var, eval)
@@ -50,6 +50,11 @@ import Test.Tasty
 import Test.Tasty.Extras
 import Test.Tasty.Golden
 import Test.Tasty.HUnit
+  ( assertEqual
+  , assertFailure
+  , testCase
+  , (@?=)
+  )
 import Test.Tasty.Hedgehog
 
 testMachine
