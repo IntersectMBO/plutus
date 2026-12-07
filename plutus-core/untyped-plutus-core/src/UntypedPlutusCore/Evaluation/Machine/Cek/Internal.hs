@@ -898,13 +898,19 @@ point. Its permanent NOINLINE bounds specialization on environment shapes. Envir
 construction stays inside the join before it jumps to computing; a separate opaque helper
 for constructing the environment would introduce a call and return on lambda application.
 
-Builtin saturation dispatch is exposed, while applying and forcing each have a shared
-result worker. Builtin failures report only the builtin name, so these workers do not
-receive the discharged application or force term. Budget spending precedes inspecting
+Builtin saturation dispatch is exposed, while applying and forcing share builtinResultRec.
+Builtin failures report only the builtin name, so this worker does not receive the
+discharged application or force term. Budget spending precedes inspecting
 the builtin result, and logging preserves its original order.
-The result workers become local join points, sharing the machine parameters and jumping
+The result worker becomes a local join point, sharing the machine parameters and jumping
 straight to returning. A separate operation that returns a value would introduce argument
 passing and a call-and-return boundary before returning can resume.
+
+The workers preserve the strictness of their evaluated inputs, including contexts and
+fields extracted from strict constructors. In particular, a strict result-worker context
+lets STG retain its evaluatedness across spending and logging, avoiding another evaluation
+check before returning. Builtin results, budget-stream tails and builtin term histories
+retain their original laziness.
 
 Saturated builtin results use the shared returning worker. Partial builtin applications
 can recur with the builtin fields and remaining argument stack, without intermediate value
@@ -951,25 +957,28 @@ enterComputeCek
   -> CekValEnv uni fun ann
   -> NTerm uni fun ann
   -> CekM uni fun s (DischargeResult uni fun)
-enterComputeCek =
+enterComputeCek !ctx0 !env0 !term0 =
   computeStep
     computeCekRec
     ( returnStep
         computeCekRec
         returnCekRec
-        (forceStep computeCekRec returnCekRec forceResultRec)
-        (applyStep enterLambda returnCekRec applyResultRec)
+        (forceStep computeCekRec returnCekRec builtinResultRec)
+        (applyStep enterLambda returnCekRec builtinResultRec)
     )
+    ctx0
+    env0
+    term0
   where
     computeCekRec :: CekCompute uni fun ann s
-    computeCekRec ctx env term =
+    computeCekRec !ctx !env !term =
       computeStep
         computeCekRec
         ( returnStep
             computeCekRec
             returnCekRec
-            (forceStep computeCekRec returnCekRec forceResultRec)
-            (applyStep enterLambda returnCekRec applyResultRec)
+            (forceStep computeCekRec returnCekRec builtinResultRec)
+            (applyStep enterLambda returnCekRec builtinResultRec)
         )
         ctx
         env
@@ -977,12 +986,12 @@ enterComputeCek =
     {-# NOINLINE [0] computeCekRec #-}
 
     returnCekRec :: CekReturn uni fun ann s
-    returnCekRec ctx val =
+    returnCekRec !ctx val =
       ( returnStep
           computeCekRec
           returnCekRec
-          (forceStep computeCekRec returnCekRec forceResultRec)
-          (applyStep enterLambda returnCekRec applyResultRec)
+          (forceStep computeCekRec returnCekRec builtinResultRec)
+          (applyStep enterLambda returnCekRec builtinResultRec)
       )
         ctx
         val
@@ -994,28 +1003,18 @@ enterComputeCek =
       -> CekValEnv uni fun ann
       -> CekValue uni fun ann
       -> CekM uni fun s (DischargeResult uni fun)
-    enterLambda ctx body env arg = computeCekRec ctx (Env.cons arg env) body
+    enterLambda !ctx !body !env arg = computeCekRec ctx (Env.cons arg env) body
     {-# NOINLINE enterLambda #-}
 
-    applyResultRec
+    builtinResultRec
       :: Context uni fun ann
       -> fun
       -> ExBudgetStream
       -> BuiltinResult (CekValue uni fun ann)
       -> CekM uni fun s (DischargeResult uni fun)
-    applyResultRec ctx fun budgets result =
+    builtinResultRec !ctx !fun !budgets result =
       builtinResultStep returnCekRec ctx fun budgets result
-    {-# NOINLINE [0] applyResultRec #-}
-
-    forceResultRec
-      :: Context uni fun ann
-      -> fun
-      -> ExBudgetStream
-      -> BuiltinResult (CekValue uni fun ann)
-      -> CekM uni fun s (DischargeResult uni fun)
-    forceResultRec ctx fun budgets result =
-      builtinResultStep returnCekRec ctx fun budgets result
-    {-# NOINLINE [0] forceResultRec #-}
+    {-# NOINLINE [0] builtinResultRec #-}
 
     computeStep
       :: CekCompute uni fun ann s
@@ -1184,7 +1183,7 @@ enterComputeCek =
            -> CekM uni fun s (DischargeResult uni fun)
          )
       -> CekBuiltin uni fun ann s
-    builtinStep returnGo resultGo ctx fun term runtime = case runtime of
+    builtinStep returnGo resultGo !ctx !fun term runtime = case runtime of
       BuiltinCostedResult budgets result -> resultGo budgets result
       _ -> returnGo ctx (VBuiltin fun term runtime)
     {-# INLINE builtinStep #-}
@@ -1196,7 +1195,7 @@ enterComputeCek =
       -> ExBudgetStream
       -> BuiltinResult (CekValue uni fun ann)
       -> CekM uni fun s (DischargeResult uni fun)
-    builtinResultStep returnGo ctx fun budgets0 getFXs = do
+    builtinResultStep returnGo !ctx !fun !budgets0 getFXs = do
       let exCat = BBuiltinApp fun
           spendBudgets (ExBudgetLast budget) = spendBudget exCat budget
           spendBudgets (ExBudgetCons budget budgets) =
