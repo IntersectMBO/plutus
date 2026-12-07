@@ -26,14 +26,13 @@ import UntypedPlutusCore qualified as UPLC
 import PlutusTx.IsData (toData, unstableMakeIsData)
 import PlutusTx.Prelude as Tx hiding ((*))
 
+import Cardano.Binary.FixedSizeCodec (rawEncodeFixedSized)
 import Cardano.Crypto.DSIGN.Class
   ( ContextDSIGN
   , DSIGNAlgorithm
   , Signable
   , deriveVerKeyDSIGN
   , genKeyDSIGN
-  , rawSerialiseSigDSIGN
-  , rawSerialiseVerKeyDSIGN
   , signDSIGN
   )
 import Cardano.Crypto.DSIGN.Ed25519 (Ed25519DSIGN)
@@ -108,11 +107,11 @@ mkInputs n toMsg hash =
     -- it's not big enough; 128 is big enough for everything here though.
     mkOneInput (seed1, seed2) =
       let signKey1 = genKeyDSIGN @v $ mkSeedFromBytes seed1
-          dataKey = rawSerialiseVerKeyDSIGN $ deriveVerKeyDSIGN signKey1 -- public key to be checked
+          dataKey = rawEncodeFixedSized $ deriveVerKeyDSIGN signKey1 -- public key to be checked
           dataKeyHash = hash dataKey :: ByteString
           signKey2 = genKeyDSIGN @v $ mkSeedFromBytes seed2 -- Signing key (private)
-          vkBytes = rawSerialiseVerKeyDSIGN $ deriveVerKeyDSIGN signKey2 -- Verification key (public)
-          sigBytes = rawSerialiseSigDSIGN $ signDSIGN () (toMsg dataKeyHash) signKey2
+          vkBytes = rawEncodeFixedSized $ deriveVerKeyDSIGN signKey2 -- Verification key (public)
+          sigBytes = rawEncodeFixedSized $ signDSIGN () (toMsg dataKeyHash) signKey2
        in (toBuiltin vkBytes, toBuiltin sigBytes, toBuiltin dataKeyHash, toBuiltin dataKey)
 
 mkInputsAsData :: Integer -> HashFun -> BuiltinData
