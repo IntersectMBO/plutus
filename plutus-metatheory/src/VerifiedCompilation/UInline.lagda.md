@@ -19,7 +19,7 @@ import Relation.Binary as Binary using (Decidable)
 open import Data.Empty using (⊥-elim)
 open import Data.Nat using (ℕ; suc; zero)
 open import Data.String using (String; _++_)
-open import Data.Fin using (Fin; suc; zero)
+open import Data.Fin using (Fin; suc; zero; #_)
 import Data.Fin as Fin using (_≟_)
 open import Data.List using (List; []; _∷_)
 open import Data.List.Relation.Binary.Pointwise.Base using (Pointwise)
@@ -32,7 +32,7 @@ open import RawU using (Untyped)
 open import Evaluator.Base using (prettyPrintUTm)
 open import Relation.Binary using (DecidableEquality)
 open import Relation.Nullary using (Dec; yes; no; ¬_)
-open import Untyped.RenamingSubstitution using (weaken)
+open import Untyped.RenamingSubstitution using (weaken; Ren)
 open import Data.Empty using (⊥)
 import Relation.Binary.PropositionalEquality as Eq
 open Eq using (_≡_; refl)
@@ -46,7 +46,7 @@ infix 4 _≽_
 infix 8 _↝
 
 variable
-  n m : ℕ
+  n m l : ℕ
 
 variable
   x y : Fin n
@@ -197,6 +197,132 @@ data Inline {n : ℕ} :
       Inline σ zz (case M Ms) (case M′ M′s)
 
   error : Inline σ zz error error
+```
+
+## Environment Contexts
+
+
+```
+data _⊸ᴱ_⊢ : ℕ → ℕ → Set where
+  □
+    : n ⊸ᴱ n ⊢
+
+  _⟨ƛ_⟩·_
+    : l ⊸ᴱ n ⊢
+    → m ⊸ᴱ suc l ⊢
+    → n ⊢
+    → m ⊸ᴱ n ⊢
+
+private variable
+  E E₁ E₂ : m ⊸ᴱ n ⊢
+
+infix 9 _⟨_⟩ᴱ
+
+_⟨_⟩ᴱ : m ⊸ᴱ n ⊢ → m ⊢ → n ⊢
+□ ⟨ M ⟩ᴱ = M
+(E₁ ⟨ƛ E₂ ⟩· N) ⟨ M ⟩ᴱ = E₁ ⟨ ƛ (E₂ ⟨ M ⟩ᴱ) ⟩ᴱ · N
+
+_↑ᴱ_ : Fin n → m ⊸ᴱ n ⊢ → Fin m
+x ↑ᴱ □ = x
+x ↑ᴱ (E₁ ⟨ƛ E₂ ⟩· _) = suc (x ↑ᴱ E₁) ↑ᴱ E₂
+```
+
+## Contexts determine a renaming
+
+```
+open import Untyped.OneHoleContext
+
+⊸-ren : m ⊸ n ⊢ → Ren n m
+⊸-ren □ x = x
+⊸-ren (ƛ C) x = ⊸-ren C (suc x)
+⊸-ren (C ·ₗ _) x = ⊸-ren C x
+⊸-ren (_ ·ᵣ C) x = ⊸-ren C x
+⊸-ren (force C) x = ⊸-ren C x
+⊸-ren (delay C) x = ⊸-ren C x
+⊸-ren (constr _ _ C _) x = ⊸-ren C x
+⊸-ren (caseₗ C _) x = ⊸-ren C x
+⊸-ren (caseᵣ _ _ C _) x = ⊸-ren C x
+
+infix 5 _↑ᶜ_
+
+_↑ᶜ_ : Fin n → m ⊸ n ⊢ → Fin m
+x ↑ᶜ □ = x
+x ↑ᶜ ƛ C = suc x ↑ᶜ C
+x ↑ᶜ (C ·ₗ _) = x ↑ᶜ C
+x ↑ᶜ (_ ·ᵣ C) = x ↑ᶜ C
+x ↑ᶜ force C = x ↑ᶜ C
+x ↑ᶜ delay C = x ↑ᶜ C
+x ↑ᶜ constr _ _ C _ = x ↑ᶜ C
+x ↑ᶜ caseₗ C _ = x ↑ᶜ C
+x ↑ᶜ caseᵣ _ _ C _ = x ↑ᶜ C
+```
+
+## Small-step
+
+```
+
+private variable
+  C : m ⊸ n ⊢
+
+infix 4 _↝_
+
+data _↝_ : n ⊢ → n ⊢ → Set where
+
+  replace :
+    --   (E₁ : l ⊸ᴱ n ⊢)
+    --   (E₂ : suc m ⊸ᴱ suc l ⊢)
+    --   (E : suc m ⊸ᴱ n ⊢)
+    --   (M : n ⊢)
+    -- {C : n ⊸ suc m ⊢}
+
+      E ≡ E₁ ⟨ƛ E₂ ⟩· M
+    → x ≡ zero ↑ᶜ C
+    → -------------------------------------------
+      E ⟨ C ⟨ ` x ⟩ ⟩ᴱ ↝ E ⟨ C ⟨ M ⟩ ⟩ᴱ
+
+--  drop :
+--    E ≡ E₁ ⟨ƛ E₂ ⟩· M
+--    ---------------------
+--    E ⟨ M ↑ᴱ E ⟩ᴱ ↝ E ⟨ C ⟨ M ⟩ ⟩ᴱ
+
+  compatible :
+      M ↝ N
+    → -----------------
+      C ⟨ M ⟩ ↝ C ⟨ N ⟩
+
+
+private module Examples where
+
+  -- (λx. (λy. λz. x y z) V) U W
+  M₀ : 0 ⊢ → 1 ⊢ → 0 ⊢ → 0 ⊢
+  M₀ U V W = (ƛ (ƛ (ƛ (` (# 2) · ` (# 1) · ` (# 0))) · V)) · U · W
+
+  -- replace z by W
+  -- (λx. (λy. λz. U y z) V) U W
+  M₁ : 0 ⊢ → 1 ⊢ → 0 ⊢ → 0 ⊢
+  M₁ U V W = (ƛ (ƛ (ƛ (` (# 2) · ` (# 1) · (weaken (weaken (weaken W))))) · V)) · U · W
+
+  M₀-M₁ : ∀ U V W → M₀ U V W ↝ M₁ U V W
+  M₀-M₁ U V W = {! !}
+
+  eq : ∀ U V W → M₀ U V W ↝ M₁ U V W
+  eq U V W = {! replace {E = E₀} {C = C₀} refl refl !}
+    where
+      E₀ : 3 ⊸ᴱ 0 ⊢
+      E₀ = (□ ⟨ƛ □ ⟨ƛ (□) ⟩· V ⟩· U) ⟨ƛ □ ⟩· W
+
+      C₀ : 3 ⊸ 3 ⊢
+      C₀ =  (` (# 2) · ` (# 1)) ·ᵣ □
+
+      _ : E₀ ⟨ C₀ ⟨ ` (# 0) ⟩ ⟩ᴱ ≡ M₀ U V W
+      _ = refl
+
+      _ : E₀ ⟨ C₀ ⟨ weaken (weaken (weaken W)) ⟩ ⟩ᴱ ≡ M₁ U V W
+      _ = refl
+
+      _ : zero ↑ᶜ C₀ ≡ zero
+      _ = ?
+
 ```
 
 # Check aided by hints
