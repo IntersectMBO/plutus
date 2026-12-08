@@ -109,6 +109,7 @@ import Data.Primitive.Array (Array (..))
 import Data.Proxy
 import Data.Semigroup (stimes)
 import Data.Text (Text)
+import GHC.Exts (noinline)
 import GHC.Generics
 import GHC.TypeLits
 import Prettyprinter
@@ -896,7 +897,7 @@ under a known lambda or builtin to retain the function's fields across the recur
 computing boundary. Lambda entry also inlines, so applying a lambda with a known remaining
 argument stack can jump straight to computing specialized for that stack. Sharing lambda
 entry through an opaque worker would instead require boxing the context and redispatching
-on it when the body returns. The environment alias in computing bounds specialization
+on it when the body returns. The environment barrier in computing bounds specialization
 without hiding the context; see Note [CEK environment specialization barrier].
 
 Builtin saturation and budget spending are exposed, while applying and forcing share
@@ -969,34 +970,30 @@ and its dispatch. Specializing it for RAList constructors can instead multiply t
 workers by environment shapes, increasing code size and using specialization slots that
 would otherwise retain useful context and value constructors.
 
-The local NOINLINE env' alias inside computeCekRec separates these two kinds of information.
-computeStep receives env' rather than env, so its environment inspection does not directly
-expose constructor scrutiny of the recursive worker's env parameter to SpecConstr. The
-context and value constructors remain visible. This is a local barrier in the CEK engine,
-not a restriction on specializing RAList operations throughout the library. In particular,
-Env.cons and lookupVarName still inline; constructing or looking up an environment does not
-require a new ordinary helper call.
+Passing noinline env to computeStep separates these two kinds of information. Its
+presence prevents environment inspection in computeStep from directly exposing constructor
+scrutiny of the recursive worker's env parameter to SpecConstr. The context and value
+constructors remain visible. This is a local barrier in the CEK engine, not a restriction
+on specializing RAList operations throughout the library. In particular, Env.cons and
+lookupVarName still inline; constructing or looking up an environment does not require a
+new ordinary helper call.
 
-The alias encloses the whole computeStep call:
+The barrier is on the environment passed into computeStep:
 
-    let env' = env
-        {-# NOINLINE env' #-}
-     in computeStep ... ctx env' term
+    computeStep ... ctx (noinline env) term
 
-Its scope matters. Passing (let env' = env; ... in env') as the environment argument instead
-can turn the alias into a zero-argument join inside an updatable thunk. That form adds an
-environment thunk and does not prevent the unwanted computing specializations. Putting the
-barrier only around Env.cons in enterLambda is also insufficient: known empty environments
+Putting it only around Env.cons in enterLambda is insufficient: known empty environments
 can still reach computing through other transitions and consume specialization slots.
 The barrier belongs at the recursive computing boundary shared by these transitions.
 
-The bang on the original env parameter preserves its evaluatedness before introducing the
-alias. This does not defer environment construction or force the argument value stored in
-it. With GHC 9.6.7 the enclosing alias survives long enough to constrain SpecConstr, then
-disappears before final STG without a runtime call or thunk. Computing retains the seven
-nonempty context specializations and the two known-lambda/known-builtin argument contexts.
-These are properties of the generated code to check when changing the compiler or these
-boundaries: NOINLINE alone is not a general guarantee about constructor specialization.
+The bang on the original env parameter preserves its evaluatedness before the barrier.
+This does not defer environment construction or force the argument value stored in it.
+GHC's wired-in noinline is erased during CorePrep. With GHC 9.6.7 it survives long enough
+to constrain SpecConstr, then disappears before final STG without a runtime call or thunk.
+Computing retains the seven nonempty context specializations and the two known-lambda/
+known-builtin argument contexts. These are properties of the generated code to check when
+changing the compiler or these boundaries: noinline is an inlining barrier, not a general
+guarantee about constructor specialization.
 -}
 
 type CekCompute uni fun ann s =
@@ -1048,19 +1045,17 @@ enterComputeCek !ctx0 !env0 !term0 =
     computeCekRec :: CekCompute uni fun ann s
     computeCekRec !ctx !env !term =
       -- See Note [CEK environment specialization barrier].
-      let env' = env
-          {-# NOINLINE env' #-}
-       in computeStep
+      computeStep
+        computeCekRec
+        ( returnStep
             computeCekRec
-            ( returnStep
-                computeCekRec
-                returnCekRec
-                (forceStep computeCekRec returnCekRec builtinResultStep)
-                (applyStep enterLambda returnCekRec builtinResultStep)
-            )
-            ctx
-            env'
-            term
+            returnCekRec
+            (forceStep computeCekRec returnCekRec builtinResultStep)
+            (applyStep enterLambda returnCekRec builtinResultStep)
+        )
+        ctx
+        (noinline env)
+        term
     {-# NOINLINE [0] computeCekRec #-}
 
     returnCekRec :: CekReturn uni fun ann s
