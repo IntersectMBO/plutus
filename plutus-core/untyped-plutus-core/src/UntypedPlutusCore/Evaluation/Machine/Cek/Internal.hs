@@ -899,13 +899,14 @@ entry through an opaque worker would instead require boxing the context and redi
 on it when the body returns. The environment alias in computing bounds specialization
 without hiding the context; see Note [CEK environment specialization barrier].
 
-Builtin saturation dispatch is exposed, while applying and forcing share builtinResultRec.
+Builtin saturation and budget spending are exposed, while applying and forcing share
+builtinResultRec for handling the result after spending. See Note [CEK builtin result boundary].
 Builtin failures report only the builtin name, so this worker does not receive the
-discharged application or force term. Budget spending precedes inspecting
-the builtin result, and logging preserves its original order.
-The result worker becomes a local join point, sharing the machine parameters and jumping
-straight to returning. A separate operation that returns a value would introduce argument
-passing and a call-and-return boundary before returning can resume.
+discharged application or force term. Budget spending precedes inspecting the builtin
+result, and logging preserves its original order. The result worker becomes a local join
+point, sharing the machine parameters and jumping straight to returning. A separate
+operation that returns a value would introduce argument passing and a call-and-return
+boundary before returning can resume.
 
 The workers preserve the strictness of their evaluated inputs, including contexts and
 fields extracted from strict constructors. In particular, a strict result-worker context
@@ -918,11 +919,47 @@ can recur with the builtin fields and remaining argument stack, without intermed
 or frame boxes. This retains specialization of repeated partial applications while sharing
 the larger returning code after saturated results.
 
-The recursive workers use NOINLINE [0]: they cannot inline before phase 0 but remain
+The computing and returning workers use NOINLINE [0]: they cannot inline before phase 0 but remain
 eligible for SpecConstr. Nine specializations permit the seven nonempty context shapes and
 the known-lambda and known-builtin argument contexts in computing. Their definitions fully
 apply the step functions; partial applications can retain higher-order calls instead of
 recursive jumps. The workers stay local, sharing the machine parameters across transitions.
+-}
+
+{- Note [CEK builtin result boundary]
+Applying a builtin saves its name and the current context across the call to its argument
+function. When budget spending is inlined at that call site, GHC can reuse those stack
+slots across the budget-spender call and the subsequent evaluation of the builtin result.
+Putting spending behind a shared join instead loses that connection: the join saves its
+name and context arguments again before calling the spender, even though its callers
+already saved them. These extra stores survive native code generation.
+
+The shared boundary therefore comes after spending. builtinResultStep inlines the budget
+loop, then calls builtinResultRec to inspect the result and handle success, logs or failure.
+The latter is strict in the result constructor, so GHC evaluates that constructor at the
+call site before entering the join. This preserves stack-slot reuse while keeping the
+result alternatives and their continuations shared. Inlining the entire result handler
+would also remove the redundant stores, but would duplicate those alternatives throughout
+the computing specializations.
+
+builtinResultRec uses permanent NOINLINE. NOINLINE [0] only delays inlining until phase 0;
+from then on, GHC's ordinary size heuristics apply. This handler is small enough that GHC
+inlines it in that final phase, duplicating the result alternatives across the callers.
+In a GHC 9.6.7 x86-64 comparison of otherwise identical implementations, NOINLINE [0] made
+the handler disappear from final STG and produced 298,439 bytes of module .text, whereas
+permanent NOINLINE kept the join and produced 276,479 bytes. These figures include inline
+information tables; they demonstrate the sharing difference, not a timing improvement.
+
+This differs from the computing and returning workers, whose NOINLINE [0] pragmas permit
+the context/value specialization that motivates those boundaries. Here the budget loop is
+already exposed, and the result alternatives are deliberately shared. Keeping this handler
+opaque preserves all nine computing specializations in the same compiler comparison.
+
+The context and builtin-name arguments retain their evaluatedness across spending and
+logging. The result is inspected only after all budgets have been spent; neither the
+success value nor the tail of the budget stream is forced early. Permanent NOINLINE still
+allows this boundary to become a local join, so it does not introduce an ordinary function
+call that returns a value to its caller.
 -}
 
 {- Note [CEK environment specialization barrier]
@@ -1001,8 +1038,8 @@ enterComputeCek !ctx0 !env0 !term0 =
     ( returnStep
         computeCekRec
         returnCekRec
-        (forceStep computeCekRec returnCekRec builtinResultRec)
-        (applyStep enterLambda returnCekRec builtinResultRec)
+        (forceStep computeCekRec returnCekRec builtinResultStep)
+        (applyStep enterLambda returnCekRec builtinResultStep)
     )
     ctx0
     env0
@@ -1018,8 +1055,8 @@ enterComputeCek !ctx0 !env0 !term0 =
             ( returnStep
                 computeCekRec
                 returnCekRec
-                (forceStep computeCekRec returnCekRec builtinResultRec)
-                (applyStep enterLambda returnCekRec builtinResultRec)
+                (forceStep computeCekRec returnCekRec builtinResultStep)
+                (applyStep enterLambda returnCekRec builtinResultStep)
             )
             ctx
             env'
@@ -1031,8 +1068,8 @@ enterComputeCek !ctx0 !env0 !term0 =
       ( returnStep
           computeCekRec
           returnCekRec
-          (forceStep computeCekRec returnCekRec builtinResultRec)
-          (applyStep enterLambda returnCekRec builtinResultRec)
+          (forceStep computeCekRec returnCekRec builtinResultStep)
+          (applyStep enterLambda returnCekRec builtinResultStep)
       )
         ctx
         val
@@ -1046,16 +1083,6 @@ enterComputeCek !ctx0 !env0 !term0 =
       -> CekM uni fun s (DischargeResult uni fun)
     enterLambda !ctx !body !env arg = computeCekRec ctx (Env.cons arg env) body
     {-# INLINE enterLambda #-}
-
-    builtinResultRec
-      :: Context uni fun ann
-      -> fun
-      -> ExBudgetStream
-      -> BuiltinResult (CekValue uni fun ann)
-      -> CekM uni fun s (DischargeResult uni fun)
-    builtinResultRec !ctx !fun !budgets result =
-      builtinResultStep returnCekRec ctx fun budgets result
-    {-# NOINLINE [0] builtinResultRec #-}
 
     computeStep
       :: CekCompute uni fun ann s
@@ -1230,27 +1257,35 @@ enterComputeCek !ctx0 !env0 !term0 =
     {-# INLINE builtinStep #-}
 
     builtinResultStep
-      :: CekReturn uni fun ann s
-      -> Context uni fun ann
+      :: Context uni fun ann
       -> fun
       -> ExBudgetStream
       -> BuiltinResult (CekValue uni fun ann)
       -> CekM uni fun s (DischargeResult uni fun)
-    builtinResultStep returnGo !ctx !fun !budgets0 getFXs = do
+    builtinResultStep !ctx !fun !budgets0 getFXs = do
       let exCat = BBuiltinApp fun
           spendBudgets (ExBudgetLast budget) = spendBudget exCat budget
           spendBudgets (ExBudgetCons budget budgets) =
             spendBudget exCat budget *> spendBudgets budgets
       spendBudgets budgets0
-      case getFXs of
-        BuiltinSuccess y -> returnGo ctx y
-        BuiltinSuccessWithLogs logs y -> do
-          ?cekEmitter logs
-          returnGo ctx y
-        BuiltinFailure logs err -> do
-          ?cekEmitter logs
-          throwBuiltinErrorWithCause (Builtin () fun) err
+      builtinResultRec ctx fun getFXs
     {-# INLINE builtinResultStep #-}
+
+    builtinResultRec
+      :: Context uni fun ann
+      -> fun
+      -> BuiltinResult (CekValue uni fun ann)
+      -> CekM uni fun s (DischargeResult uni fun)
+    -- See Note [CEK builtin result boundary].
+    builtinResultRec !ctx !fun getFXs = case getFXs of
+      BuiltinSuccess y -> returnCekRec ctx y
+      BuiltinSuccessWithLogs logs y -> do
+        ?cekEmitter logs
+        returnCekRec ctx y
+      BuiltinFailure logs err -> do
+        ?cekEmitter logs
+        throwBuiltinErrorWithCause (Builtin () fun) err
+    {-# NOINLINE builtinResultRec #-}
 
     -- Spend the budget accumulated for a number of machine steps.
     spendAccumulatedBudget :: CekM uni fun s ()
