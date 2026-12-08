@@ -76,25 +76,6 @@ maxValue configValue proposedValue = configValue Tx.>= proposedValue
 notEqual configValue proposedValue = configValue Tx./= proposedValue
 ```
 
-By default, every predicate listed for a parameter must hold. To accept a value that meets any one
-of several alternatives instead, list the alternatives under `anyOf`, each as its own list of
-predicates. A value is accepted if it meets every predicate of at least one alternative. For
-example, this accepts zero, or any value from 300,000 through 600,000:
-
-```json
-{
-  "type": "integer",
-  "predicates": {
-    "anyOf": [
-      [{ "minValue": 0 }, { "maxValue": 0 }],
-      [{ "minValue": 300000 }, { "maxValue": 600000 }]
-    ]
-  }
-}
-```
-
-`anyOf` must list at least one alternative, and no alternative may be empty.
-
 A parameter whose value is optional (a `Maybe`-like value, which a proposal may also set) is expressed in the `Config` by wrapping its rules with `ParamMaybe`.
 In JSON, it is expressed `"optional": true`.
 The predicates of such a parameter only apply when the proposal sets the value.
@@ -152,8 +133,8 @@ complies with **all** the following clauses:
 start checking each proposed parameter in the list against the `Config`.
 - S04. The Redeemer `BuiltinData` value is `UNSPECIFIED`.
 - S05. In all other cases of decoded `ScriptContext` return `FAIL`.
-- S06. Lookup in the `Config` the rules associated to the current `proposedParam`'s id and test these rules against the `proposedParam`'s value. If one or more tests fail => `FAIL`.
-Otherwise, set the next `proposedParam` in the list as the current one and continue to (F).
+- S06. Lookup in the `Config` the rules associated to the current `proposedParam`'s id and test these rules against the `proposedParam`'s value. The rules are alternative sets of predicates: if no set has all of its predicates hold => `FAIL`.
+Otherwise, set the next `proposedParam` in the list as the current one.
 - S07. If no `proposedParam` to check is left in the `proposedParams` list, `PASS` and no more checks left.
 - S08. If a `proposedParam`'s id is not found in the `Config` => `FAIL`. This can happen if the parameter is unknown, or is known but wrongfully omitten from the config file.
 - S09. If the `Config` says `{type: any}` under a given `proposedParam` , then do not try to decode the value of the `proposedParam`, but simply `PASS` and continue to next check.
@@ -161,7 +142,7 @@ Otherwise, set the next `proposedParam` in the list as the current one and conti
 the encoding of the `proposedParam` value does not match the expected encoding of that type, `FAIL`.
 - S11. In case of expected type `list`, if more or less than the expected length of the list elements are proposed, `FAIL`.
 - S12. If the `Config` says `{optional: true}` under a given `proposedParam` (i.e. `ParamMaybe`), then the `proposedParam` value must be encoded either as `Constr 1 []` (the parameter is being unset), in which case `PASS` without decoding or testing anything else for this `proposedParam`,
-or as `Constr 0 [value]` (the parameter is being set), in which case continue checking `value` against the wrapped rules as per S09-S11.
+or as `Constr 0 [value]` (the parameter is being set), in which case continue checking `value` against the wrapped rules as per S06 and S09-S11.
 
 ### Legend
 
