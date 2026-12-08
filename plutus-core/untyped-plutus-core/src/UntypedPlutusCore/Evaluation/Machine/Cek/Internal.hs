@@ -900,15 +900,14 @@ entry through an opaque worker would instead require boxing the context and redi
 on it when the body returns. The environment barrier in computing bounds specialization
 without hiding the context; see Note [CEK environment specialization barrier].
 
-Builtin saturation, budget spending and result dispatch are exposed. Ordinary success jumps
-straight to returning; logged success and failure use shared helpers after spending.
-See Note [CEK builtin result boundary]. Builtin failures report only the builtin name,
-so the failure helper does not receive the discharged application or force term. Budget
-spending precedes inspecting the builtin result, and logging preserves its original order.
-The helpers become local join points, sharing the machine parameters. The logged-success
-helper jumps straight to returning after emitting logs. A separate operation that returns
-a value would introduce argument passing and a call-and-return boundary before returning
-can resume.
+Builtin saturation and budget spending are exposed, while applying and forcing share
+builtinResultRec for handling the result after spending. See Note [CEK builtin result boundary].
+Builtin failures report only the builtin name, so this worker does not receive the
+discharged application or force term. Budget spending precedes inspecting the builtin
+result, and logging preserves its original order. The result worker becomes a local join
+point, sharing the machine parameters and jumping straight to returning. A separate
+operation that returns a value would introduce argument passing and a call-and-return
+boundary before returning can resume.
 
 The workers preserve the strictness of their evaluated inputs, including contexts and
 fields extracted from strict constructors. In particular, a strict result-worker context
@@ -936,29 +935,32 @@ Putting spending behind a shared join instead loses that connection: the join sa
 name and context arguments again before calling the spender, even though its callers
 already saved them. These extra stores survive native code generation.
 
-The shared boundaries therefore come after spending and result dispatch. builtinResultStep
-inlines the budget loop, and builtinResultRec inlines the case on the result. Ordinary
-BuiltinSuccess goes directly to returnCekRec, without passing the builtin name to a shared
-handler that only needs it for failure. BuiltinSuccessWithLogs and BuiltinFailure instead
-pass their fields to separate helpers. The logged-success helper needs a context but no
-builtin name; the failure helper needs a builtin name but no context.
+The shared boundary therefore comes after spending. builtinResultStep inlines the budget
+loop, then calls builtinResultRec to inspect the result and handle success, logs or failure.
+The latter is strict in the result constructor, so GHC evaluates that constructor at the
+call site before entering the join. This preserves stack-slot reuse while keeping the
+result alternatives and their continuations shared. Inlining the entire result handler
+would also remove the redundant stores, but would duplicate those alternatives throughout
+the computing specializations.
 
-The two helpers use permanent NOINLINE to share logging and its continuations across the
-computing specializations. NOINLINE [0] only delays inlining until phase 0; from then on,
-GHC's ordinary size heuristics apply. Small result handlers can inline in that final phase,
-duplicating the code intended to remain shared. This differs from the computing and
-returning workers, whose NOINLINE [0] pragmas permit the specialization that motivates
-those boundaries. The result dispatch is already exposed without inlining the helpers.
+builtinResultRec uses permanent NOINLINE. NOINLINE [0] only delays inlining until phase 0;
+from then on, GHC's ordinary size heuristics apply. This handler is small enough that GHC
+inlines it in that final phase, duplicating the result alternatives across the callers.
+In a GHC 9.6.7 x86-64 comparison of otherwise identical implementations, NOINLINE [0] made
+the handler disappear from final STG and produced 298,439 bytes of module .text, whereas
+permanent NOINLINE kept the join and produced 276,479 bytes. These figures include inline
+information tables; they demonstrate the sharing difference, not a timing improvement.
 
-Sharing logged success trades stack-slot reuse across the emitter callback for less code:
-the helper can have to save the context again before emitting logs. Ordinary success does
-not enter either helper and does not incur that cost. Both helpers become local joins,
-so they do not introduce an ordinary function call that returns to the result dispatcher.
+This differs from the computing and returning workers, whose NOINLINE [0] pragmas permit
+the context/value specialization that motivates those boundaries. Here the budget loop is
+already exposed, and the result alternatives are deliberately shared. Keeping this handler
+opaque preserves all nine computing specializations in the same compiler comparison.
 
-The helpers preserve the evaluatedness of their context or builtin-name argument. The
-result is inspected only after all budgets have been spent; neither the success value nor
-the tail of the budget stream is forced early. Logs are emitted before returning the
-success value or throwing the builtin error.
+The context and builtin-name arguments retain their evaluatedness across spending and
+logging. The result is inspected only after all budgets have been spent; neither the
+success value nor the tail of the budget stream is forced early. Permanent NOINLINE still
+allows this boundary to become a local join, so it does not introduce an ordinary function
+call that returns a value to its caller.
 -}
 
 {- Note [CEK environment specialization barrier]
@@ -1272,29 +1274,13 @@ enterComputeCek !ctx0 !env0 !term0 =
     -- See Note [CEK builtin result boundary].
     builtinResultRec !ctx !fun getFXs = case getFXs of
       BuiltinSuccess y -> returnCekRec ctx y
-      BuiltinSuccessWithLogs logs y -> builtinSuccessWithLogsRec ctx logs y
-      BuiltinFailure logs err -> builtinFailureRec fun logs err
-    {-# INLINE builtinResultRec #-}
-
-    builtinSuccessWithLogsRec
-      :: Context uni fun ann
-      -> DList.DList Text
-      -> CekValue uni fun ann
-      -> CekM uni fun s (DischargeResult uni fun)
-    builtinSuccessWithLogsRec !ctx logs y = do
-      ?cekEmitter logs
-      returnCekRec ctx y
-    {-# NOINLINE builtinSuccessWithLogsRec #-}
-
-    builtinFailureRec
-      :: fun
-      -> DList.DList Text
-      -> BuiltinError
-      -> CekM uni fun s (DischargeResult uni fun)
-    builtinFailureRec !fun logs err = do
-      ?cekEmitter logs
-      throwBuiltinErrorWithCause (Builtin () fun) err
-    {-# NOINLINE builtinFailureRec #-}
+      BuiltinSuccessWithLogs logs y -> do
+        ?cekEmitter logs
+        returnCekRec ctx y
+      BuiltinFailure logs err -> do
+        ?cekEmitter logs
+        throwBuiltinErrorWithCause (Builtin () fun) err
+    {-# NOINLINE builtinResultRec #-}
 
     -- Spend the budget accumulated for a number of machine steps.
     spendAccumulatedBudget :: CekM uni fun s ()
