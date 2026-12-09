@@ -13,6 +13,8 @@
 
 module UntypedPlutusCore.Core.Instance.Flat where
 
+import PlutusCore.DeBruijn (DeBruijn, NamedDeBruijn)
+import PlutusCore.Name.Unique (Name)
 import PlutusCore.Pretty
 import PlutusCore.Version qualified as PLC
 import PlutusPrelude
@@ -131,16 +133,20 @@ encodeTerm = \case
   Case ann arg cs ->
     encodeTermTag 9 <> encode ann <> encodeTerm arg <> encodeListWith encodeTerm (toList cs)
 
-decodeTerm
-  :: forall name uni fun ann
-   . (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
-  => (forall a. uni (Esc a) -> Get a)
+-- | A term decoder parameterized by the constant decoder, version and validation predicates.
+type TermDecoder name uni fun ann =
+  (forall a. uni (Esc a) -> Get a)
   -> Version
   -> (SomeTypeIn uni -> Maybe String)
   -> (fun -> Maybe String)
   -> (Int -> Maybe String)
   -> Get (Term name uni fun ann)
-decodeTerm decodeValue version constantPred builtinPred constrPred = go
+
+decodeTermWorker
+  :: forall name uni fun ann
+   . (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
+  => TermDecoder name uni fun ann
+decodeTermWorker decodeValue version constantPred builtinPred constrPred = go
   where
     go = handleTerm =<< decodeTermTag
     handleTerm 0 = Var <$> decode <*> decode
@@ -186,7 +192,29 @@ decodeTerm decodeValue version constantPred builtinPred constrPred = go
           "'case' is not allowed before version 1.1.0, this program has version: " ++ (show $ pretty version)
       Case <$> decode <*> go <*> (fromList <$> decodeListWith go)
     handleTerm t = fail $ "Unknown term constructor tag: " ++ show t
-{-# INLINE decodeTerm #-}
+{-# INLINE decodeTermWorker #-}
+
+-- | Instances control whether GHC inlines the term decoder at its call sites.
+class
+  (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name)) =>
+  DecodeTerm name uni fun ann
+  where
+  decodeTerm :: TermDecoder name uni fun ann
+  decodeTerm = decodeTermWrapper
+
+-- This top-level binding gives every off-chain instance the same decoder to call.
+-- A NOINLINE on the class method alone lets GHC copy the loop into each instance.
+decodeTermWrapper
+  :: (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
+  => TermDecoder name uni fun ann
+decodeTermWrapper = decodeTermWorker
+{-# NOINLINE decodeTermWrapper #-}
+
+-- The @name@ parameter distinguishes these off-chain instances from the ledger's
+-- @FakeNamedDeBruijn@ instance, so they can be polymorphic in @uni@, @fun@ and @ann@.
+instance (Closed uni, Flat fun, Flat ann) => DecodeTerm Name uni fun ann
+instance (Closed uni, Flat fun, Flat ann) => DecodeTerm DeBruijn uni fun ann
+instance (Closed uni, Flat fun, Flat ann) => DecodeTerm NamedDeBruijn uni fun ann
 
 sizeTerm
   :: forall name uni fun ann
@@ -235,7 +263,7 @@ encodeProgram (Program ann v t) = encode ann <> encode v <> encodeTerm t
 
 decodeProgram
   :: forall name uni fun ann
-   . (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
+   . DecodeTerm name uni fun ann
   => (forall a. uni (Esc a) -> Get a)
   -> (SomeTypeIn uni -> Maybe String)
   -> (fun -> Maybe String)
@@ -290,13 +318,7 @@ deriving newtype instance
 
 -- This instance does _not_ check for allowable builtins
 instance
-  ( Closed uni
-  , uni `Everywhere` Flat
-  , Flat fun
-  , Flat ann
-  , Flat name
-  , Flat (Binder name)
-  )
+  (DecodeTerm name uni fun ann, uni `Everywhere` Flat)
   => Flat (UnrestrictedProgram name uni fun ann)
   where
   encode (UnrestrictedProgram p) = encodeProgram p
