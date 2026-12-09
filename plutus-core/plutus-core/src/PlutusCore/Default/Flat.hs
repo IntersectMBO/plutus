@@ -1,5 +1,5 @@
 {-# LANGUAGE MultiParamTypeClasses #-}
-{-# OPTIONS_GHC -Wno-orphans #-}
+{-# OPTIONS_GHC -O2 -Wno-orphans #-}
 
 module PlutusCore.Default.Flat () where
 
