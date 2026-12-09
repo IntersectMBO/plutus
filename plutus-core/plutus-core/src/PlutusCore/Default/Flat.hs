@@ -7,7 +7,6 @@ import PlutusCore.DeBruijn (FakeNamedDeBruijn)
 import PlutusCore.Default (DefaultFun, DefaultUni)
 import UntypedPlutusCore.Core.Instance.Flat (DecodeTerm (decodeTerm), decodeTermWorker)
 
--- The ledger decodes names as 'FakeNamedDeBruijn' and stores no annotations.
--- Using the worker directly lets GHC specialize the loop to the ledger's program type.
+-- See Note [Passing specialized functions in class dictionaries].
 instance DecodeTerm FakeNamedDeBruijn DefaultUni DefaultFun () where
   decodeTerm = decodeTermWorker

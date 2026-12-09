@@ -142,6 +142,34 @@ type TermDecoder name uni fun ann =
   -> (Int -> Maybe String)
   -> Get (Term name uni fun ann)
 
+{- Note [Passing specialized functions in class dictionaries]
+A class lets polymorphic callers use a function optimized for the on-chain types.
+We mark the generic function (the worker) INLINE and use it as the on-chain instance's method.
+For example, the ledger gets its term decoder from this instance in @PlutusCore.Default.Flat@.
+
+    instance DecodeTerm FakeNamedDeBruijn DefaultUni DefaultFun () where
+      decodeTerm = decodeTermWorker
+
+Consider the branch of @decodeTermWorker@ that handles an @Error@ term.
+
+    handleTerm 6 = Error <$> decode
+
+The call to @decode@ reads the annotation. What it reads depends on the annotation type.
+When GHC inlines the worker into this instance, it knows the type is @()@. The Flat decoder
+for @()@ returns @()@ without reading any input. So once the decoder has read tag 6, it can
+return @Error ()@ immediately.
+
+The caller, @decodeProgram@, can stay polymorphic. It has a @DecodeTerm name uni fun ann@
+constraint and calls @decodeTerm@. When the ledger calls @decodeProgram@, it passes the
+dictionary for the instance above. That dictionary already contains the optimized decoder.
+
+When we specialize a function for on-chain use, that version goes in @PlutusCore/Default@.
+The class and worker stay together in the module that defines the operation.
+
+Other instances can share the generic worker through a top-level NOINLINE wrapper.
+With NOINLINE on the default method alone, GHC could still copy the worker into each instance.
+-}
+
 decodeTermWorker
   :: forall name uni fun ann
    . (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
@@ -194,7 +222,13 @@ decodeTermWorker decodeValue version constantPred builtinPred constrPred = go
     handleTerm t = fail $ "Unknown term constructor tag: " ++ show t
 {-# INLINE decodeTermWorker #-}
 
--- | Instances control whether GHC inlines the term decoder at its call sites.
+decodeTermWrapper
+  :: (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
+  => TermDecoder name uni fun ann
+decodeTermWrapper = decodeTermWorker
+{-# NOINLINE decodeTermWrapper #-}
+
+-- See Note [Passing specialized functions in class dictionaries].
 class
   (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name)) =>
   DecodeTerm name uni fun ann
@@ -202,16 +236,8 @@ class
   decodeTerm :: TermDecoder name uni fun ann
   decodeTerm = decodeTermWrapper
 
--- This top-level binding gives every off-chain instance the same decoder to call.
--- A NOINLINE on the class method alone lets GHC copy the loop into each instance.
-decodeTermWrapper
-  :: (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
-  => TermDecoder name uni fun ann
-decodeTermWrapper = decodeTermWorker
-{-# NOINLINE decodeTermWrapper #-}
-
--- The @name@ parameter distinguishes these off-chain instances from the ledger's
--- @FakeNamedDeBruijn@ instance, so they can be polymorphic in @uni@, @fun@ and @ann@.
+-- We use @name@ to tell the instances apart. The ledger uses @FakeNamedDeBruijn@, so these
+-- off-chain instances can leave @uni@, @fun@ and @ann@ polymorphic.
 instance (Closed uni, Flat fun, Flat ann) => DecodeTerm Name uni fun ann
 instance (Closed uni, Flat fun, Flat ann) => DecodeTerm DeBruijn uni fun ann
 instance (Closed uni, Flat fun, Flat ann) => DecodeTerm NamedDeBruijn uni fun ann
