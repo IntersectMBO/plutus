@@ -128,7 +128,7 @@ data _/_⊢r⋆ : ℕ → ℕ → Set where
 A signature is given by
   1. The number (fv⋆) of type variables of kind * that may appear
   2. The number (fv♯) of type variables of kind ♯ that may appear
-  3. A list of arguments
+  3. A list of argument types
   4. A result type
 
 ```
@@ -139,7 +139,7 @@ record Sig : Set where
     fv⋆ : ℕ
      -- number of type variables of kind ♯
     fv♯ : ℕ
-     -- list of arguments
+     -- list of argument types
     args : Args fv⋆ fv♯
      -- type of result
     result : fv⋆ / fv♯ ⊢⋆
