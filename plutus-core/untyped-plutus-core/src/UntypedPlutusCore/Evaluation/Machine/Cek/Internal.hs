@@ -982,9 +982,39 @@ The barrier is on the environment passed into computeStep:
 
     computeStep ... ctx (noinline env) term
 
-Putting it only around Env.cons in enterLambda is insufficient: known empty environments
-can still reach computing through other transitions and consume specialization slots.
-The barrier belongs at the recursive computing boundary shared by these transitions.
+This placement is a specialization policy, not an inherent requirement. A narrower
+alternative hides only the freshly extended environment at lambda entry:
+
+    enterLambda !ctx !body !env arg =
+      let !env' = Env.cons arg env
+       in computeCekRec ctx (noinline env') body
+
+With computeStep then receiving env directly, known empty environments can specialize
+computing through other transitions. In a GHC 9.6.7 x86-64 comparison, keeping the
+specialization limit at nine let these Nil workers displace useful context/value workers,
+including the known-lambda and known-builtin argument contexts. Validator allocations
+increased by 21.5%. That failure alone does not justify hiding every environment: raising
+the limit to sixteen retained all nine original computing specializations and all four
+returning specializations, adding six Nil computing workers. No nonempty environment
+shapes were specialized. Raising the limit to thirty-two produced identical assembly
+apart from source-path strings, so expansion was bounded in this experiment.
+
+These extra workers can do useful work. For a closed chain of Force (Delay (...)), Nil
+stays known throughout evaluation. The specialized workers omit the environment argument
+and its saves/reloads through the shared budget-spending continuations. At 1,000 layers,
+this removed 1,998 stack stores and 1,998 reloads, reducing executed instructions by 5.9%
+with unchanged allocation. Thus the broader barrier does suppress useful specialization.
+
+However, the extra workers were mostly startup paths in the tested real programs: their
+entry blocks ran only three to six times per validator, and their counts did not grow with
+the saved sum or primetest input sizes. With the limit raised, allocation, results, budgets
+and logs matched across 127 inputs. Executed instructions fell by 0.22% across 89 validators
+and by 0.20-0.36% for the two sum variants at size 1,000, but rose by 0.14-0.15% for primetest.
+These are instruction counts, not timings. Module native code grew by 17.5% and Core terms
+by 20.8%. The shared computing boundary therefore keeps the broader barrier for now: the
+narrower alternative is viable, but these small, mixed effects do not establish a general
+benefit for its extra code. Neither placement is guaranteed optimal for other workloads
+or compiler versions.
 
 The bang on the original env parameter preserves its evaluatedness before the barrier.
 This does not defer environment construction or force the argument value stored in it.
