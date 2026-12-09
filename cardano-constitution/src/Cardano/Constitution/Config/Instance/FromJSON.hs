@@ -19,7 +19,6 @@ import Data.Aeson.Types as Aeson
 import Data.Foldable
 import Data.List as Haskell.List
 import Data.Map qualified as M
-import GHC.IsList
 import Safe
 import Text.Regex.TDFA as Rx
 
@@ -43,24 +42,21 @@ instance Aeson.FromJSONKey PredKey where
   fromJSONKey = genericFromJSONKey (defaultJSONKeyOptions {keyModifier = lowerInitialChar})
 
 instance FromJSON a => FromJSON (Predicates a) where
-  parseJSON val = do
-    -- TODO: ugly code, refactor
-    ms <- parseJSON @[Object] val
-    -- filter out "$comment" from all keymaps
-    let ms' = fmap (Object . Aeson.delete commentKey) ms
-    -- re-parse correctly this time
-    m <- parseJSON @[M.Map PredKey a] (Aeson.Array $ fromList ms')
-    when (any ((/= 1) . length) m) $
-      fail "Only one predicate-key per predicate inside the predicate list"
-    pure $
-      Predicates $
+  parseJSON =
+    listParser parsePredicate
+      >=> pure
+        . Predicates
         -- using toAscList here ensures that the inner map is sorted
-        M.toAscList
+        . M.toAscList
         -- combine the duplicate predicates into a list of predicate values
         -- entries with same key combine their values with (++)
-        $
-          M.unionsWith (<>) $
-            fmap (fmap pure) m
+        . M.unionsWith (<>)
+    where
+      parsePredicate = withObject "Predicate" $ \o -> do
+        predicate <- parseJSON @(M.Map PredKey a) (Object $ Aeson.delete commentKey o)
+        when (M.size predicate /= 1) $
+          fail "Only one predicate-key per predicate inside the predicate list"
+        pure $ fmap (: []) predicate
 
 instance FromJSON ConstitutionConfig where
   parseJSON =
