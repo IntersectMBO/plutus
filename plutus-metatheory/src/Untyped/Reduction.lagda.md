@@ -82,7 +82,7 @@ nat-threshold {suc a} {suc b} (Data.Nat.s≤s a<b) (Data.Nat.s≤s b≤sa) = con
 ## Values
 ```
 variable
-  n m : ℕ
+  n m i : ℕ
 
 data Value : 0 ⊢ → Set where
   delay : {a : 0 ⊢} → Value (delay a)
@@ -120,7 +120,7 @@ value-constr-recurse (constr All.[]) = All.[]
 value-constr-recurse (constr (px All.∷ x)) = px All.∷ x
 
 ```
-## Reduction Steps
+## Small-step reduction
 ```
 
 iterApp : {n : ℕ} → n ⊢ → List (n ⊢) → n ⊢
@@ -133,84 +133,224 @@ postulate
   reduceBuiltin : n ⊢ → n ⊢
 
 infix 5 _⟶_
+
+private variable
+  M N L V : n ⊢
+  M' N' V' : n ⊢
+  Ms Ns Vs : List (n ⊢)
+  Ms' : List (n ⊢)
+  b : Builtin
+  c : TmCon
+
 data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
-  ξ₁ : {a a' b : 0 ⊢} → a ⟶ a' → a · b ⟶ a' · b
-  -- Value is required in ξ₂ to make this deterministically resolve the left side first
-  ξ₂ : {a b b' : 0 ⊢} → Value a → b ⟶ b' → a · b ⟶ a · b'
-  ξ₃ : {a a' : 0 ⊢} → a ⟶ a' → force a ⟶ force a'
-  β : {a : (suc 0) ⊢}{b : 0 ⊢} → Value b → ƛ a · b ⟶ a [ b ]
-  force-delay : {a : 0 ⊢} → force (delay a) ⟶ a
+  -- Reduction rules
+  -- TODO: add casing on constants
 
-  error₁ : {a : 0 ⊢} → (error · a) ⟶ error
-  error₂ : {a : 0 ⊢} → (a · error) ⟶ error
-  force-error : force error ⟶ error
+  β-·-ƛ :
+      Value V
+   →  -----------------
+      ƛ M · V ⟶ M [ V ]
 
-  -- Builtins that are saturated will reduce
-  sat-app-builtin : {t₁ t₂ : 0 ⊢}
-              → sat (t₁ · t₂) ≡ want zero zero
-              → (t₁ · t₂) ⟶ reduceBuiltin (t₁ · t₂)
-  sat-force-builtin : {t : 0 ⊢}
-              → sat (force t) ≡ want zero zero
-              → (force t) ⟶ reduceBuiltin (force t)
+  β-force :
 
-  case-constr : {i : ℕ} {t : 0 ⊢} {vs ts : List (0 ⊢)}
-              → lookup? i ts ≡ just t
-              → case (constr i vs) ts ⟶ iterApp t vs
-  broken-const : {i : ℕ} {vs ts : List (0 ⊢)}
-              → lookup? i ts ≡ nothing
-              → case (constr i vs) ts ⟶ error
-  constr-step : {i : ℕ} {v v' : 0 ⊢} {vs : List (0 ⊢)}
-              → v ⟶ v'
-              → constr i (v ∷ vs) ⟶ constr i (v' ∷ vs)
-  constr-sub-step : {i : ℕ} {v : 0 ⊢} {vs vs' : List (0 ⊢)}
-              → constr i vs ⟶ constr i vs'
-              → constr i (v ∷ vs) ⟶ constr i (v ∷ vs')
-  constr-error : {i : ℕ} {vs : List (0 ⊢)}
-              → constr i (error ∷ vs) ⟶ error
-  constr-sub-error : {i : ℕ} {v : 0 ⊢} {vs : List (0 ⊢)}
-    → constr i vs ⟶ error
-    → constr i (v ∷ vs) ⟶ error
+      -------------------
+      force (delay M) ⟶ M
 
-  -- Many of the things that you can force that aren't delay
-  force-ƛ : {a : suc 0 ⊢} → force (ƛ a) ⟶ error
-  force-con : {c : TmCon} → force (con c) ⟶ error
-  force-constr : {i : ℕ} {vs : List (0 ⊢)} → force (constr i vs) ⟶ error
+  β-case :
+      lookup? i Ms ≡ just M
+   →  ------------------------------------
+      case (constr i Vs) Ms ⟶ iterApp M Vs
 
-  -- Currently, this assumes type arguments have to come first
-  force-interleave-error : {a₁ : ℕ} {t : 0 ⊢}
-               → sat t ≡ want zero a₁
-               → force t ⟶ error
-  app-interleave-error : {a₀ a₁ : ℕ} {t t₁ : 0 ⊢}
-               → sat t ≡ want (suc a₀) a₁
-               → (t · t₁) ⟶ error
+  β-·-builtin :
+      sat (M · N) ≡ want zero zero
+   →  -------------------------------
+      (M · N) ⟶ reduceBuiltin (M · N)
 
-  -- Many of the things that you can apply to that aren't ƛ
-  app-con : {b : 0 ⊢} {c : TmCon} → (con c) · b ⟶ error
-  app-delay : {a b : 0 ⊢} → (delay a) · b ⟶ error
-  app-constr : {b : 0 ⊢} {i : ℕ} {vs : List (0 ⊢)} → (constr i vs) · b ⟶ error
+  β-force-builtin :
+      sat (force M) ≡ want zero zero
+   →  -----------------------------------
+      (force M) ⟶ reduceBuiltin (force M)
+
+
+
+  -- Reduction rules (propagation)
+
+  ξ-·₁ :
+      M ⟶ M'
+   →  --------------
+      M · N ⟶ M' · N
+
+  ξ-·₂ :
+      Value V
+   →  M ⟶ M'
+   →  --------------
+      V · M ⟶ V · M'
+
+  ξ-force :
+      M ⟶ M'
+   →  ------------------
+      force M ⟶ force M'
+
+  ξ-case :
+      M ⟶ M'
+   →  ----------------------
+      case M Ms ⟶ case M' Ms
+
+  ξ-constr-head :
+      M ⟶ M'
+   →  --------------------------------------
+      constr i (M ∷ Ms) ⟶ constr i (M' ∷ Ms)
+
+  ξ-constr-tail :
+      constr i Ms ⟶ constr i Ms'
+   →  --------------------------------------
+      constr i (M ∷ Ms) ⟶ constr i (M ∷ Ms')
+
+
+  -- Error rules
+  -- TODO: add error ⟶ error rule so other rules can propagate properly
+
+
+  -- Structural errors
+  E-case :
+      lookup? i Ns ≡ nothing
+   →  -----------------------------
+      case (constr i Ms) Ns ⟶ error
+
+  E-force-ƛ :
+      -------------------
+      force (ƛ M) ⟶ error
+
+  E-force-con :
+
+      ---------------------
+      force (con c) ⟶ error
+
+  E-force-constr :
+      ---------------------------
+      force (constr i Ms) ⟶ error
+
+  -- TODO: this should probably want (suc n) term arguments (if n = 0 this does
+  -- not have to be an error)
+  E-force-builtin :
+      sat M ≡ want zero n
+   →  -------------------
+      force M ⟶ error
+
+  E-·-builtin :
+      sat M ≡ want (suc m) n
+   →  ----------------------
+      M · N ⟶ error
+
+  E-·-con :
+
+      -------------------
+      con c · M ⟶ error
+
+  E-·-delay :
+      ---------------------
+      delay M · N ⟶ error
+
+  E-·-constr :
+      -------------------------
+      constr i Ms · N ⟶ error
 
   -- Many of the things that you can case that aren't constr
-  case-error : {ts : List (0 ⊢)} → case error ts ⟶ error
-  case-ƛ : {t : suc 0 ⊢} {ts : List (0 ⊢)} → case (ƛ t) ts ⟶ error
-  case-delay : {t : 0 ⊢} {ts : List (0 ⊢)} → case (delay t) ts ⟶ error
-  case-con : {c : TmCon} {ts : List (0 ⊢)} → case (con c) ts ⟶ error
-  case-builtin : {b : Builtin} {ts : List (0 ⊢)} → case (builtin b) ts ⟶ error
-  case-unsat₀ : {t : 0 ⊢} {ts : List (0 ⊢)} {a₀ a₁ : ℕ} → sat t ≡ want (suc a₀) a₁ → case t ts ⟶ error
-  case-unsat₁ : {t : 0 ⊢} {ts : List (0 ⊢)} {a₁ : ℕ} → sat t ≡ want zero (suc a₁) → case t ts ⟶ error
-  case-reduce :  {t t' : 0 ⊢} {ts : List (0 ⊢)}
-              → t ⟶ t'
-              → case t ts ⟶ case t' ts
+  E-case-error :
+
+      ---------------------
+      case error Ms ⟶ error
+
+  E-case-ƛ :
+
+      ---------------------
+      case (ƛ M) Ms ⟶ error
+
+  E-case-delay :
+
+      -------------------------
+      case (delay M) Ms ⟶ error
+
+  E-case-con :
+
+      -----------------------
+      case (con c) Ms ⟶ error
+
+  E-case-builtin :
+
+      ---------------------------
+      case (builtin b) Ms ⟶ error
+
+  E-case-unsat₀ :
+      sat M ≡ want (suc m) n
+   →  ----------------------
+      case M Ms ⟶ error
+
+  E-case-unsat₁ :
+      sat M ≡ want zero (suc m)
+   →  -------------------------
+      case M Ms ⟶ error
 
 
+
+  -- error propagation
+
+  -- TODO: should probably be M · N with premise M ⟶ error
+  E-·₁ :
+      -----------------
+      error · N ⟶ error
+
+  -- TODO: should be V · N  (V value), with two premises
+  E-·₂ :
+      -----------------
+      M · error ⟶ error
+
+  -- TODO: should be force M
+  E-force :
+      -------------------
+      force error ⟶ error
+
+  E-constr-head :
+
+      -----------------------------
+      constr i (error ∷ Ms) ⟶ error
+
+  E-constr-tail :
+      constr i Ms ⟶ error
+   →  -------------------------
+      constr i (M ∷ Ms) ⟶ error
+```
+
+
+## Multi-step relation
+
+```
 infix 5 _⟶*_
-data _⟶*_ : 0 ⊢ → 0 ⊢ → Set where
-  refl : {M : 0 ⊢} → M ⟶* M
-  trans : { M P N : 0 ⊢} → M ⟶ P → P ⟶* N → M ⟶* N
+infixr 5 _⨾_
 
-tran-⟶* : ∀ {a b c : 0 ⊢} → a ⟶* b → b ⟶* c → a ⟶* c
-tran-⟶* refl b→c = b→c
-tran-⟶* (trans x a→b) refl = trans x a→b
-tran-⟶* (trans x a→b) (trans x₁ b→c) = trans x (tran-⟶* a→b (trans x₁ b→c))
+data _⟶*_ : 0 ⊢ → 0 ⊢ → Set where
+  refl :
+      ------
+      M ⟶* M
+
+  _⨾_ :
+      M ⟶ L
+   →  L ⟶* N
+      ------
+   →  M ⟶* N
+```
+
+The mult-step relation is transitive.
+
+```
+trans :
+    M ⟶* L
+ →  L ⟶* N
+    ------
+ →  M ⟶* N
+trans refl M→*N = M→*N
+trans (M→L ⨾ L→*N) refl = M→L ⨾ L→*N
+trans (M→Q ⨾ Q→*L) (L→R ⨾ R→*N) = M→Q ⨾ (trans Q→*L (L→R ⨾ R→*N))
 ```
 
 ## Semantics of values
@@ -227,21 +367,20 @@ implicit parameters and makes proofs a bit shorter.
 
 ```
 value : 0 ⊢ → Set
-value M = irred M × ¬ M ≡ error
+value M = irred M × ¬ (M ≡ error)
 ```
 
 A short lemma about constructors:
 
 ```
 irred-constr :
-  ∀ {i} {Ms : List (0 ⊢)}
-  → All value Ms
+    All value Ms
   → irred (constr i Ms)
-irred-constr ((irred-M , ¬err) ∷ vs) step with step
-... | constr-step step₁ = irred-M step₁
-... | constr-sub-step step₁ = irred-constr vs step₁
-... | constr-error = ¬err refl
-... | constr-sub-error step₁ = irred-constr vs step₁
+irred-constr ((irred-M , ¬err) ∷ vs) constr⟶ with constr⟶
+... | ξ-constr-head step₁ = irred-M step₁
+... | ξ-constr-tail step₁ = irred-constr vs step₁
+... | E-constr-head = ¬err refl
+... | E-constr-tail step₁ = irred-constr vs step₁
 ```
 
 Unproven lemma about unsaturated built-ins. This will probably change once we have
@@ -252,7 +391,7 @@ awkward (it uses `Value` for the sub-expression that can only be an unsaturated
 built-in) and incomplete (it disallows interleaving forces and applications):
 
 ```
-data unsaturated : (0 ⊢) → Set where
+data unsaturated : 0 ⊢ → Set where
   arg-arg :
     ∀ {M N y}
     → sat M ≡ want 0 (suc (suc y))
@@ -286,8 +425,8 @@ postulate
 Any syntactic value is also semantically a value:
 
 ```
-V-v : ∀ {M : 0 ⊢} → Value M → value M
-V-v* : ∀ {Ms : List (0 ⊢)} → All Value Ms → All value Ms
+V-v : Value M → value M
+V-v* : All Value Ms → All value Ms
 V-v delay            = (λ ()) , λ ()
 V-v ƛ                = (λ ()) , λ ()
 V-v con              = (λ ()) , λ ()
@@ -330,119 +469,172 @@ value-¬⟶ {M = M} error = λ ()
 ```
 ## Progress
 ```
+data Progress : 0 ⊢ → Set where
+  step :
+      M ⟶ N
+   →  ----------
+      Progress M
 
-data Progress : (a : 0 ⊢) → Set where
-  step : {a b : 0 ⊢}
-        → a ⟶ b
-        → Progress a
+  done :
+      Value V
+   →  ----------
+      Progress V
 
-  done : {a : 0 ⊢}
-        → Value a
-        → Progress a
+  fail :
 
-  fail : Progress error
+      --------------
+      Progress error
+
 
 {-# TERMINATING #-}
-progress : ∀ (M : 0 ⊢) → Progress M
+progress : (M : 0 ⊢) → Progress M
 progress (` ())
 progress (ƛ M) = done ƛ
 progress (L · R) with progress L
-... | fail = step error₁
-... | step L⟶L' = step (ξ₁ L⟶L')
+... | fail = step E-·₁
+... | step L⟶L' = step (ξ-·₁ L⟶L')
 ... | done VL with progress R
-...   | fail = step error₂
-...   | step R⟶R' = step (ξ₂ VL R⟶R')
+...   | fail = step E-·₂
+...   | step R⟶R' = step (ξ-·₂ VL R⟶R')
 ...   | done VR with VL
-...     | delay = step app-delay
-...     | ƛ = step (β VR)
-...     | con = step app-con
-...     | constr x = step app-constr
-progress ((force t) · R) | done VL | done VR | unsat₀ s v = step (app-interleave-error (sat-force-step {t = t} s))
+...     | delay = step E-·-delay
+...     | ƛ = step (β-·-ƛ VR)
+...     | con = step E-·-con
+...     | constr x = step E-·-constr
+progress ((force t) · R) | done VL | done VR | unsat₀ s v = step (E-·-builtin (sat-force-step {t = t} s))
 progress ((force t) · R) | done VL | done VR | unsat₀₋₁ s v with sat (force t) in sat-ft
 ... | no-builtin = contradiction (Eq.trans (Eq.sym sat-ft) (sat-force-step {t = t} s)) λ ()
-... | want zero zero = step (ξ₁ (sat-force-builtin sat-ft))
-... | want zero (suc zero)  = step (sat-app-builtin (sat-app-step {t = force t} {t₁ = R} sat-ft))
+... | want zero zero = step (ξ-·₁ (β-force-builtin sat-ft))
+... | want zero (suc zero)  = step (β-·-builtin (sat-app-step {t = force t} {t₁ = R} sat-ft))
 ... | want zero (suc (suc a₁)) = done (unsat₁ sat-ft VL VR)
-... | want (suc a₀) a₁ = step (app-interleave-error sat-ft)
+... | want (suc a₀) a₁ = step (E-·-builtin sat-ft)
 progress ((t · t₁) · R) | done VL | done VR | unsat₁ sat-l≡want v v₁ with sat (t · t₁) in sat-L
 ...       | no-builtin = contradiction (Eq.trans (Eq.sym (sat-app-step {t = t} {t₁ = t₁} sat-l≡want)) sat-L ) λ ()
-...       | want (suc a₀) a₁ = step (app-interleave-error sat-L)
-...       | want zero zero = step (ξ₁ (sat-app-builtin sat-L))
-...       | want zero (suc zero) = step (sat-app-builtin (sat-app-step {t = t · t₁} {t₁ = R} sat-L))
+...       | want (suc a₀) a₁ = step (E-·-builtin sat-L)
+...       | want zero zero = step (ξ-·₁ (β-·-builtin sat-L))
+...       | want zero (suc zero) = step (β-·-builtin (sat-app-step {t = t · t₁} {t₁ = R} sat-L))
 ...       | want zero (suc (suc a₁)) = done (unsat₁ sat-L VL VR)
 progress ((builtin b) · R) | done VL | done VR | builtin with arity b in arity-b
 ... | a₁ with arity₀ b in arity₀-b
-...   | suc a₀ = step (app-interleave-error (cong₂ want arity₀-b arity-b))
-progress (builtin b · R) | done VL | done VR | builtin | suc zero | zero  = step (sat-app-builtin (sat-app-step {t = (builtin b)} {t₁ = R} (cong₂ want arity₀-b arity-b)))
+...   | suc a₀ = step (E-·-builtin (cong₂ want arity₀-b arity-b))
+progress (builtin b · R) | done VL | done VR | builtin | suc zero | zero  = step (β-·-builtin (sat-app-step {t = (builtin b)} {t₁ = R} (cong₂ want arity₀-b arity-b)))
 progress (builtin b · R) | done VL | done VR | builtin | suc (suc a₁) | zero  = done (unsat₁ (cong₂ want arity₀-b arity-b) VL VR)
 progress (force m) with progress m
-... | step x = step (ξ₃ x)
-... | fail = step force-error
+... | step x = step (ξ-force x)
+... | fail = step E-force
 ... | done x with sat m in sat-m
-...   | want zero a₁ = step (force-interleave-error sat-m)
+...   | want zero a₁ = step (E-force-builtin sat-m)
 ...   | want (suc (suc a₀)) a₁ = done (unsat₀ sat-m x)
-...   | want (suc zero) zero = step (sat-force-builtin (sat-force-step {t = m} sat-m))
+...   | want (suc zero) zero = step (β-force-builtin (sat-force-step {t = m} sat-m))
 ...   | want (suc zero) (suc a₁) = done (unsat₀₋₁ sat-m x)
-progress (force (ƛ m)) | done Vm | no-builtin = step force-ƛ
+progress (force (ƛ m)) | done Vm | no-builtin = step E-force-ƛ
 progress (force (m · m₁)) | done (unsat₁ sat-m≡want Vm Vm₁) | no-builtin = contradiction (Eq.trans (Eq.sym sat-m) (sat-app-step {t = m} {t₁ = m₁} sat-m≡want)) λ ()
 progress (force (force m)) | done (unsat₀ sat-m≡want v) | no-builtin = contradiction (Eq.trans (Eq.sym sat-m) (sat-force-step {t = m} sat-m≡want)) λ ()
 progress (force (force m)) | done (unsat₀₋₁ sat-m≡want v) | no-builtin = contradiction (Eq.trans (Eq.sym sat-m) (sat-force-step {t = m} sat-m≡want)) λ ()
-progress (force (delay m)) | done Vm | no-builtin = step force-delay
-progress (force (con x)) | done Vm | no-builtin = step force-con
-progress (force (constr i xs)) | done Vm | no-builtin = step force-constr
+progress (force (delay m)) | done Vm | no-builtin = step β-force
+progress (force (con x)) | done Vm | no-builtin = step E-force-con
+progress (force (constr i xs)) | done Vm | no-builtin = step E-force-constr
 progress (force (case m ts)) | done () | no-builtin
-progress (force error) | done Vm | no-builtin = step force-error
+progress (force error) | done Vm | no-builtin = step E-force
 
 progress (delay M) = done delay
 progress (con v) = done con
 progress (constr i []) = done (constr All.[])
 progress (constr i (x ∷ xs)) with progress x
-... | step x₁ = step (constr-step x₁)
-... | fail = step constr-error
+... | step x₁ = step (ξ-constr-head x₁)
+... | fail = step E-constr-head
 ... | done x₁ with progress (constr i xs)
 ...   | done x₂ = done (constr (x₁ All.∷ (value-constr-recurse x₂)))
-... | step (constr-step x₂) = step (constr-sub-step (constr-step x₂))
-... | step (constr-sub-step x₂) = step (constr-sub-step (constr-sub-step x₂))
-... | step constr-error = step (constr-sub-error constr-error)
-... | step (constr-sub-error x₂) = step (constr-sub-error (constr-sub-error x₂))
-progress (case (ƛ x) ts) = step case-ƛ
+... | step (ξ-constr-head x₂) = step (ξ-constr-tail (ξ-constr-head x₂))
+... | step (ξ-constr-tail x₂) = step (ξ-constr-tail (ξ-constr-tail x₂))
+... | step E-constr-head = step (E-constr-tail E-constr-head)
+... | step (E-constr-tail x₂) = step (E-constr-tail (E-constr-tail x₂))
+progress (case (ƛ x) ts) = step E-case-ƛ
 progress (case (x · x₁) ts) with progress (x · x₁)
-... | step x₂ = step (case-reduce x₂)
-... | done (unsat₁ s Vm Vm₁) = step (case-unsat₁ (sat-app-step {t = x} {t₁ = x₁} s))
+... | step x₂ = step (ξ-case x₂)
+... | done (unsat₁ s Vm Vm₁) = step (E-case-unsat₁ (sat-app-step {t = x} {t₁ = x₁} s))
 progress (case (force x) ts) with progress (force x)
-... | step x₁ = step (case-reduce x₁)
-... | done (unsat₀ s Vm) = step (case-unsat₀ (sat-force-step {t = x} s))
-... | done (unsat₀₋₁ s Vm) = step (case-unsat₁ (sat-force-step {t = x} s))
-progress (case (delay x) ts) = step case-delay
-progress (case (con x) ts) = step case-con
+... | step x₁ = step (ξ-case x₁)
+... | done (unsat₀ s Vm) = step (E-case-unsat₀ (sat-force-step {t = x} s))
+... | done (unsat₀₋₁ s Vm) = step (E-case-unsat₁ (sat-force-step {t = x} s))
+progress (case (delay x) ts) = step E-case-delay
+progress (case (con x) ts) = step E-case-con
 progress (case (constr i xs) ts) with lookup? i ts in lookup-i
-... | nothing = step (broken-const lookup-i)
-... | just t = step (case-constr lookup-i)
+... | nothing = step (E-case lookup-i)
+... | just t = step (β-case lookup-i)
 progress (case (case x ts₁) ts) with progress (case x ts₁)
-... | step x' = step (case-reduce x')
+... | step x' = step (ξ-case x')
 ... | done ()
-progress (case (builtin b) ts) = step case-builtin
-progress (case error ts) = step case-error
+progress (case (builtin b) ts) = step E-case-builtin
+progress (case error ts) = step E-case-error
 progress (builtin b) = done builtin
 progress error = fail
 
 ```
-## "Reduction" Equivalence
-```
-infix 5 _≅_
-data _≅_ : 0 ⊢ → 0 ⊢ → Set where
-  reduce : {a b c : 0 ⊢} → a ⟶* c → b ⟶* c → a ≅ b
 
-refl-≅ : ∀{a : 0 ⊢} → a ≅ a
-refl-≅ = reduce refl refl
-
---tran-≅ : ∀{n : ℕ}{a b c : n ⊢} → a ≅ b → b ≅ c → a ≅ c
---tran-≅ (reduce p₁ p₂) (reduce p₃ p₄) = reduce {!!} {!!}
-
---reduce-≅ : ∀{n : ℕ} {M N : n ⊢} → M ⟶* N → M ≅ N
---reduce-≅ = {!!}
+## Determinism
 
 ```
+postulate
+  determinism : M ⟶* N → M ⟶* L → N ≡ L
+```
+
+## Reduction Equivalence
+
+Relate two closed terms if they reduce to a common term.
+
+```
+infix 5 _~ᵣ_
+
+data _~ᵣ_ : 0 ⊢ → 0 ⊢ → Set where
+  reduce :
+      M ⟶* L
+   →  N ⟶* L
+      ------
+   →  M ~ᵣ N
+```
+
+Reduction equivalence is an equivalence relation.
+
+```
+refl-~ᵣ :
+    ------
+    M ~ᵣ M
+refl-~ᵣ = reduce refl refl
+
+sym-~ᵣ :
+    M ~ᵣ N
+ →  ------
+    N ~ᵣ M
+sym-~ᵣ (reduce P Q) = reduce Q P
+
+trans-~ᵣ :
+    M ~ᵣ L
+ →  L ~ᵣ N
+    ------
+ →  M ~ᵣ N
+trans-~ᵣ (reduce M⟶*R L⟶*R) (reduce L⟶*Q N⟶*Q)
+  with determinism L⟶*R L⟶*Q
+... | refl = reduce M⟶*R N⟶*Q
+```
+
+Single-step and multi-step reduction are contained in reduction equivalence.
+
+```
+⟶-~ᵣ :
+    M ⟶ N
+ →  ------
+    M ~ᵣ N
+⟶-~ᵣ M⟶N = reduce (M⟶N ⨾ refl) refl
+
+reduce-~ᵣ :
+    M ⟶* N
+ →  ------
+    M ~ᵣ N
+reduce-~ᵣ refl = refl-~ᵣ
+reduce-~ᵣ (M⟶L ⨾ L⟶*N) = trans-~ᵣ (⟶-~ᵣ M⟶L) (reduce-~ᵣ L⟶*N)
+```
+
 ## Examples
 ```
 open import RawU using (tag2TyTag; tmCon)
@@ -455,34 +647,44 @@ integer = tag2TyTag RawU.integer
 con-integer : {n : ℕ} → ℕ → n ⊢
 con-integer n = (con (tmCon integer (Int.pos n)))
 
-_ : ƛ (` zero) · (con-integer {0} 42) ⟶ (con-integer 42)
-_ = β con
+_ : ƛ (` zero) · con-integer 42 ⟶ con-integer 42
+_ = β-·-ƛ con
 
-_ : ƛ (` zero) · (con-integer {0} 42) ⟶* (con-integer 42)
-_ = trans (β con) refl
+_ : ƛ (` zero) · con-integer 42 ⟶* con-integer 42
+_ = β-·-ƛ con ⨾ refl
 
-_ : ƛ (` zero) · (con-integer {0} 42) ≅ (con-integer 42)
-_ = reduce (trans (β con) refl) refl
+_ : ƛ (` zero) · con-integer 42 ~ᵣ con-integer 42
+_ = reduce (β-·-ƛ con ⨾ refl) refl
 
+_ :
+    (ƛ (ƛ ((` (suc zero)) · (` zero))))
+      · ƛ (` zero)
+      · con-integer 42
+  ⟶*
+    con-integer 42
+_ = ξ-·₁ (β-·-ƛ ƛ)
+  ⨾ β-·-ƛ con
+  ⨾ β-·-ƛ con
+  ⨾ refl
+```
 
-_ : (((ƛ (ƛ ((` (suc zero)) · (` zero)))) · (ƛ (` zero))) · (con-integer {0} 42)) ⟶* (con-integer {0} 42)
-_ = trans (ξ₁ (β ƛ)) (trans (β con) (trans (β con) refl))
+Function application is strict, so an unused `error` argument results in `error`.
 
 ```
-Should this work or should un-delayed `error` explode? - It _shouldn't_ work, and doesn't once we have Values.
-```
---_ : ((ƛ (ƛ (` (suc zero)))) · (con-integer {0} 42)) · error ⟶* (con-integer {0} 42)
---_ = trans (ξ₁ (β con)) (trans {!!} refl)
-```
-Some other examples
+_ : (ƛ (ƛ (` (suc zero)))) · con-integer 42 · error ⟶* error
+_ = ξ-·₁ (β-·-ƛ con)
+  ⨾ E-·₂
+  ⨾ refl
 ```
 
-ex1 : 1 ⊢
-ex1 = (((ƛ (ƛ (((` (suc (suc zero))) · (` zero))) · (` (suc zero))))) · (con-integer {1} 2)) · (con-integer {1} 3) --- [[(\× . \y . x - y) 2] 3] ==>  2 - 3
+TODO: When we have semantics for built-in functions
 
-ex2 : 1 ⊢
-ex2 = (((ƛ (ƛ (((` (suc (suc zero))) · (` (suc zero))) · (` zero))))) · (con-integer {1} 3)) · (con-integer {1} 2) --- [[(\x . \y . y - x) 3] 2] ==> 2 - 3
+```
+-- (\x. \y. x - y) 3 2 ==>  1
+M₁ : 0 ⊢
+M₁ = (ƛ (ƛ (builtin subtractInteger · ` (suc zero) · ` zero))) · con-integer 3 · con-integer 2
+  where open Builtin.Builtin
 
---_ : ex1 ≅ ex2
---_ = reduce (trans (ξ₁ (β con)) (trans (ξ₁ {!!}) refl)) (trans (ξ₁ (β con)) (trans (β con) {!!}))
+--_ : M₁ ~ᵣ con-integer 1
+--_ = reduce (step (ξ-·₁ (β con)) (step (ξ-·₁ {!!}) refl)) (step (ξ-·₁ (β con)) (step (β con) {!!}))
 ```
