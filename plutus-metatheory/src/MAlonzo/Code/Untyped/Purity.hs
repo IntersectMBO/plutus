@@ -435,7 +435,7 @@ d_pure'8320''45'pure_486
 -- Untyped.Purity.value-pure
 d_value'45'pure_490 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  MAlonzo.Code.Untyped.Reduction.T_Value_180 ->
+  MAlonzo.Code.Untyped.Reduction.T_Value_182 ->
   MAlonzo.Code.Agda.Builtin.Sigma.T_Σ_14
 d_value'45'pure_490 v0 v1
   = coe
@@ -444,8 +444,8 @@ d_value'45'pure_490 v0 v1
          MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32 (coe v0)
          (coe
             MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32
-            (coe MAlonzo.Code.Untyped.Reduction.C_refl_464)
-            (coe MAlonzo.Code.Untyped.Reduction.du_V'45'v_592 (coe v1))))
+            (coe MAlonzo.Code.Untyped.Reduction.C_refl_346)
+            (coe MAlonzo.Code.Untyped.Reduction.du_V'45'v_456 (coe v1))))
 -- Untyped.Purity.Pure-pure
 d_Pure'45'pure_498
   = error
