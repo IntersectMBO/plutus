@@ -192,7 +192,7 @@ executable plutus
   build-depends:
     , aeson-pretty
     , base                   >=4.9   && <5
-    , brick
+    , brick                  ^>=3.1
     , bytestring
     , containers
     , exceptions
