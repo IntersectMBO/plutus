@@ -1,12 +1,10 @@
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE OverloadedStrings #-}
-{-# LANGUAGE QuasiQuotes #-}
 
 module Main (main) where
 
 import Control.Concurrent (threadDelay)
 import Data.List (nub)
-import Data.String.Interpolate (__i)
 import Data.Text qualified as T
 import Data.UUID qualified as UUID
 import Data.UUID.V4 qualified as UUID
@@ -867,11 +865,11 @@ main = withUtf8 do
 
                   -- Submit the arithmetic example from SPEC.md
                   let program =
-                        [__i|
-                      (program 1.0.0
-                        [ [ (builtin addInteger) (con integer 10) ] (con integer 32) ]
-                      )
-                    |]
+                        T.unlines
+                          [ "(program 1.0.0"
+                          , "  [ [ (builtin addInteger) (con integer 10) ] (con integer 32) ]"
+                          , ")"
+                          ]
                   submitProgram handle jobId program
 
                   path <- waitForResultOrFail handle jobId
@@ -892,13 +890,13 @@ main = withUtf8 do
 
                   -- Submit the lambda application example from SPEC.md
                   let program =
-                        [__i|
-                      (program 1.0.0
-                        [ (lam x [ [ (builtin multiplyInteger) x ] (con integer 2) ])
-                          (con integer 21)
-                        ]
-                      )
-                    |]
+                        T.unlines
+                          [ "(program 1.0.0"
+                          , "  [ (lam x [ [ (builtin multiplyInteger) x ] (con integer 2) ])"
+                          , "    (con integer 21)"
+                          , "  ]"
+                          , ")"
+                          ]
                   submitProgram handle jobId program
 
                   path <- waitForResultOrFail handle jobId
