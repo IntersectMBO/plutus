@@ -294,14 +294,14 @@ applyEvaluate !_ val _ =
 
 -- MAYBE: runCekDeBruijn can be shared between original&debug ceks by passing a `enterComputeCek` func.
 runCekDeBruijn
-  :: ThrowableBuiltins uni fun
+  :: (CekBudgetMode mode fun, ThrowableBuiltins uni fun)
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> ExBudgetMode cost uni fun
+  -> mode uni fun
   -> EmitterMode uni fun
   -> NTerm uni fun ann
-  -> CekReport cost NamedDeBruijn uni fun
+  -> CekReport (BudgetState mode fun) NamedDeBruijn uni fun
 runCekDeBruijn params mode emitMode term =
-  runCekM params mode emitMode $ do
+  runCekM params (toExBudgetMode mode) emitMode $ do
     spendBudget BStartup $ runIdentity $ cekStartupCost ?cekCosts
     enterComputeCek NoFrame Env.empty term
 
@@ -350,23 +350,24 @@ cekTrans = \case
 construct a state transition function.
 Returns the constructed transition function paired with the methods to live access the running budget. -}
 mkCekTrans
-  :: forall cost uni fun ann m s
-   . ( ThrowableBuiltins uni fun
+  :: forall mode uni fun ann m s
+   . ( CekBudgetMode mode fun
+     , ThrowableBuiltins uni fun
      , PrimMonad m
      , s ~ PrimState m -- the outer monad that initializes the transition function
      )
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> ExBudgetMode cost uni fun
+  -> mode uni fun
   -> EmitterMode uni fun
   -> Slippage
-  -> m (CekTrans uni fun ann s, ExBudgetInfo cost uni fun s)
+  -> m (CekTrans uni fun ann s, ExBudgetInfo (BudgetState mode fun) uni fun s)
 mkCekTrans
   (MachineParameters caser (MachineVariantParameters costs runtime))
-  (ExBudgetMode getExBudgetInfo)
+  mode
   (EmitterMode getEmitterMode)
   slippage = do
     exBudgetInfo@ExBudgetInfo {_exBudgetModeSpender, _exBudgetModeGetCumulative} <-
-      liftPrim getExBudgetInfo
+      liftPrim $ unExBudgetMode (toExBudgetMode mode)
     CekEmitterInfo {_cekEmitterInfoEmit} <- liftPrim $ getEmitterMode _exBudgetModeGetCumulative
     ctr <- newCounter (Proxy @CounterSize)
     let ?cekRuntime = runtime
