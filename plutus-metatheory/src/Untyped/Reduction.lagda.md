@@ -24,8 +24,10 @@ open import Data.Nat using (ℕ; zero; suc; _<_; _≟_; _<?_; _≤_)
 open import Data.Nat.Properties using (suc-injective)
 open import Data.List using (List; []; _∷_)
 open import Untyped.CEK using (BUILTIN'; lookup?; Env; env2sub)
-open import Data.List.Relation.Unary.All using (All; map; _∷_; [])
-open import Data.List.Relation.Unary.Any using (Any; here; there)
+open import Data.List.Relation.Unary.All using (All; _∷_; [])
+open import Data.List.Relation.Unary.Any using (Any; here; there; map)
+open import Data.List.Relation.Unary.All.Properties
+open import Relation.Unary using (Pred; _⊆_)
 import Relation.Binary.PropositionalEquality as Eq using (subst; trans; sym)
 open import Relation.Nullary using (yes;no)
 ```
@@ -206,15 +208,10 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
    →  ----------------------
       case M Ms ⟶ case M' Ms
 
-  ξ-constr-head :
-      M ⟶ M'
-   →  --------------------------------------
-      constr i (M ∷ Ms) ⟶ constr i (M' ∷ Ms)
-
-  ξ-constr-tail :
-      constr i Ms ⟶ constr i Ms'
-   →  --------------------------------------
-      constr i (M ∷ Ms) ⟶ constr i (M ∷ Ms')
+  ξ-constr :
+      Any (_⟶ M') Ms
+   →  -------------------------
+      constr i Ms ⟶ constr i Ms
 
 
   -- Error rules
@@ -302,24 +299,19 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       -----------------
       error · N ⟶ error
 
-  -- TODO: should probably have Value V
   E-·₂ :
-      -----------------
+      Value V
+   →  -----------------
       V · error ⟶ error
 
   E-force :
       -------------------
       force error ⟶ error
 
-  E-constr-head :
-
-      -----------------------------
-      constr i (error ∷ Ms) ⟶ error
-
-  E-constr-tail :
+  E-constr :
+      Any (_≡ error) Ms
+   →  -------------------
       constr i Ms ⟶ error
-   →  -------------------------
-      constr i (M ∷ Ms) ⟶ error
 
   E-case-error :
 
@@ -365,29 +357,16 @@ Irreducible terms cannot take a step:
 
 ```
 irred : 0 ⊢ → Set
-irred M = ∀{N} → ¬ (M ⟶ N)
+irred M = ¬ ∃ λ N → M ⟶ N
 ```
 
-Defining `irred` like this, rather than `irred M = ¬ ∃ (λ N → M ⟶ N)` leverages
-implicit parameters and makes proofs a bit shorter.
+values are irreducible and not errors:
 
 ```
 value : 0 ⊢ → Set
 value M = irred M × ¬ (M ≡ error)
 ```
 
-A short lemma about constructors:
-
-```
-irred-constr :
-    All value Ms
-  → irred (constr i Ms)
-irred-constr ((irred-M , ¬err) ∷ vs) constr⟶ with constr⟶
-... | ξ-constr-head step₁ = irred-M step₁
-... | ξ-constr-tail step₁ = irred-constr vs step₁
-... | E-constr-head = ¬err refl
-... | E-constr-tail step₁ = irred-constr vs step₁
-```
 
 Unproven lemma about unsaturated built-ins. This will probably change once we have
 a better definitions unsaturated built-ins.
@@ -423,9 +402,13 @@ Then we assume that any such unsaturated built-in is irreducible.
 ```
 postulate
   irred-unsaturated :
-    ∀ {M}
-    → unsaturated M
+      unsaturated M
     → irred M
+
+postulate
+  irred-constr :
+      All value Ms
+    → irred (constr i Ms)
 ```
 
 Any syntactic value is also semantically a value:
@@ -528,23 +511,6 @@ data Progress* : List (0 ⊢) → Set where
 ```
 
 ```
--- TODO: simplify later by using `Any` in the evaluation rules
-constr-step : Any (_⟶ N) Ms → ∃ λ Ns → constr i Ms ⟶ constr i Ns
-constr-step (here M⟶N) = _ , ξ-constr-head M⟶N
-constr-step (there any) with constr-step any
-... | _ , constr⟶constr = _ , ξ-constr-tail constr⟶constr
-
-constr-fail : Any (_≡ error) Ms → constr i Ms ⟶ error
-constr-fail (here refl) = E-constr-head
-constr-fail (there any) with constr-fail any
-... | constr⟶constr = E-constr-tail constr⟶constr
-
-progress-constr : Progress* Ms → Progress (constr i Ms)
-progress-constr (step any) with constr-step any
-... | _ , constr⟶constr = step constr⟶constr
-progress-constr (done all) = done (constr all)
-progress-constr (fail any) = step (constr-fail any)
-
 progress : (M : 0 ⊢) → Progress M
 progress* : (Ms : List (0 ⊢)) → Progress* Ms
 
@@ -562,7 +528,7 @@ progress (L · R) with progress L
 ... | fail = step E-·₁
 ... | step L⟶L' = step (ξ-·₁ L⟶L')
 ... | done VL with progress R
-...   | fail = step E-·₂
+...   | fail = step (E-·₂ VL)
 ...   | step R⟶R' = step (ξ-·₂ VL R⟶R')
 ...   | done VR with VL
 ...     | delay = step E-·-delay
@@ -607,8 +573,10 @@ progress (force error) | done Vm | no-builtin = step E-force
 
 progress (delay M) = done delay
 progress (con v) = done con
-progress (constr i []) = done (constr All.[])
-progress (constr i Ms) = progress-constr (progress* Ms)
+progress (constr i Ms) with progress* Ms
+... | step any = step (ξ-constr any)
+... | done all = done (constr all)
+... | fail any = step (E-constr any)
 progress (case (ƛ x) ts) = step E-case-ƛ
 progress (case (x · x₁) ts) with progress (x · x₁)
 ... | step x₂ = step (ξ-case x₂)
@@ -732,7 +700,7 @@ Function application is strict, so an unused `error` argument results in `error`
 ```
 _ : (ƛ (ƛ (` (suc zero)))) · con-integer 42 · error ⟶* error
 _ = ξ-·₁ (β-·-ƛ con)
-  ⨾ E-·₂
+  ⨾ E-·₂ ƛ
   ⨾ refl
 ```
 
