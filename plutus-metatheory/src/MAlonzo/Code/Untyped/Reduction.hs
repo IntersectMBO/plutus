@@ -2276,76 +2276,56 @@ du_sym'45''126''7523'_1122 v0
       C_reduce_1118 v2 v4 v5 -> coe C_reduce_1118 v2 v5 v4
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.trans-~ᵣ
-d_trans'45''126''7523'_1128 ::
-  MAlonzo.Code.Untyped.T__'8866'_14 ->
-  MAlonzo.Code.Untyped.T__'8866'_14 ->
-  MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'126''7523'__1116 ->
-  T__'126''7523'__1116 -> T__'126''7523'__1116
-d_trans'45''126''7523'_1128 ~v0 ~v1 ~v2 v3 v4
-  = du_trans'45''126''7523'_1128 v3 v4
-du_trans'45''126''7523'_1128 ::
-  T__'126''7523'__1116 ->
-  T__'126''7523'__1116 -> T__'126''7523'__1116
-du_trans'45''126''7523'_1128 v0 v1
-  = case coe v0 of
-      C_reduce_1118 v3 v5 v6
-        -> case coe v1 of
-             C_reduce_1118 v8 v10 v11 -> coe C_reduce_1118 v3 v5 v11
-             _ -> MAlonzo.RTE.mazUnreachableError
-      _ -> MAlonzo.RTE.mazUnreachableError
+d_trans'45''126''7523'_1128
+  = error
+      "MAlonzo Runtime Error: postulate evaluated: Untyped.Reduction.trans-~\7523"
 -- Untyped.Reduction.⟶-~ᵣ
-d_'10230''45''126''7523'_1150 ::
+d_'10230''45''126''7523'_1130 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T__'10230'__278 -> T__'126''7523'__1116
-d_'10230''45''126''7523'_1150 ~v0 v1 v2
-  = du_'10230''45''126''7523'_1150 v1 v2
-du_'10230''45''126''7523'_1150 ::
+d_'10230''45''126''7523'_1130 ~v0 v1 v2
+  = du_'10230''45''126''7523'_1130 v1 v2
+du_'10230''45''126''7523'_1130 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T__'10230'__278 -> T__'126''7523'__1116
-du_'10230''45''126''7523'_1150 v0 v1
+du_'10230''45''126''7523'_1130 v0 v1
   = coe
       C_reduce_1118 v0 (coe C__'10814'__348 v0 v1 (coe C_refl_346))
       (coe C_refl_346)
 -- Untyped.Reduction.reduce-~ᵣ
-d_reduce'45''126''7523'_1154 ::
+d_reduce'45''126''7523'_1134 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T__'10230''42'__344 -> T__'126''7523'__1116
-d_reduce'45''126''7523'_1154 v0 ~v1 v2
-  = du_reduce'45''126''7523'_1154 v0 v2
-du_reduce'45''126''7523'_1154 ::
-  MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'10230''42'__344 -> T__'126''7523'__1116
-du_reduce'45''126''7523'_1154 v0 v1
-  = case coe v1 of
+d_reduce'45''126''7523'_1134 v0 v1 v2
+  = case coe v2 of
       C_refl_346 -> coe d_refl'45''126''7523'_1120 (coe v0)
-      C__'10814'__348 v3 v5 v6
+      C__'10814'__348 v4 v6 v7
         -> coe
-             du_trans'45''126''7523'_1128
-             (coe du_'10230''45''126''7523'_1150 (coe v3) (coe v5))
-             (coe du_reduce'45''126''7523'_1154 (coe v3) (coe v6))
+             d_trans'45''126''7523'_1128 v0 v4 v1
+             (coe du_'10230''45''126''7523'_1130 (coe v4) (coe v6))
+             (d_reduce'45''126''7523'_1134 (coe v4) (coe v1) (coe v7))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.integer
-d_integer_1160 :: MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4
-d_integer_1160
+d_integer_1140 :: MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4
+d_integer_1140
   = coe
       MAlonzo.Code.RawU.du_tag2TyTag_234
       (coe MAlonzo.Code.RawU.C_integer_30)
 -- Untyped.Reduction.con-integer
-d_con'45'integer_1164 ::
+d_con'45'integer_1144 ::
   Integer -> Integer -> MAlonzo.Code.Untyped.T__'8866'_14
-d_con'45'integer_1164 ~v0 v1 = du_con'45'integer_1164 v1
-du_con'45'integer_1164 ::
+d_con'45'integer_1144 ~v0 v1 = du_con'45'integer_1144 v1
+du_con'45'integer_1144 ::
   Integer -> MAlonzo.Code.Untyped.T__'8866'_14
-du_con'45'integer_1164 v0
+du_con'45'integer_1144 v0
   = coe
       MAlonzo.Code.Untyped.C_con_28
-      (coe MAlonzo.Code.RawU.C_tmCon_208 (coe d_integer_1160) (coe v0))
+      (coe MAlonzo.Code.RawU.C_tmCon_208 (coe d_integer_1140) (coe v0))
 -- Untyped.Reduction.M₁
-d_M'8321'_1178 :: MAlonzo.Code.Untyped.T__'8866'_14
-d_M'8321'_1178
+d_M'8321'_1158 :: MAlonzo.Code.Untyped.T__'8866'_14
+d_M'8321'_1158
   = coe
       MAlonzo.Code.Untyped.C__'183'__22
       (coe
@@ -2369,5 +2349,5 @@ d_M'8321'_1178
                   (coe
                      MAlonzo.Code.Untyped.C_'96'_18
                      (coe MAlonzo.Code.Data.Fin.Base.C_zero_12)))))
-         (coe du_con'45'integer_1164 (coe (3 :: Integer))))
-      (coe du_con'45'integer_1164 (coe (2 :: Integer)))
+         (coe du_con'45'integer_1144 (coe (3 :: Integer))))
+      (coe du_con'45'integer_1144 (coe (2 :: Integer)))

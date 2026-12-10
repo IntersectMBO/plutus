@@ -640,12 +640,13 @@ sym-~ᵣ :
     N ~ᵣ M
 sym-~ᵣ (reduce P Q) = reduce Q P
 
-trans-~ᵣ :
-    M ~ᵣ L
- →  L ~ᵣ N
-    ------
- →  M ~ᵣ N
-trans-~ᵣ (reduce M⟶*R L⟶*R) (reduce L⟶*Q N⟶*Q) = ?
+postulate
+  trans-~ᵣ :
+      M ~ᵣ L
+   →  L ~ᵣ N
+      ------
+   →  M ~ᵣ N
+-- trans-~ᵣ (reduce M⟶*R L⟶*R) (reduce L⟶*Q N⟶*Q) = ?
 -- TODO: use some confluence result? If L ⟶* R and L⟶* Q, then both R and Q
 -- should reduce to some common term. That is probably enough to prove this.
 -- confluence should follow from determinism: one reduction sequence must be a
