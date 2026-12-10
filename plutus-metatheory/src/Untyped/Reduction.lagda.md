@@ -490,7 +490,8 @@ data Step* : List (0 ⊢) → Set where
       Step* (M ∷ Ms)
 ```
 
-Progress for lists of terms: either it is empty, or there is a term that can make progress.
+Progress for lists of terms means: there is either a term that can step, or all terms
+are values, or one of the terms is an error.
 
 ```
 data Progress* : List (0 ⊢) → Set where
@@ -603,7 +604,11 @@ progress error = fail
 
 ```
 postulate
-  determinism : M ⟶* N → M ⟶* L → N ≡ L
+  determinism :
+      M ⟶ N
+   →  M ⟶ L
+      -----
+   →  N ≡ L
 ```
 
 ## Reduction Equivalence
@@ -640,9 +645,12 @@ trans-~ᵣ :
  →  L ~ᵣ N
     ------
  →  M ~ᵣ N
-trans-~ᵣ (reduce M⟶*R L⟶*R) (reduce L⟶*Q N⟶*Q)
-  with determinism L⟶*R L⟶*Q
-... | refl = reduce M⟶*R N⟶*Q
+trans-~ᵣ (reduce M⟶*R L⟶*R) (reduce L⟶*Q N⟶*Q) = ?
+-- TODO: use some confluence result? If L ⟶* R and L⟶* Q, then both R and Q
+-- should reduce to some common term. That is probably enough to prove this.
+-- confluence should follow from determinism: one reduction sequence must be a
+-- prefix of the other. The remaining suffix is one of the required sequences,
+-- the other is just an empty sequence of refl.
 ```
 
 Single-step and multi-step reduction are contained in reduction equivalence.
