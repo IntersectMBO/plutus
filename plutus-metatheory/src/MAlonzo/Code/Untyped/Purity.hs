@@ -445,7 +445,7 @@ d_value'45'pure_490 v0 v1
          (coe
             MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32
             (coe MAlonzo.Code.Untyped.Reduction.C_refl_346)
-            (coe MAlonzo.Code.Untyped.Reduction.du_V'45'v_456 (coe v1))))
+            (coe MAlonzo.Code.Untyped.Reduction.du_V'45'v_404 (coe v1))))
 -- Untyped.Purity.Pure-pure
 d_Pure'45'pure_498
   = error

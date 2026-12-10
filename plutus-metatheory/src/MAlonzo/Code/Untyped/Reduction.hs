@@ -18,16 +18,15 @@ import MAlonzo.RTE (coe, erased, AgdaAny, addInt, subInt, mulInt,
 import qualified MAlonzo.RTE
 import qualified Data.Text
 import qualified MAlonzo.Code.Agda.Builtin.Equality
-import qualified MAlonzo.Code.Agda.Builtin.List
 import qualified MAlonzo.Code.Agda.Builtin.Maybe
 import qualified MAlonzo.Code.Agda.Builtin.Sigma
 import qualified MAlonzo.Code.Builtin
 import qualified MAlonzo.Code.Builtin.Signature
 import qualified MAlonzo.Code.Data.Fin.Base
-import qualified MAlonzo.Code.Data.Irrelevant
 import qualified MAlonzo.Code.Data.List.Base
 import qualified MAlonzo.Code.Data.List.NonEmpty.Base
 import qualified MAlonzo.Code.Data.List.Relation.Unary.All
+import qualified MAlonzo.Code.Data.List.Relation.Unary.Any
 import qualified MAlonzo.Code.Data.Nat.Base
 import qualified MAlonzo.Code.RawU
 import qualified MAlonzo.Code.Relation.Nullary.Negation.Core
@@ -189,9 +188,9 @@ data T__'10230'__278
     C_ξ'45''183''8322'_292 T_Value_182 T__'10230'__278 |
     C_ξ'45'force_294 T__'10230'__278 |
     C_ξ'45'case_296 T__'10230'__278 |
-    C_ξ'45'constr'45'head_298 T__'10230'__278 |
-    C_ξ'45'constr'45'tail_300 T__'10230'__278 | C_E'45'case_302 |
-    C_E'45'force'45'ƛ_304 | C_E'45'force'45'con_306 |
+    C_ξ'45'constr_300 MAlonzo.Code.Untyped.T__'8866'_14
+                      MAlonzo.Code.Data.List.Relation.Unary.Any.T_Any_34 |
+    C_E'45'case_302 | C_E'45'force'45'ƛ_304 | C_E'45'force'45'con_306 |
     C_E'45'force'45'constr_308 | C_E'45'force'45'builtin_310 Integer |
     C_E'45''183''45'builtin_312 Integer Integer |
     C_E'45''183''45'con_314 | C_E'45''183''45'delay_316 |
@@ -200,9 +199,8 @@ data T__'10230'__278
     C_E'45'case'45'builtin_326 |
     C_E'45'case'45'unsat'8320'_328 Integer Integer |
     C_E'45'case'45'unsat'8321'_330 Integer | C_E'45''183''8321'_332 |
-    C_E'45''183''8322'_334 | C_E'45'force_336 |
-    C_E'45'constr'45'head_338 |
-    C_E'45'constr'45'tail_340 T__'10230'__278 |
+    C_E'45''183''8322'_334 T_Value_182 | C_E'45'force_336 |
+    C_E'45'constr_340 MAlonzo.Code.Data.List.Relation.Unary.Any.T_Any_34 |
     C_E'45'case'45'error_342
 -- Untyped.Reduction._⟶*_
 d__'10230''42'__344 a0 a1 = ()
@@ -237,41 +235,37 @@ d_irred_366 = erased
 -- Untyped.Reduction.value
 d_value_372 :: MAlonzo.Code.Untyped.T__'8866'_14 -> ()
 d_value_372 = erased
--- Untyped.Reduction.irred-constr
-d_irred'45'constr_376 ::
-  [MAlonzo.Code.Untyped.T__'8866'_14] ->
-  Integer ->
-  MAlonzo.Code.Data.List.Relation.Unary.All.T_All_44 ->
-  MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'10230'__278 -> MAlonzo.Code.Data.Irrelevant.T_Irrelevant_20
-d_irred'45'constr_376 = erased
 -- Untyped.Reduction.unsaturated
-d_unsaturated_428 a0 = ()
-data T_unsaturated_428
-  = C_arg'45'arg_436 Integer T_Value_182 T_Value_182 |
-    C_force'45'force'45'args_444 Integer Integer T_Value_182 |
-    C_force'45'args_450 Integer T_Value_182
+d_unsaturated_376 a0 = ()
+data T_unsaturated_376
+  = C_arg'45'arg_384 Integer T_Value_182 T_Value_182 |
+    C_force'45'force'45'args_392 Integer Integer T_Value_182 |
+    C_force'45'args_398 Integer T_Value_182
 -- Untyped.Reduction.irred-unsaturated
-d_irred'45'unsaturated_454
+d_irred'45'unsaturated_400
   = error
       "MAlonzo Runtime Error: postulate evaluated: Untyped.Reduction.irred-unsaturated"
+-- Untyped.Reduction.irred-constr
+d_irred'45'constr_402
+  = error
+      "MAlonzo Runtime Error: postulate evaluated: Untyped.Reduction.irred-constr"
 -- Untyped.Reduction.V-v
-d_V'45'v_456 ::
+d_V'45'v_404 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T_Value_182 -> MAlonzo.Code.Agda.Builtin.Sigma.T_Σ_14
-d_V'45'v_456 ~v0 v1 = du_V'45'v_456 v1
-du_V'45'v_456 ::
+d_V'45'v_404 ~v0 v1 = du_V'45'v_404 v1
+du_V'45'v_404 ::
   T_Value_182 -> MAlonzo.Code.Agda.Builtin.Sigma.T_Σ_14
-du_V'45'v_456 v0
+du_V'45'v_404 v0
   = coe
       seq (coe v0)
       (coe MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32 erased erased)
 -- Untyped.Reduction.V-v*
-d_V'45'v'42'_458 ::
+d_V'45'v'42'_406 ::
   [MAlonzo.Code.Untyped.T__'8866'_14] ->
   MAlonzo.Code.Data.List.Relation.Unary.All.T_All_44 ->
   MAlonzo.Code.Data.List.Relation.Unary.All.T_All_44
-d_V'45'v'42'_458 v0 v1
+d_V'45'v'42'_406 v0 v1
   = case coe v1 of
       MAlonzo.Code.Data.List.Relation.Unary.All.C_'91''93'_50 -> coe v1
       MAlonzo.Code.Data.List.Relation.Unary.All.C__'8759'__60 v4 v5
@@ -279,60 +273,73 @@ d_V'45'v'42'_458 v0 v1
              (:) v6 v7
                -> coe
                     MAlonzo.Code.Data.List.Relation.Unary.All.C__'8759'__60
-                    (coe du_V'45'v_456 (coe v4)) (d_V'45'v'42'_458 (coe v7) (coe v5))
+                    (coe du_V'45'v_404 (coe v4)) (d_V'45'v'42'_406 (coe v7) (coe v5))
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.value-Value
-d_value'45'Value_482
+d_value'45'Value_430
   = error
       "MAlonzo Runtime Error: postulate evaluated: Untyped.Reduction.value-Value"
 -- Untyped.Reduction.Progress
-d_Progress_484 a0 = ()
-data T_Progress_484
-  = C_step_486 MAlonzo.Code.Untyped.T__'8866'_14 T__'10230'__278 |
-    C_done_488 T_Value_182 | C_fail_490
+d_Progress_432 a0 = ()
+data T_Progress_432
+  = C_step_434 MAlonzo.Code.Untyped.T__'8866'_14 T__'10230'__278 |
+    C_done_436 T_Value_182 | C_fail_438
+-- Untyped.Reduction.Step*
+d_Step'42'_440 a0 = ()
+data T_Step'42'_440
+  = C_step'45'head_442 T_Step'42'_440 |
+    C_step'45'tail_444 MAlonzo.Code.Untyped.T__'8866'_14
+                       T__'10230'__278
+-- Untyped.Reduction.Progress*
+d_Progress'42'_446 a0 = ()
+data T_Progress'42'_446
+  = C_step_450 MAlonzo.Code.Untyped.T__'8866'_14
+               MAlonzo.Code.Data.List.Relation.Unary.Any.T_Any_34 |
+    C_done_452 MAlonzo.Code.Data.List.Relation.Unary.All.T_All_44 |
+    C_fail_456 MAlonzo.Code.Data.List.Relation.Unary.Any.T_Any_34
 -- Untyped.Reduction.progress
-d_progress_494 ::
-  MAlonzo.Code.Untyped.T__'8866'_14 -> T_Progress_484
-d_progress_494 v0
+d_progress_460 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 -> T_Progress_432
+d_progress_460 v0
   = case coe v0 of
-      MAlonzo.Code.Untyped.C_ƛ_20 v1 -> coe C_done_488 (coe C_ƛ_190)
+      MAlonzo.Code.Untyped.C_ƛ_20 v1 -> coe C_done_436 (coe C_ƛ_190)
       MAlonzo.Code.Untyped.C__'183'__22 v1 v2
-        -> let v3 = d_progress_494 (coe v1) in
+        -> let v3 = d_progress_460 (coe v1) in
            coe
              (case coe v3 of
-                C_step_486 v5 v6
+                C_step_434 v5 v6
                   -> coe
-                       C_step_486
+                       C_step_434
                        (coe MAlonzo.Code.Untyped.C__'183'__22 (coe v5) (coe v2))
                        (coe C_ξ'45''183''8321'_290 v6)
-                C_done_488 v5
-                  -> let v6 = d_progress_494 (coe v2) in
+                C_done_436 v5
+                  -> let v6 = d_progress_460 (coe v2) in
                      coe
                        (case coe v6 of
-                          C_step_486 v8 v9
+                          C_step_434 v8 v9
                             -> coe
-                                 C_step_486
+                                 C_step_434
                                  (coe MAlonzo.Code.Untyped.C__'183'__22 (coe v1) (coe v8))
                                  (coe C_ξ'45''183''8322'_292 v5 v9)
-                          C_done_488 v8
+                          C_done_436 v8
                             -> case coe v5 of
                                  C_delay_186
                                    -> coe
-                                        C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                                        C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                                         (coe C_E'45''183''45'delay_316)
                                  C_ƛ_190
                                    -> case coe v1 of
                                         MAlonzo.Code.Untyped.C_ƛ_20 v10
                                           -> coe
-                                               C_step_486
+                                               C_step_434
                                                (MAlonzo.Code.Untyped.RenamingSubstitution.d__'91'_'93'_478
                                                   (coe (0 :: Integer)) (coe v10) (coe v2))
                                                (coe C_β'45''183''45'ƛ_280 v8)
                                         _ -> MAlonzo.RTE.mazUnreachableError
                                  C_con_194
                                    -> coe
-                                        C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                                        C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                                         (coe C_E'45''183''45'con_314)
                                  C_builtin_198
                                    -> case coe v1 of
@@ -373,7 +380,7 @@ d_progress_494 v0
                                                   (case coe v12 of
                                                      0 -> case coe v11 of
                                                             1 -> coe
-                                                                   C_step_486
+                                                                   C_step_434
                                                                    (coe
                                                                       d_reduceBuiltin_250
                                                                       (0 :: Integer) v0)
@@ -384,7 +391,7 @@ d_progress_494 v0
                                                                            (coe (2 :: Integer)) in
                                                                  coe
                                                                    (coe
-                                                                      C_done_488
+                                                                      C_done_436
                                                                       (coe
                                                                          C_unsat'8321'_220 v13 v5
                                                                          v8))
@@ -394,7 +401,7 @@ d_progress_494 v0
                                                                     (coe (1 :: Integer)) in
                                                           coe
                                                             (coe
-                                                               C_step_486
+                                                               C_step_434
                                                                (coe MAlonzo.Code.Untyped.C_error_46)
                                                                (coe
                                                                   C_E'45''183''45'builtin_312 v13
@@ -402,7 +409,7 @@ d_progress_494 v0
                                         _ -> MAlonzo.RTE.mazUnreachableError
                                  C_unsat'8320'_206 v10 v11 v13
                                    -> coe
-                                        C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                                        C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                                         (coe C_E'45''183''45'builtin_312 v10 v11)
                                  C_unsat'8320''8331''8321'_212 v10 v12
                                    -> case coe v1 of
@@ -420,7 +427,7 @@ d_progress_494 v0
                                                            -> case coe v15 of
                                                                 0 -> case coe v16 of
                                                                        0 -> coe
-                                                                              C_step_486
+                                                                              C_step_434
                                                                               (coe
                                                                                  MAlonzo.Code.Untyped.C__'183'__22
                                                                                  (coe
@@ -433,7 +440,7 @@ d_progress_494 v0
                                                                                  (coe
                                                                                     C_β'45'force'45'builtin_286))
                                                                        1 -> coe
-                                                                              C_step_486
+                                                                              C_step_434
                                                                               (coe
                                                                                  d_reduceBuiltin_250
                                                                                  (0 :: Integer) v0)
@@ -447,7 +454,7 @@ d_progress_494 v0
                                                                                             Integer)) in
                                                                             coe
                                                                               (coe
-                                                                                 C_done_488
+                                                                                 C_done_436
                                                                                  (coe
                                                                                     C_unsat'8321'_220
                                                                                     v17 v5 v8))
@@ -458,7 +465,7 @@ d_progress_494 v0
                                                                                   (1 :: Integer)) in
                                                                      coe
                                                                        (coe
-                                                                          C_step_486
+                                                                          C_step_434
                                                                           (coe
                                                                              MAlonzo.Code.Untyped.C_error_46)
                                                                           (coe
@@ -483,7 +490,7 @@ d_progress_494 v0
                                                                      -> case coe v18 of
                                                                           0 -> case coe v19 of
                                                                                  0 -> coe
-                                                                                        C_step_486
+                                                                                        C_step_434
                                                                                         (coe
                                                                                            MAlonzo.Code.Untyped.C__'183'__22
                                                                                            (coe
@@ -497,7 +504,7 @@ d_progress_494 v0
                                                                                            (coe
                                                                                               C_β'45'force'45'builtin_286))
                                                                                  1 -> coe
-                                                                                        C_step_486
+                                                                                        C_step_434
                                                                                         (coe
                                                                                            d_reduceBuiltin_250
                                                                                            (0 ::
@@ -514,7 +521,7 @@ d_progress_494 v0
                                                                                                       Integer)) in
                                                                                       coe
                                                                                         (coe
-                                                                                           C_done_488
+                                                                                           C_done_436
                                                                                            (coe
                                                                                               C_unsat'8321'_220
                                                                                               v20 v5
@@ -527,7 +534,7 @@ d_progress_494 v0
                                                                                                Integer)) in
                                                                                coe
                                                                                  (coe
-                                                                                    C_step_486
+                                                                                    C_step_434
                                                                                     (coe
                                                                                        MAlonzo.Code.Untyped.C_error_46)
                                                                                     (coe
@@ -536,7 +543,7 @@ d_progress_494 v0
                                                                    _ -> MAlonzo.RTE.mazUnreachableError)
                                                          1 -> case coe v16 of
                                                                 0 -> coe
-                                                                       C_step_486
+                                                                       C_step_434
                                                                        (coe
                                                                           MAlonzo.Code.Untyped.C__'183'__22
                                                                           (coe
@@ -548,7 +555,7 @@ d_progress_494 v0
                                                                           (coe
                                                                              C_β'45'force'45'builtin_286))
                                                                 1 -> coe
-                                                                       C_step_486
+                                                                       C_step_434
                                                                        (coe
                                                                           d_reduceBuiltin_250
                                                                           (0 :: Integer) v0)
@@ -561,7 +568,7 @@ d_progress_494 v0
                                                                                   (2 :: Integer)) in
                                                                      coe
                                                                        (coe
-                                                                          C_done_488
+                                                                          C_done_436
                                                                           (coe
                                                                              C_unsat'8321'_220 v17
                                                                              v5 v8))
@@ -571,7 +578,7 @@ d_progress_494 v0
                                                                         (coe (2 :: Integer)) in
                                                               coe
                                                                 (coe
-                                                                   C_step_486
+                                                                   C_step_434
                                                                    (coe
                                                                       MAlonzo.Code.Untyped.C_error_46)
                                                                    (coe
@@ -595,7 +602,7 @@ d_progress_494 v0
                                                            -> case coe v18 of
                                                                 0 -> case coe v19 of
                                                                        0 -> coe
-                                                                              C_step_486
+                                                                              C_step_434
                                                                               (coe
                                                                                  MAlonzo.Code.Untyped.C__'183'__22
                                                                                  (coe
@@ -608,7 +615,7 @@ d_progress_494 v0
                                                                                  (coe
                                                                                     C_β'45''183''45'builtin_282))
                                                                        1 -> coe
-                                                                              C_step_486
+                                                                              C_step_434
                                                                               (coe
                                                                                  d_reduceBuiltin_250
                                                                                  (0 :: Integer) v0)
@@ -622,7 +629,7 @@ d_progress_494 v0
                                                                                             Integer)) in
                                                                             coe
                                                                               (coe
-                                                                                 C_done_488
+                                                                                 C_done_436
                                                                                  (coe
                                                                                     C_unsat'8321'_220
                                                                                     v20 v5 v8))
@@ -633,7 +640,7 @@ d_progress_494 v0
                                                                                   (1 :: Integer)) in
                                                                      coe
                                                                        (coe
-                                                                          C_step_486
+                                                                          C_step_434
                                                                           (coe
                                                                              MAlonzo.Code.Untyped.C_error_46)
                                                                           (coe
@@ -650,7 +657,7 @@ d_progress_494 v0
                                                                           (case coe v20 of
                                                                              0 -> case coe v21 of
                                                                                     0 -> coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               MAlonzo.Code.Untyped.C__'183'__22
                                                                                               (coe
@@ -665,7 +672,7 @@ d_progress_494 v0
                                                                                               (coe
                                                                                                  C_β'45''183''45'builtin_282))
                                                                                     1 -> coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               d_reduceBuiltin_250
                                                                                               (1 ::
@@ -678,7 +685,7 @@ d_progress_494 v0
                                                                                                    Integer in
                                                                                          coe
                                                                                            (coe
-                                                                                              C_done_488
+                                                                                              C_done_436
                                                                                               (coe
                                                                                                  C_unsat'8321'_220
                                                                                                  v22
@@ -689,7 +696,7 @@ d_progress_494 v0
                                                                                             Integer in
                                                                                   coe
                                                                                     (coe
-                                                                                       C_step_486
+                                                                                       C_step_434
                                                                                        (coe
                                                                                           MAlonzo.Code.Untyped.C_error_46)
                                                                                        (coe
@@ -707,7 +714,7 @@ d_progress_494 v0
                                                                           (case coe v21 of
                                                                              0 -> case coe v19 of
                                                                                     1 -> coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               MAlonzo.Code.Untyped.C__'183'__22
                                                                                               (coe
@@ -722,7 +729,7 @@ d_progress_494 v0
                                                                                               (coe
                                                                                                  C_β'45''183''45'builtin_282))
                                                                                     2 -> coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               d_reduceBuiltin_250
                                                                                               (0 ::
@@ -739,7 +746,7 @@ d_progress_494 v0
                                                                                                          Integer)) in
                                                                                          coe
                                                                                            (coe
-                                                                                              C_done_488
+                                                                                              C_done_436
                                                                                               (coe
                                                                                                  C_unsat'8321'_220
                                                                                                  v22
@@ -750,7 +757,7 @@ d_progress_494 v0
                                                                                             Integer in
                                                                                   coe
                                                                                     (coe
-                                                                                       C_step_486
+                                                                                       C_step_434
                                                                                        (coe
                                                                                           MAlonzo.Code.Untyped.C_error_46)
                                                                                        (coe
@@ -771,7 +778,7 @@ d_progress_494 v0
                                                                      -> case coe v21 of
                                                                           0 -> case coe v22 of
                                                                                  0 -> coe
-                                                                                        C_step_486
+                                                                                        C_step_434
                                                                                         (coe
                                                                                            MAlonzo.Code.Untyped.C__'183'__22
                                                                                            (coe
@@ -785,7 +792,7 @@ d_progress_494 v0
                                                                                            (coe
                                                                                               C_β'45''183''45'builtin_282))
                                                                                  1 -> coe
-                                                                                        C_step_486
+                                                                                        C_step_434
                                                                                         (coe
                                                                                            d_reduceBuiltin_250
                                                                                            (0 ::
@@ -802,7 +809,7 @@ d_progress_494 v0
                                                                                                       Integer)) in
                                                                                       coe
                                                                                         (coe
-                                                                                           C_done_488
+                                                                                           C_done_436
                                                                                            (coe
                                                                                               C_unsat'8321'_220
                                                                                               v23 v5
@@ -815,7 +822,7 @@ d_progress_494 v0
                                                                                                Integer)) in
                                                                                coe
                                                                                  (coe
-                                                                                    C_step_486
+                                                                                    C_step_434
                                                                                     (coe
                                                                                        MAlonzo.Code.Untyped.C_error_46)
                                                                                     (coe
@@ -826,28 +833,28 @@ d_progress_494 v0
                                         _ -> MAlonzo.RTE.mazUnreachableError
                                  C_constr_226 v11
                                    -> coe
-                                        C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                                        C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                                         (coe C_E'45''183''45'constr_318)
                                  _ -> MAlonzo.RTE.mazUnreachableError
-                          C_fail_490
+                          C_fail_438
                             -> coe
-                                 C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
-                                 (coe C_E'45''183''8322'_334)
+                                 C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
+                                 (coe C_E'45''183''8322'_334 v5)
                           _ -> MAlonzo.RTE.mazUnreachableError)
-                C_fail_490
+                C_fail_438
                   -> coe
-                       C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                       C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                        (coe C_E'45''183''8321'_332)
                 _ -> MAlonzo.RTE.mazUnreachableError)
       MAlonzo.Code.Untyped.C_force_24 v1
-        -> let v2 = d_progress_494 (coe v1) in
+        -> let v2 = d_progress_460 (coe v1) in
            coe
              (case coe v2 of
-                C_step_486 v4 v5
+                C_step_434 v4 v5
                   -> coe
-                       C_step_486 (coe MAlonzo.Code.Untyped.C_force_24 (coe v4))
+                       C_step_434 (coe MAlonzo.Code.Untyped.C_force_24 (coe v4))
                        (coe C_ξ'45'force_294 v5)
-                C_done_488 v4
+                C_done_436 v4
                   -> let v5 = coe du_sat_36 (coe v1) in
                      coe
                        (case coe v5 of
@@ -855,7 +862,7 @@ d_progress_494 v0
                             -> case coe v1 of
                                  MAlonzo.Code.Untyped.C_ƛ_20 v6
                                    -> coe
-                                        C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                                        C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                                         (coe C_E'45'force'45'ƛ_304)
                                  MAlonzo.Code.Untyped.C__'183'__22 v6 v7
                                    -> coe
@@ -870,177 +877,80 @@ d_progress_494 v0
                                            MAlonzo.Code.Relation.Nullary.Negation.Core.du_contradiction_44
                                            erased)
                                  MAlonzo.Code.Untyped.C_delay_26 v6
-                                   -> coe C_step_486 v6 (coe C_β'45'force_284)
+                                   -> coe C_step_434 v6 (coe C_β'45'force_284)
                                  MAlonzo.Code.Untyped.C_con_28 v6
                                    -> coe
-                                        C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                                        C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                                         (coe C_E'45'force'45'con_306)
                                  MAlonzo.Code.Untyped.C_constr_34 v6 v7
                                    -> coe
-                                        C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                                        C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                                         (coe C_E'45'force'45'constr_308)
                                  MAlonzo.Code.Untyped.C_error_46
-                                   -> coe C_step_486 v1 (coe C_E'45'force_336)
+                                   -> coe C_step_434 v1 (coe C_E'45'force_336)
                                  _ -> MAlonzo.RTE.mazUnreachableError
                           C_want_8 v6 v7
                             -> case coe v6 of
                                  0 -> coe
-                                        C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                                        C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                                         (coe C_E'45'force'45'builtin_310 v7)
                                  1 -> case coe v7 of
                                         0 -> coe
-                                               C_step_486
+                                               C_step_434
                                                (coe d_reduceBuiltin_250 (0 :: Integer) v0)
                                                (coe C_β'45'force'45'builtin_286)
                                         _ -> let v8 = subInt (coe v7) (coe (1 :: Integer)) in
                                              coe
                                                (coe
-                                                  C_done_488
+                                                  C_done_436
                                                   (coe C_unsat'8320''8331''8321'_212 v8 v4))
                                  _ -> let v8 = subInt (coe v6) (coe (2 :: Integer)) in
-                                      coe (coe C_done_488 (coe C_unsat'8320'_206 v8 v7 v4))
+                                      coe (coe C_done_436 (coe C_unsat'8320'_206 v8 v7 v4))
                           _ -> MAlonzo.RTE.mazUnreachableError)
-                C_fail_490
+                C_fail_438
                   -> coe
-                       C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                       C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                        (coe C_E'45'force_336)
                 _ -> MAlonzo.RTE.mazUnreachableError)
       MAlonzo.Code.Untyped.C_delay_26 v1
-        -> coe C_done_488 (coe C_delay_186)
-      MAlonzo.Code.Untyped.C_con_28 v1 -> coe C_done_488 (coe C_con_194)
+        -> coe C_done_436 (coe C_delay_186)
+      MAlonzo.Code.Untyped.C_con_28 v1 -> coe C_done_436 (coe C_con_194)
       MAlonzo.Code.Untyped.C_constr_34 v1 v2
-        -> case coe v2 of
-             []
-               -> coe
-                    C_done_488
-                    (coe
-                       C_constr_226
-                       (coe MAlonzo.Code.Data.List.Relation.Unary.All.C_'91''93'_50))
-             (:) v3 v4
-               -> let v5 = d_progress_494 (coe v3) in
-                  coe
-                    (case coe v5 of
-                       C_step_486 v7 v8
-                         -> coe
-                              C_step_486
-                              (coe
-                                 MAlonzo.Code.Untyped.C_constr_34 (coe v1)
-                                 (coe
-                                    MAlonzo.Code.Agda.Builtin.List.C__'8759'__22 (coe v7) (coe v4)))
-                              (coe C_ξ'45'constr'45'head_298 v8)
-                       C_done_488 v7
-                         -> let v8
-                                  = d_progress_494
-                                      (coe MAlonzo.Code.Untyped.C_constr_34 (coe v1) (coe v4)) in
-                            coe
-                              (case coe v8 of
-                                 C_step_486 v10 v11
-                                   -> case coe v11 of
-                                        C_ξ'45'constr'45'head_298 v16
-                                          -> case coe v4 of
-                                               (:) v17 v18
-                                                 -> case coe v10 of
-                                                      MAlonzo.Code.Untyped.C_constr_34 v19 v20
-                                                        -> case coe v20 of
-                                                             (:) v21 v22
-                                                               -> coe
-                                                                    C_step_486
-                                                                    (coe
-                                                                       MAlonzo.Code.Untyped.C_constr_34
-                                                                       (coe v1)
-                                                                       (coe
-                                                                          MAlonzo.Code.Agda.Builtin.List.C__'8759'__22
-                                                                          (coe v3)
-                                                                          (coe
-                                                                             MAlonzo.Code.Agda.Builtin.List.C__'8759'__22
-                                                                             (coe v21) (coe v18))))
-                                                                    (coe
-                                                                       C_ξ'45'constr'45'tail_300
-                                                                       (coe
-                                                                          C_ξ'45'constr'45'head_298
-                                                                          v16))
-                                                             _ -> MAlonzo.RTE.mazUnreachableError
-                                                      _ -> MAlonzo.RTE.mazUnreachableError
-                                               _ -> MAlonzo.RTE.mazUnreachableError
-                                        C_ξ'45'constr'45'tail_300 v16
-                                          -> case coe v4 of
-                                               (:) v17 v18
-                                                 -> case coe v10 of
-                                                      MAlonzo.Code.Untyped.C_constr_34 v19 v20
-                                                        -> case coe v20 of
-                                                             (:) v21 v22
-                                                               -> coe
-                                                                    C_step_486
-                                                                    (coe
-                                                                       MAlonzo.Code.Untyped.C_constr_34
-                                                                       (coe v1)
-                                                                       (coe
-                                                                          MAlonzo.Code.Agda.Builtin.List.C__'8759'__22
-                                                                          (coe v3)
-                                                                          (coe
-                                                                             MAlonzo.Code.Agda.Builtin.List.C__'8759'__22
-                                                                             (coe v17) (coe v22))))
-                                                                    (coe
-                                                                       C_ξ'45'constr'45'tail_300
-                                                                       (coe
-                                                                          C_ξ'45'constr'45'tail_300
-                                                                          v16))
-                                                             _ -> MAlonzo.RTE.mazUnreachableError
-                                                      _ -> MAlonzo.RTE.mazUnreachableError
-                                               _ -> MAlonzo.RTE.mazUnreachableError
-                                        C_E'45'constr'45'head_338
-                                          -> coe
-                                               C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
-                                               (coe
-                                                  C_E'45'constr'45'tail_340
-                                                  (coe C_E'45'constr'45'head_338))
-                                        C_E'45'constr'45'tail_340 v15
-                                          -> coe
-                                               C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
-                                               (coe
-                                                  C_E'45'constr'45'tail_340
-                                                  (coe C_E'45'constr'45'tail_340 v15))
-                                        _ -> MAlonzo.RTE.mazUnreachableError
-                                 C_done_488 v10
-                                   -> coe
-                                        C_done_488
-                                        (coe
-                                           C_constr_226
-                                           (coe
-                                              MAlonzo.Code.Data.List.Relation.Unary.All.C__'8759'__60
-                                              v7 (coe du_value'45'constr'45'recurse_232 (coe v10))))
-                                 _ -> MAlonzo.RTE.mazUnreachableError)
-                       C_fail_490
-                         -> coe
-                              C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
-                              (coe C_E'45'constr'45'head_338)
-                       _ -> MAlonzo.RTE.mazUnreachableError)
-             _ -> MAlonzo.RTE.mazUnreachableError
+        -> let v3 = d_progress'42'_464 (coe v2) in
+           coe
+             (case coe v3 of
+                C_step_450 v4 v6 -> coe C_step_434 v0 (coe C_ξ'45'constr_300 v4 v6)
+                C_done_452 v5 -> coe C_done_436 (coe C_constr_226 v5)
+                C_fail_456 v5
+                  -> coe
+                       C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
+                       (coe C_E'45'constr_340 v5)
+                _ -> MAlonzo.RTE.mazUnreachableError)
       MAlonzo.Code.Untyped.C_case_40 v1 v2
         -> case coe v1 of
              MAlonzo.Code.Untyped.C_ƛ_20 v3
                -> coe
-                    C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                    C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                     (coe C_E'45'case'45'ƛ_320)
              MAlonzo.Code.Untyped.C__'183'__22 v3 v4
-               -> let v5 = d_progress_494 (coe v3) in
+               -> let v5 = d_progress_460 (coe v3) in
                   coe
                     (case coe v5 of
-                       C_step_486 v7 v8
+                       C_step_434 v7 v8
                          -> let v9
                                   = coe MAlonzo.Code.Untyped.C__'183'__22 (coe v7) (coe v4) in
                             coe
                               (let v10 = coe C_ξ'45''183''8321'_290 v8 in
                                coe
                                  (coe
-                                    C_step_486
+                                    C_step_434
                                     (coe MAlonzo.Code.Untyped.C_case_40 (coe v9) (coe v2))
                                     (coe C_ξ'45'case_296 v10)))
-                       C_done_488 v7
-                         -> let v8 = d_progress_494 (coe v4) in
+                       C_done_436 v7
+                         -> let v8 = d_progress_460 (coe v4) in
                             coe
                               (case coe v8 of
-                                 C_step_486 v10 v11
+                                 C_step_434 v10 v11
                                    -> let v12
                                             = coe
                                                 MAlonzo.Code.Untyped.C__'183'__22 (coe v3)
@@ -1049,11 +959,11 @@ d_progress_494 v0
                                         (let v13 = coe C_ξ'45''183''8322'_292 v7 v11 in
                                          coe
                                            (coe
-                                              C_step_486
+                                              C_step_434
                                               (coe
                                                  MAlonzo.Code.Untyped.C_case_40 (coe v12) (coe v2))
                                               (coe C_ξ'45'case_296 v13)))
-                                 C_done_488 v10
+                                 C_done_436 v10
                                    -> case coe v7 of
                                         C_delay_186
                                           -> let v12 = coe MAlonzo.Code.Untyped.C_error_46 in
@@ -1061,7 +971,7 @@ d_progress_494 v0
                                                (let v13 = coe C_E'45''183''45'delay_316 in
                                                 coe
                                                   (coe
-                                                     C_step_486
+                                                     C_step_434
                                                      (coe
                                                         MAlonzo.Code.Untyped.C_case_40 (coe v12)
                                                         (coe v2))
@@ -1077,7 +987,7 @@ d_progress_494 v0
                                                       (let v14 = coe C_β'45''183''45'ƛ_280 v10 in
                                                        coe
                                                          (coe
-                                                            C_step_486
+                                                            C_step_434
                                                             (coe
                                                                MAlonzo.Code.Untyped.C_case_40
                                                                (coe v13) (coe v2))
@@ -1089,7 +999,7 @@ d_progress_494 v0
                                                (let v13 = coe C_E'45''183''45'con_314 in
                                                 coe
                                                   (coe
-                                                     C_step_486
+                                                     C_step_434
                                                      (coe
                                                         MAlonzo.Code.Untyped.C_case_40 (coe v12)
                                                         (coe v2))
@@ -1143,7 +1053,7 @@ d_progress_494 v0
                                                                                      C_β'45''183''45'builtin_282 in
                                                                            coe
                                                                              (coe
-                                                                                C_step_486
+                                                                                C_step_434
                                                                                 (coe
                                                                                    MAlonzo.Code.Untyped.C_case_40
                                                                                    (coe v15)
@@ -1159,7 +1069,7 @@ d_progress_494 v0
                                                                                         Integer)) in
                                                                         coe
                                                                           (coe
-                                                                             C_step_486
+                                                                             C_step_434
                                                                              (coe
                                                                                 MAlonzo.Code.Untyped.C_error_46)
                                                                              (coe
@@ -1180,7 +1090,7 @@ d_progress_494 v0
                                                                                  v15 v13 in
                                                                        coe
                                                                          (coe
-                                                                            C_step_486
+                                                                            C_step_434
                                                                             (coe
                                                                                MAlonzo.Code.Untyped.C_case_40
                                                                                (coe v16) (coe v2))
@@ -1194,7 +1104,7 @@ d_progress_494 v0
                                                (let v17 = coe C_E'45''183''45'builtin_312 v12 v13 in
                                                 coe
                                                   (coe
-                                                     C_step_486
+                                                     C_step_434
                                                      (coe
                                                         MAlonzo.Code.Untyped.C_case_40 (coe v16)
                                                         (coe v2))
@@ -1214,9 +1124,9 @@ d_progress_494 v0
                                                                                erased in
                                                                      coe
                                                                        (case coe v17 of
-                                                                          C_step_486 v19 v20
+                                                                          C_step_434 v19 v20
                                                                             -> coe
-                                                                                 C_step_486
+                                                                                 C_step_434
                                                                                  (coe
                                                                                     MAlonzo.Code.Untyped.C_case_40
                                                                                     (coe v19)
@@ -1224,11 +1134,11 @@ d_progress_494 v0
                                                                                  (coe
                                                                                     C_ξ'45'case_296
                                                                                     v20)
-                                                                          C_done_488 v19
+                                                                          C_done_436 v19
                                                                             -> case coe v19 of
                                                                                  C_unsat'8321'_220 v22 v24 v25
                                                                                    -> coe
-                                                                                        C_step_486
+                                                                                        C_step_434
                                                                                         (coe
                                                                                            MAlonzo.Code.Untyped.C_error_46)
                                                                                         (coe
@@ -1257,7 +1167,7 @@ d_progress_494 v0
                                                                                                    C_β'45'force'45'builtin_286) in
                                                                                       coe
                                                                                         (coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               MAlonzo.Code.Untyped.C_case_40
                                                                                               (coe
@@ -1279,7 +1189,7 @@ d_progress_494 v0
                                                                                                 C_β'45''183''45'builtin_282 in
                                                                                       coe
                                                                                         (coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               MAlonzo.Code.Untyped.C_case_40
                                                                                               (coe
@@ -1298,7 +1208,7 @@ d_progress_494 v0
                                                                                                    Integer)) in
                                                                                    coe
                                                                                      (coe
-                                                                                        C_step_486
+                                                                                        C_step_434
                                                                                         (coe
                                                                                            MAlonzo.Code.Untyped.C_error_46)
                                                                                         (coe
@@ -1322,7 +1232,7 @@ d_progress_494 v0
                                                                                             v18 in
                                                                                   coe
                                                                                     (coe
-                                                                                       C_step_486
+                                                                                       C_step_434
                                                                                        (coe
                                                                                           MAlonzo.Code.Untyped.C_case_40
                                                                                           (coe v20)
@@ -1348,9 +1258,9 @@ d_progress_494 v0
                                                                                          erased in
                                                                                coe
                                                                                  (case coe v20 of
-                                                                                    C_step_486 v22 v23
+                                                                                    C_step_434 v22 v23
                                                                                       -> coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               MAlonzo.Code.Untyped.C_case_40
                                                                                               (coe
@@ -1360,12 +1270,12 @@ d_progress_494 v0
                                                                                            (coe
                                                                                               C_ξ'45'case_296
                                                                                               v23)
-                                                                                    C_done_488 v22
+                                                                                    C_done_436 v22
                                                                                       -> case coe
                                                                                                 v22 of
                                                                                            C_unsat'8321'_220 v25 v27 v28
                                                                                              -> coe
-                                                                                                  C_step_486
+                                                                                                  C_step_434
                                                                                                   (coe
                                                                                                      MAlonzo.Code.Untyped.C_error_46)
                                                                                                   (coe
@@ -1395,7 +1305,7 @@ d_progress_494 v0
                                                                                                              C_β'45'force'45'builtin_286) in
                                                                                                 coe
                                                                                                   (coe
-                                                                                                     C_step_486
+                                                                                                     C_step_434
                                                                                                      (coe
                                                                                                         MAlonzo.Code.Untyped.C_case_40
                                                                                                         (coe
@@ -1417,7 +1327,7 @@ d_progress_494 v0
                                                                                                           C_β'45''183''45'builtin_282 in
                                                                                                 coe
                                                                                                   (coe
-                                                                                                     C_step_486
+                                                                                                     C_step_434
                                                                                                      (coe
                                                                                                         MAlonzo.Code.Untyped.C_case_40
                                                                                                         (coe
@@ -1436,7 +1346,7 @@ d_progress_494 v0
                                                                                                              Integer)) in
                                                                                              coe
                                                                                                (coe
-                                                                                                  C_step_486
+                                                                                                  C_step_434
                                                                                                   (coe
                                                                                                      MAlonzo.Code.Untyped.C_error_46)
                                                                                                   (coe
@@ -1461,7 +1371,7 @@ d_progress_494 v0
                                                                                                       v21 in
                                                                                             coe
                                                                                               (coe
-                                                                                                 C_step_486
+                                                                                                 C_step_434
                                                                                                  (coe
                                                                                                     MAlonzo.Code.Untyped.C_case_40
                                                                                                     (coe
@@ -1490,7 +1400,7 @@ d_progress_494 v0
                                                                                             C_β'45'force'45'builtin_286) in
                                                                                coe
                                                                                  (coe
-                                                                                    C_step_486
+                                                                                    C_step_434
                                                                                     (coe
                                                                                        MAlonzo.Code.Untyped.C_case_40
                                                                                        (coe v19)
@@ -1509,7 +1419,7 @@ d_progress_494 v0
                                                                                          C_β'45''183''45'builtin_282 in
                                                                                coe
                                                                                  (coe
-                                                                                    C_step_486
+                                                                                    C_step_434
                                                                                     (coe
                                                                                        MAlonzo.Code.Untyped.C_case_40
                                                                                        (coe v19)
@@ -1525,7 +1435,7 @@ d_progress_494 v0
                                                                                             Integer)) in
                                                                             coe
                                                                               (coe
-                                                                                 C_step_486
+                                                                                 C_step_434
                                                                                  (coe
                                                                                     MAlonzo.Code.Untyped.C_error_46)
                                                                                  (coe
@@ -1547,7 +1457,7 @@ d_progress_494 v0
                                                                                      v19 v18 in
                                                                            coe
                                                                              (coe
-                                                                                C_step_486
+                                                                                C_step_434
                                                                                 (coe
                                                                                    MAlonzo.Code.Untyped.C_case_40
                                                                                    (coe v20)
@@ -1572,9 +1482,9 @@ d_progress_494 v0
                                                                                erased in
                                                                      coe
                                                                        (case coe v20 of
-                                                                          C_step_486 v22 v23
+                                                                          C_step_434 v22 v23
                                                                             -> coe
-                                                                                 C_step_486
+                                                                                 C_step_434
                                                                                  (coe
                                                                                     MAlonzo.Code.Untyped.C_case_40
                                                                                     (coe v22)
@@ -1582,11 +1492,11 @@ d_progress_494 v0
                                                                                  (coe
                                                                                     C_ξ'45'case_296
                                                                                     v23)
-                                                                          C_done_488 v22
+                                                                          C_done_436 v22
                                                                             -> case coe v22 of
                                                                                  C_unsat'8321'_220 v25 v27 v28
                                                                                    -> coe
-                                                                                        C_step_486
+                                                                                        C_step_434
                                                                                         (coe
                                                                                            MAlonzo.Code.Untyped.C_error_46)
                                                                                         (coe
@@ -1615,7 +1525,7 @@ d_progress_494 v0
                                                                                                    C_β'45''183''45'builtin_282) in
                                                                                       coe
                                                                                         (coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               MAlonzo.Code.Untyped.C_case_40
                                                                                               (coe
@@ -1637,7 +1547,7 @@ d_progress_494 v0
                                                                                                 C_β'45''183''45'builtin_282 in
                                                                                       coe
                                                                                         (coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               MAlonzo.Code.Untyped.C_case_40
                                                                                               (coe
@@ -1656,7 +1566,7 @@ d_progress_494 v0
                                                                                                    Integer)) in
                                                                                    coe
                                                                                      (coe
-                                                                                        C_step_486
+                                                                                        C_step_434
                                                                                         (coe
                                                                                            MAlonzo.Code.Untyped.C_error_46)
                                                                                         (coe
@@ -1680,7 +1590,7 @@ d_progress_494 v0
                                                                                             v21 in
                                                                                   coe
                                                                                     (coe
-                                                                                       C_step_486
+                                                                                       C_step_434
                                                                                        (coe
                                                                                           MAlonzo.Code.Untyped.C_case_40
                                                                                           (coe v23)
@@ -1720,7 +1630,7 @@ d_progress_494 v0
                                                                                                                 C_β'45''183''45'builtin_282) in
                                                                                                    coe
                                                                                                      (coe
-                                                                                                        C_step_486
+                                                                                                        C_step_434
                                                                                                         (coe
                                                                                                            MAlonzo.Code.Untyped.C_case_40
                                                                                                            (coe
@@ -1742,7 +1652,7 @@ d_progress_494 v0
                                                                                                              C_β'45''183''45'builtin_282 in
                                                                                                    coe
                                                                                                      (coe
-                                                                                                        C_step_486
+                                                                                                        C_step_434
                                                                                                         (coe
                                                                                                            MAlonzo.Code.Untyped.C_case_40
                                                                                                            (coe
@@ -1757,7 +1667,7 @@ d_progress_494 v0
                                                                                                           Integer in
                                                                                                 coe
                                                                                                   (coe
-                                                                                                     C_step_486
+                                                                                                     C_step_434
                                                                                                      (coe
                                                                                                         MAlonzo.Code.Untyped.C_error_46)
                                                                                                      (coe
@@ -1778,7 +1688,7 @@ d_progress_494 v0
                                                                                                          v23 in
                                                                                                coe
                                                                                                  (coe
-                                                                                                    C_step_486
+                                                                                                    C_step_434
                                                                                                     (coe
                                                                                                        MAlonzo.Code.Untyped.C_case_40
                                                                                                        (coe
@@ -1820,7 +1730,7 @@ d_progress_494 v0
                                                                                                                 C_β'45''183''45'builtin_282) in
                                                                                                    coe
                                                                                                      (coe
-                                                                                                        C_step_486
+                                                                                                        C_step_434
                                                                                                         (coe
                                                                                                            MAlonzo.Code.Untyped.C_case_40
                                                                                                            (coe
@@ -1842,7 +1752,7 @@ d_progress_494 v0
                                                                                                              C_β'45''183''45'builtin_282 in
                                                                                                    coe
                                                                                                      (coe
-                                                                                                        C_step_486
+                                                                                                        C_step_434
                                                                                                         (coe
                                                                                                            MAlonzo.Code.Untyped.C_case_40
                                                                                                            (coe
@@ -1861,7 +1771,7 @@ d_progress_494 v0
                                                                                                                 Integer)) in
                                                                                                 coe
                                                                                                   (coe
-                                                                                                     C_step_486
+                                                                                                     C_step_434
                                                                                                      (coe
                                                                                                         MAlonzo.Code.Untyped.C_error_46)
                                                                                                      (coe
@@ -1882,7 +1792,7 @@ d_progress_494 v0
                                                                                                          v22 in
                                                                                                coe
                                                                                                  (coe
-                                                                                                    C_step_486
+                                                                                                    C_step_434
                                                                                                     (coe
                                                                                                        MAlonzo.Code.Untyped.C_case_40
                                                                                                        (coe
@@ -1905,9 +1815,9 @@ d_progress_494 v0
                                                                                          erased in
                                                                                coe
                                                                                  (case coe v23 of
-                                                                                    C_step_486 v25 v26
+                                                                                    C_step_434 v25 v26
                                                                                       -> coe
-                                                                                           C_step_486
+                                                                                           C_step_434
                                                                                            (coe
                                                                                               MAlonzo.Code.Untyped.C_case_40
                                                                                               (coe
@@ -1917,12 +1827,12 @@ d_progress_494 v0
                                                                                            (coe
                                                                                               C_ξ'45'case_296
                                                                                               v26)
-                                                                                    C_done_488 v25
+                                                                                    C_done_436 v25
                                                                                       -> case coe
                                                                                                 v25 of
                                                                                            C_unsat'8321'_220 v28 v30 v31
                                                                                              -> coe
-                                                                                                  C_step_486
+                                                                                                  C_step_434
                                                                                                   (coe
                                                                                                      MAlonzo.Code.Untyped.C_error_46)
                                                                                                   (coe
@@ -1952,7 +1862,7 @@ d_progress_494 v0
                                                                                                              C_β'45''183''45'builtin_282) in
                                                                                                 coe
                                                                                                   (coe
-                                                                                                     C_step_486
+                                                                                                     C_step_434
                                                                                                      (coe
                                                                                                         MAlonzo.Code.Untyped.C_case_40
                                                                                                         (coe
@@ -1974,7 +1884,7 @@ d_progress_494 v0
                                                                                                           C_β'45''183''45'builtin_282 in
                                                                                                 coe
                                                                                                   (coe
-                                                                                                     C_step_486
+                                                                                                     C_step_434
                                                                                                      (coe
                                                                                                         MAlonzo.Code.Untyped.C_case_40
                                                                                                         (coe
@@ -1993,7 +1903,7 @@ d_progress_494 v0
                                                                                                              Integer)) in
                                                                                              coe
                                                                                                (coe
-                                                                                                  C_step_486
+                                                                                                  C_step_434
                                                                                                   (coe
                                                                                                      MAlonzo.Code.Untyped.C_error_46)
                                                                                                   (coe
@@ -2018,7 +1928,7 @@ d_progress_494 v0
                                                                                                       v24 in
                                                                                             coe
                                                                                               (coe
-                                                                                                 C_step_486
+                                                                                                 C_step_434
                                                                                                  (coe
                                                                                                     MAlonzo.Code.Untyped.C_case_40
                                                                                                     (coe
@@ -2037,46 +1947,46 @@ d_progress_494 v0
                                                (let v15 = coe C_E'45''183''45'constr_318 in
                                                 coe
                                                   (coe
-                                                     C_step_486
+                                                     C_step_434
                                                      (coe
                                                         MAlonzo.Code.Untyped.C_case_40 (coe v14)
                                                         (coe v2))
                                                      (coe C_ξ'45'case_296 v15)))
                                         _ -> MAlonzo.RTE.mazUnreachableError
-                                 C_fail_490
+                                 C_fail_438
                                    -> let v9 = coe MAlonzo.Code.Untyped.C_error_46 in
                                       coe
-                                        (let v10 = coe C_E'45''183''8322'_334 in
+                                        (let v10 = coe C_E'45''183''8322'_334 v7 in
                                          coe
                                            (coe
-                                              C_step_486
+                                              C_step_434
                                               (coe MAlonzo.Code.Untyped.C_case_40 (coe v9) (coe v2))
                                               (coe C_ξ'45'case_296 v10)))
                                  _ -> MAlonzo.RTE.mazUnreachableError)
-                       C_fail_490
+                       C_fail_438
                          -> let v6 = coe MAlonzo.Code.Untyped.C_error_46 in
                             coe
                               (let v7 = coe C_E'45''183''8321'_332 in
                                coe
                                  (coe
-                                    C_step_486
+                                    C_step_434
                                     (coe MAlonzo.Code.Untyped.C_case_40 (coe v6) (coe v2))
                                     (coe C_ξ'45'case_296 v7)))
                        _ -> MAlonzo.RTE.mazUnreachableError)
              MAlonzo.Code.Untyped.C_force_24 v3
-               -> let v4 = d_progress_494 (coe v3) in
+               -> let v4 = d_progress_460 (coe v3) in
                   coe
                     (case coe v4 of
-                       C_step_486 v6 v7
+                       C_step_434 v6 v7
                          -> let v8 = coe MAlonzo.Code.Untyped.C_force_24 (coe v6) in
                             coe
                               (let v9 = coe C_ξ'45'force_294 v7 in
                                coe
                                  (coe
-                                    C_step_486
+                                    C_step_434
                                     (coe MAlonzo.Code.Untyped.C_case_40 (coe v8) (coe v2))
                                     (coe C_ξ'45'case_296 v9)))
-                       C_done_488 v6
+                       C_done_436 v6
                          -> let v7 = coe du_sat_36 (coe v3) in
                             coe
                               (case coe v7 of
@@ -2088,7 +1998,7 @@ d_progress_494 v0
                                                (let v10 = coe C_E'45'force'45'ƛ_304 in
                                                 coe
                                                   (coe
-                                                     C_step_486
+                                                     C_step_434
                                                      (coe
                                                         MAlonzo.Code.Untyped.C_case_40 (coe v9)
                                                         (coe v2))
@@ -2102,18 +2012,18 @@ d_progress_494 v0
                                                           erased) in
                                              coe
                                                (case coe v10 of
-                                                  C_step_486 v12 v13
+                                                  C_step_434 v12 v13
                                                     -> coe
-                                                         C_step_486
+                                                         C_step_434
                                                          (coe
                                                             MAlonzo.Code.Untyped.C_case_40 (coe v12)
                                                             (coe v2))
                                                          (coe C_ξ'45'case_296 v13)
-                                                  C_done_488 v12
+                                                  C_done_436 v12
                                                     -> case coe v12 of
                                                          C_unsat'8320'_206 v14 v15 v17
                                                            -> coe
-                                                                C_step_486
+                                                                C_step_434
                                                                 (coe
                                                                    MAlonzo.Code.Untyped.C_error_46)
                                                                 (coe
@@ -2121,7 +2031,7 @@ d_progress_494 v0
                                                                    v14 v15)
                                                          C_unsat'8320''8331''8321'_212 v14 v16
                                                            -> coe
-                                                                C_step_486
+                                                                C_step_434
                                                                 (coe
                                                                    MAlonzo.Code.Untyped.C_error_46)
                                                                 (coe
@@ -2138,18 +2048,18 @@ d_progress_494 v0
                                                           erased) in
                                              coe
                                                (case coe v9 of
-                                                  C_step_486 v11 v12
+                                                  C_step_434 v11 v12
                                                     -> coe
-                                                         C_step_486
+                                                         C_step_434
                                                          (coe
                                                             MAlonzo.Code.Untyped.C_case_40 (coe v11)
                                                             (coe v2))
                                                          (coe C_ξ'45'case_296 v12)
-                                                  C_done_488 v11
+                                                  C_done_436 v11
                                                     -> case coe v11 of
                                                          C_unsat'8320'_206 v13 v14 v16
                                                            -> coe
-                                                                C_step_486
+                                                                C_step_434
                                                                 (coe
                                                                    MAlonzo.Code.Untyped.C_error_46)
                                                                 (coe
@@ -2157,7 +2067,7 @@ d_progress_494 v0
                                                                    v13 v14)
                                                          C_unsat'8320''8331''8321'_212 v13 v15
                                                            -> coe
-                                                                C_step_486
+                                                                C_step_434
                                                                 (coe
                                                                    MAlonzo.Code.Untyped.C_error_46)
                                                                 (coe
@@ -2169,7 +2079,7 @@ d_progress_494 v0
                                           -> let v9 = coe C_β'45'force_284 in
                                              coe
                                                (coe
-                                                  C_step_486
+                                                  C_step_434
                                                   (coe
                                                      MAlonzo.Code.Untyped.C_case_40 (coe v8)
                                                      (coe v2))
@@ -2180,7 +2090,7 @@ d_progress_494 v0
                                                (let v10 = coe C_E'45'force'45'con_306 in
                                                 coe
                                                   (coe
-                                                     C_step_486
+                                                     C_step_434
                                                      (coe
                                                         MAlonzo.Code.Untyped.C_case_40 (coe v9)
                                                         (coe v2))
@@ -2191,7 +2101,7 @@ d_progress_494 v0
                                                (let v11 = coe C_E'45'force'45'constr_308 in
                                                 coe
                                                   (coe
-                                                     C_step_486
+                                                     C_step_434
                                                      (coe
                                                         MAlonzo.Code.Untyped.C_case_40 (coe v10)
                                                         (coe v2))
@@ -2200,7 +2110,7 @@ d_progress_494 v0
                                           -> let v8 = coe C_E'45'force_336 in
                                              coe
                                                (coe
-                                                  C_step_486
+                                                  C_step_434
                                                   (coe
                                                      MAlonzo.Code.Untyped.C_case_40 (coe v3)
                                                      (coe v2))
@@ -2213,7 +2123,7 @@ d_progress_494 v0
                                                (let v11 = coe C_E'45'force'45'builtin_310 v9 in
                                                 coe
                                                   (coe
-                                                     C_step_486
+                                                     C_step_434
                                                      (coe
                                                         MAlonzo.Code.Untyped.C_case_40 (coe v10)
                                                         (coe v2))
@@ -2227,7 +2137,7 @@ d_progress_494 v0
                                                       (let v11 = coe C_β'45'force'45'builtin_286 in
                                                        coe
                                                          (coe
-                                                            C_step_486
+                                                            C_step_434
                                                             (coe
                                                                MAlonzo.Code.Untyped.C_case_40
                                                                (coe v10) (coe v2))
@@ -2236,32 +2146,32 @@ d_progress_494 v0
                                                           = subInt (coe v9) (coe (1 :: Integer)) in
                                                     coe
                                                       (coe
-                                                         C_step_486
+                                                         C_step_434
                                                          (coe MAlonzo.Code.Untyped.C_error_46)
                                                          (coe C_E'45'case'45'unsat'8321'_330 v10))
                                         _ -> let v10 = subInt (coe v8) (coe (2 :: Integer)) in
                                              coe
                                                (coe
-                                                  C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                                                  C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                                                   (coe C_E'45'case'45'unsat'8320'_328 v10 v9))
                                  _ -> MAlonzo.RTE.mazUnreachableError)
-                       C_fail_490
+                       C_fail_438
                          -> let v5 = coe MAlonzo.Code.Untyped.C_error_46 in
                             coe
                               (let v6 = coe C_E'45'force_336 in
                                coe
                                  (coe
-                                    C_step_486
+                                    C_step_434
                                     (coe MAlonzo.Code.Untyped.C_case_40 (coe v5) (coe v2))
                                     (coe C_ξ'45'case_296 v6)))
                        _ -> MAlonzo.RTE.mazUnreachableError)
              MAlonzo.Code.Untyped.C_delay_26 v3
                -> coe
-                    C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                    C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                     (coe C_E'45'case'45'delay_322)
              MAlonzo.Code.Untyped.C_con_28 v3
                -> coe
-                    C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                    C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                     (coe C_E'45'case'45'con_324)
              MAlonzo.Code.Untyped.C_constr_34 v3 v4
                -> let v5
@@ -2271,131 +2181,171 @@ d_progress_494 v0
                     (case coe v5 of
                        MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 v6
                          -> coe
-                              C_step_486 (coe du_iterApp_240 (coe v6) (coe v4))
+                              C_step_434 (coe du_iterApp_240 (coe v6) (coe v4))
                               (coe C_β'45'case_288 v6)
                        MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18
                          -> coe
-                              C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                              C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                               (coe C_E'45'case_302)
                        _ -> MAlonzo.RTE.mazUnreachableError)
              MAlonzo.Code.Untyped.C_case_40 v3 v4
-               -> let v5 = d_progress_494 (coe v1) in
+               -> let v5 = d_progress_460 (coe v1) in
                   coe
                     (case coe v5 of
-                       C_step_486 v7 v8
+                       C_step_434 v7 v8
                          -> coe
-                              C_step_486 (coe MAlonzo.Code.Untyped.C_case_40 (coe v7) (coe v2))
+                              C_step_434 (coe MAlonzo.Code.Untyped.C_case_40 (coe v7) (coe v2))
                               (coe C_ξ'45'case_296 v8)
                        _ -> MAlonzo.RTE.mazUnreachableError)
              MAlonzo.Code.Untyped.C_builtin_44 v3
                -> coe
-                    C_step_486 (coe MAlonzo.Code.Untyped.C_error_46)
+                    C_step_434 (coe MAlonzo.Code.Untyped.C_error_46)
                     (coe C_E'45'case'45'builtin_326)
              MAlonzo.Code.Untyped.C_error_46
-               -> coe C_step_486 v1 (coe C_E'45'case'45'error_342)
+               -> coe C_step_434 v1 (coe C_E'45'case'45'error_342)
              _ -> MAlonzo.RTE.mazUnreachableError
       MAlonzo.Code.Untyped.C_builtin_44 v1
-        -> coe C_done_488 (coe C_builtin_198)
-      MAlonzo.Code.Untyped.C_error_46 -> coe C_fail_490
+        -> coe C_done_436 (coe C_builtin_198)
+      MAlonzo.Code.Untyped.C_error_46 -> coe C_fail_438
+      _ -> MAlonzo.RTE.mazUnreachableError
+-- Untyped.Reduction.progress*
+d_progress'42'_464 ::
+  [MAlonzo.Code.Untyped.T__'8866'_14] -> T_Progress'42'_446
+d_progress'42'_464 v0
+  = case coe v0 of
+      []
+        -> coe
+             C_done_452
+             (coe MAlonzo.Code.Data.List.Relation.Unary.All.C_'91''93'_50)
+      (:) v1 v2
+        -> let v3 = d_progress_460 (coe v1) in
+           coe
+             (let v4 = d_progress'42'_464 (coe v2) in
+              coe
+                (case coe v3 of
+                   C_step_434 v6 v7
+                     -> coe
+                          C_step_450 v6
+                          (coe MAlonzo.Code.Data.List.Relation.Unary.Any.C_here_46 v7)
+                   C_done_436 v6
+                     -> case coe v4 of
+                          C_step_450 v7 v9
+                            -> coe
+                                 C_step_450 v7
+                                 (coe MAlonzo.Code.Data.List.Relation.Unary.Any.C_there_54 v9)
+                          C_done_452 v8
+                            -> coe
+                                 C_done_452
+                                 (coe MAlonzo.Code.Data.List.Relation.Unary.All.C__'8759'__60 v6 v8)
+                          C_fail_456 v8
+                            -> coe
+                                 C_fail_456
+                                 (coe MAlonzo.Code.Data.List.Relation.Unary.Any.C_there_54 v8)
+                          _ -> MAlonzo.RTE.mazUnreachableError
+                   C_fail_438
+                     -> coe
+                          C_fail_456
+                          (coe MAlonzo.Code.Data.List.Relation.Unary.Any.C_here_46 erased)
+                   _ -> MAlonzo.RTE.mazUnreachableError))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.determinism
-d_determinism_1162
+d_determinism_1114
   = error
       "MAlonzo Runtime Error: postulate evaluated: Untyped.Reduction.determinism"
 -- Untyped.Reduction._~ᵣ_
-d__'126''7523'__1164 a0 a1 = ()
-data T__'126''7523'__1164
-  = C_reduce_1166 MAlonzo.Code.Untyped.T__'8866'_14
+d__'126''7523'__1116 a0 a1 = ()
+data T__'126''7523'__1116
+  = C_reduce_1118 MAlonzo.Code.Untyped.T__'8866'_14
                   T__'10230''42'__344 T__'10230''42'__344
 -- Untyped.Reduction.refl-~ᵣ
-d_refl'45''126''7523'_1168 ::
-  MAlonzo.Code.Untyped.T__'8866'_14 -> T__'126''7523'__1164
-d_refl'45''126''7523'_1168 v0
-  = coe C_reduce_1166 v0 (coe C_refl_346) (coe C_refl_346)
+d_refl'45''126''7523'_1120 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 -> T__'126''7523'__1116
+d_refl'45''126''7523'_1120 v0
+  = coe C_reduce_1118 v0 (coe C_refl_346) (coe C_refl_346)
 -- Untyped.Reduction.sym-~ᵣ
-d_sym'45''126''7523'_1170 ::
+d_sym'45''126''7523'_1122 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'126''7523'__1164 -> T__'126''7523'__1164
-d_sym'45''126''7523'_1170 ~v0 ~v1 v2
-  = du_sym'45''126''7523'_1170 v2
-du_sym'45''126''7523'_1170 ::
-  T__'126''7523'__1164 -> T__'126''7523'__1164
-du_sym'45''126''7523'_1170 v0
+  T__'126''7523'__1116 -> T__'126''7523'__1116
+d_sym'45''126''7523'_1122 ~v0 ~v1 v2
+  = du_sym'45''126''7523'_1122 v2
+du_sym'45''126''7523'_1122 ::
+  T__'126''7523'__1116 -> T__'126''7523'__1116
+du_sym'45''126''7523'_1122 v0
   = case coe v0 of
-      C_reduce_1166 v2 v4 v5 -> coe C_reduce_1166 v2 v5 v4
+      C_reduce_1118 v2 v4 v5 -> coe C_reduce_1118 v2 v5 v4
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.trans-~ᵣ
-d_trans'45''126''7523'_1176 ::
+d_trans'45''126''7523'_1128 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'126''7523'__1164 ->
-  T__'126''7523'__1164 -> T__'126''7523'__1164
-d_trans'45''126''7523'_1176 ~v0 ~v1 ~v2 v3 v4
-  = du_trans'45''126''7523'_1176 v3 v4
-du_trans'45''126''7523'_1176 ::
-  T__'126''7523'__1164 ->
-  T__'126''7523'__1164 -> T__'126''7523'__1164
-du_trans'45''126''7523'_1176 v0 v1
+  T__'126''7523'__1116 ->
+  T__'126''7523'__1116 -> T__'126''7523'__1116
+d_trans'45''126''7523'_1128 ~v0 ~v1 ~v2 v3 v4
+  = du_trans'45''126''7523'_1128 v3 v4
+du_trans'45''126''7523'_1128 ::
+  T__'126''7523'__1116 ->
+  T__'126''7523'__1116 -> T__'126''7523'__1116
+du_trans'45''126''7523'_1128 v0 v1
   = case coe v0 of
-      C_reduce_1166 v3 v5 v6
+      C_reduce_1118 v3 v5 v6
         -> case coe v1 of
-             C_reduce_1166 v8 v10 v11 -> coe C_reduce_1166 v3 v5 v11
+             C_reduce_1118 v8 v10 v11 -> coe C_reduce_1118 v3 v5 v11
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.⟶-~ᵣ
-d_'10230''45''126''7523'_1198 ::
+d_'10230''45''126''7523'_1150 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'10230'__278 -> T__'126''7523'__1164
-d_'10230''45''126''7523'_1198 ~v0 v1 v2
-  = du_'10230''45''126''7523'_1198 v1 v2
-du_'10230''45''126''7523'_1198 ::
+  T__'10230'__278 -> T__'126''7523'__1116
+d_'10230''45''126''7523'_1150 ~v0 v1 v2
+  = du_'10230''45''126''7523'_1150 v1 v2
+du_'10230''45''126''7523'_1150 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'10230'__278 -> T__'126''7523'__1164
-du_'10230''45''126''7523'_1198 v0 v1
+  T__'10230'__278 -> T__'126''7523'__1116
+du_'10230''45''126''7523'_1150 v0 v1
   = coe
-      C_reduce_1166 v0 (coe C__'10814'__348 v0 v1 (coe C_refl_346))
+      C_reduce_1118 v0 (coe C__'10814'__348 v0 v1 (coe C_refl_346))
       (coe C_refl_346)
 -- Untyped.Reduction.reduce-~ᵣ
-d_reduce'45''126''7523'_1202 ::
+d_reduce'45''126''7523'_1154 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'10230''42'__344 -> T__'126''7523'__1164
-d_reduce'45''126''7523'_1202 v0 ~v1 v2
-  = du_reduce'45''126''7523'_1202 v0 v2
-du_reduce'45''126''7523'_1202 ::
+  T__'10230''42'__344 -> T__'126''7523'__1116
+d_reduce'45''126''7523'_1154 v0 ~v1 v2
+  = du_reduce'45''126''7523'_1154 v0 v2
+du_reduce'45''126''7523'_1154 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'10230''42'__344 -> T__'126''7523'__1164
-du_reduce'45''126''7523'_1202 v0 v1
+  T__'10230''42'__344 -> T__'126''7523'__1116
+du_reduce'45''126''7523'_1154 v0 v1
   = case coe v1 of
-      C_refl_346 -> coe d_refl'45''126''7523'_1168 (coe v0)
+      C_refl_346 -> coe d_refl'45''126''7523'_1120 (coe v0)
       C__'10814'__348 v3 v5 v6
         -> coe
-             du_trans'45''126''7523'_1176
-             (coe du_'10230''45''126''7523'_1198 (coe v3) (coe v5))
-             (coe du_reduce'45''126''7523'_1202 (coe v3) (coe v6))
+             du_trans'45''126''7523'_1128
+             (coe du_'10230''45''126''7523'_1150 (coe v3) (coe v5))
+             (coe du_reduce'45''126''7523'_1154 (coe v3) (coe v6))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.integer
-d_integer_1208 :: MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4
-d_integer_1208
+d_integer_1160 :: MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4
+d_integer_1160
   = coe
       MAlonzo.Code.RawU.du_tag2TyTag_234
       (coe MAlonzo.Code.RawU.C_integer_30)
 -- Untyped.Reduction.con-integer
-d_con'45'integer_1212 ::
+d_con'45'integer_1164 ::
   Integer -> Integer -> MAlonzo.Code.Untyped.T__'8866'_14
-d_con'45'integer_1212 ~v0 v1 = du_con'45'integer_1212 v1
-du_con'45'integer_1212 ::
+d_con'45'integer_1164 ~v0 v1 = du_con'45'integer_1164 v1
+du_con'45'integer_1164 ::
   Integer -> MAlonzo.Code.Untyped.T__'8866'_14
-du_con'45'integer_1212 v0
+du_con'45'integer_1164 v0
   = coe
       MAlonzo.Code.Untyped.C_con_28
-      (coe MAlonzo.Code.RawU.C_tmCon_208 (coe d_integer_1208) (coe v0))
+      (coe MAlonzo.Code.RawU.C_tmCon_208 (coe d_integer_1160) (coe v0))
 -- Untyped.Reduction.M₁
-d_M'8321'_1226 :: MAlonzo.Code.Untyped.T__'8866'_14
-d_M'8321'_1226
+d_M'8321'_1178 :: MAlonzo.Code.Untyped.T__'8866'_14
+d_M'8321'_1178
   = coe
       MAlonzo.Code.Untyped.C__'183'__22
       (coe
@@ -2419,5 +2369,5 @@ d_M'8321'_1226
                   (coe
                      MAlonzo.Code.Untyped.C_'96'_18
                      (coe MAlonzo.Code.Data.Fin.Base.C_zero_12)))))
-         (coe du_con'45'integer_1212 (coe (3 :: Integer))))
-      (coe du_con'45'integer_1212 (coe (2 :: Integer)))
+         (coe du_con'45'integer_1164 (coe (3 :: Integer))))
+      (coe du_con'45'integer_1164 (coe (2 :: Integer)))
