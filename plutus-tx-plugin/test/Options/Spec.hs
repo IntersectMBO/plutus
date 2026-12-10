@@ -4,11 +4,17 @@
 -- | Golden tests pinning the user-visible text of `PlutusTx.Options.ParseError`s.
 module Options.Spec where
 
-import PlutusTx.Options (parsePluginOptions, posForceTimings, posPlcTargetVersion)
+import PlutusTx.Options
+  ( parsePluginOptions
+  , posBuiltinSemanticsVariant
+  , posForceTimings
+  , posPlcTargetVersion
+  )
 
 import Control.Lens (view)
 import Data.Either.Validation (Validation (..))
 import Data.Text qualified as Text
+import PlutusCore.Default (BuiltinSemanticsVariant (DefaultFunSemanticsVariantG))
 import PlutusCore.Version (plcVersion120)
 import Test.Tasty.Extras (TestNested, embed, nestedGoldenVsTextM, testNested)
 import Test.Tasty.HUnit (testCase, (@?=))
@@ -21,6 +27,11 @@ tests =
         testCase "default target is 1.2.0" $
           case parsePluginOptions [] of
             Success opts -> view posPlcTargetVersion opts @?= plcVersion120
+            Failure errs -> error $ show errs
+    , embed $
+        testCase "default builtin semantics variant is G" $
+          case parsePluginOptions [] of
+            Success opts -> view posBuiltinSemanticsVariant opts @?= DefaultFunSemanticsVariantG
             Failure errs -> error $ show errs
     , testParseErrorGolden "plcParserOptionMalformed" ["target-version=notaversion"]
     , testParseErrorGolden "readOptionMalformed" ["context-level=abc"]
