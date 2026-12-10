@@ -7,7 +7,7 @@
 module UntypedPlutusCore.Evaluation.Machine.CommonAPI
   ( -- * Running the machine
     runCek
-  , runCekDeBruijn
+  , RunCek (runCekDeBruijn)
   , runCekNoEmit
   , evaluateCek
   , evaluateCekNoEmit
@@ -25,6 +25,11 @@ module UntypedPlutusCore.Evaluation.Machine.CommonAPI
   , ExBudgetCategory (..)
   , CekBudgetSpender (..)
   , ExBudgetMode (..)
+  , CekBudgetMode (..)
+  , Counting
+  , Tallying
+  , Restricting
+  , MonoidalBudgeting
   , StepKind (..)
   , CekExTally (..)
   , CountingSt (..)
@@ -64,6 +69,7 @@ import UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal
 
 import PlutusCore.Builtin
+import PlutusCore.Default.Cek ()
 import PlutusCore.Evaluation.Machine.MachineParameters
 import PlutusCore.Name.Unique
 import PlutusCore.Quote
@@ -72,35 +78,23 @@ import Control.Monad.Except
 import Control.Monad.State
 import Data.Text (Text)
 
--- The type of the machine (runner function).
-type MachineRunner cost uni fun ann =
-  MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> ExBudgetMode cost uni fun
-  -> EmitterMode uni fun
-  -> NTerm uni fun ann
-  -> CekReport cost NamedDeBruijn uni fun
-
 {- Note [CEK runners naming convention]
 A function whose name ends in @NoEmit@ does not perform logging and so does not return any logs.
 A function whose name starts with @unsafe@ throws exceptions instead of returning them purely.
-A function from the @runCek@ family takes an 'ExBudgetMode' parameter and returns the final
-'CekExBudgetState' (and possibly logs). Note that 'runCek' is defined in @...Cek.Internal@ for
-reasons explained in Note [Compilation peculiarities].
-A function from the @evaluateCek@ family does not return the final 'ExBudgetMode', nor does it
-allow one to specify an 'ExBudgetMode'. I.e. such functions are only for fully evaluating programs
-(and possibly returning logs). See also haddocks of 'enormousBudget'.
+The @runCek@ family takes a budgeting mode and returns the final budgeting state and optional logs.
+The @evaluateCek@ family uses 'enormousBudget' and returns the result and optional logs.
 -}
 
 {-| Evaluate a term using a machine with logging enabled and keep track of costing.
 A wrapper around the internal runCek to debruijn input and undebruijn output.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 runCek
-  :: MachineRunner cost uni fun ann
+  :: MachineRunner mode uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> ExBudgetMode cost uni fun
+  -> mode uni fun
   -> EmitterMode uni fun
   -> Term Name uni fun ann
-  -> CekReport cost Name uni fun
+  -> CekReport (BudgetState mode fun) Name uni fun
 runCek runner params mode emitMode term =
   -- translating input
   case runExcept @FreeVariableError $ deBruijnTerm term of
@@ -125,11 +119,11 @@ runCek runner params mode emitMode term =
 {-| Evaluate a term using a machine with logging disabled and keep track of costing.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 runCekNoEmit
-  :: MachineRunner cost uni fun ann
+  :: MachineRunner mode uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> ExBudgetMode cost uni fun
+  -> mode uni fun
   -> Term Name uni fun ann
-  -> (Either (CekEvaluationException Name uni fun) (Term Name uni fun ()), cost)
+  -> (Either (CekEvaluationException Name uni fun) (Term Name uni fun ()), BudgetState mode fun)
 runCekNoEmit runner params mode =
   -- throw away the logs
   (\(CekReport res cost _logs) -> (cekResultToEither res, cost))
@@ -138,8 +132,7 @@ runCekNoEmit runner params mode =
 {-| Evaluate a term using a machine with logging enabled.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 evaluateCek
-  :: ThrowableBuiltins uni fun
-  => MachineRunner RestrictingSt uni fun ann
+  :: MachineRunner Restricting uni fun ann
   -> EmitterMode uni fun
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
@@ -152,8 +145,7 @@ evaluateCek runner emitMode params =
 {-| Evaluate a term using a machine with logging disabled.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 evaluateCekNoEmit
-  :: ThrowableBuiltins uni fun
-  => MachineRunner RestrictingSt uni fun ann
+  :: MachineRunner Restricting uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) (Term Name uni fun ())
@@ -162,8 +154,8 @@ evaluateCekNoEmit runner params = fst . runCekNoEmit runner params restrictingEn
 {-| Unlift a value using a machine.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 readKnownCek
-  :: (ThrowableBuiltins uni fun, ReadKnown (Term Name uni fun ()) a)
-  => MachineRunner RestrictingSt uni fun ann
+  :: ReadKnown (Term Name uni fun ()) a
+  => MachineRunner Restricting uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) a

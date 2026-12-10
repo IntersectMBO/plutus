@@ -86,6 +86,8 @@ data NopFun
 instance Pretty NopFun where
   pretty fun = pretty $ lowerInitialChar $ show fun
 
+instance CekBudgetMode mode NopFun => RunCek mode DefaultUni NopFun
+
 data NopCostModel
   = NopCostModel
   { paramNop1 :: CostingFun ModelOneArgument

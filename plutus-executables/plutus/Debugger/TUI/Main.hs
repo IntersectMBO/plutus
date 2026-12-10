@@ -179,8 +179,8 @@ driverThread driverMailbox brickMailbox prog mbudget = do
   -- if user provided `--budget` the mode is restricting; otherwise just counting
   -- See Note [Budgeting implementation for the debugger]
   let exBudgetMode = case mbudget of
-        Just budgetLimit -> coerceMode $ restricting $ ExRestrictingBudget budgetLimit
-        _ -> coerceMode counting
+        Just budgetLimit -> coerceMode $ toExBudgetMode $ restricting $ ExRestrictingBudget budgetLimit
+        _ -> coerceMode $ toExBudgetMode counting
   -- nilSlippage is important so as to get correct live up-to-date budget
   cekTransWithBudgetRead <-
     mkCekTrans
