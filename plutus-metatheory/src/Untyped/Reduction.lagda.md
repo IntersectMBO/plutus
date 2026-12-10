@@ -144,33 +144,42 @@ private variable
 
 data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
   -- Reduction rules
-  -- TODO: add casing on constants
 
   β-·-ƛ :
       Value V
    →  -----------------
       ƛ M · V ⟶ M [ V ]
 
+  β-·-builtin :
+      sat (M · N) ≡ want zero zero
+   →  -------------------------------
+      M · N ⟶ reduceBuiltin (M · N)
+
+  -- TODO: the spec has another rule for a built-in application that doesn't make
+  -- progress. It will be removed:
+  -- (https://github.com/IntersectMBO/plutus-private/issues/2439)
+
   β-force :
 
       -------------------
       force (delay M) ⟶ M
 
-  β-case :
-      lookup? i Ms ≡ just M
-   →  ------------------------------------
-      case (constr i Vs) Ms ⟶ iterApp M Vs
-
-  β-·-builtin :
-      sat (M · N) ≡ want zero zero
-   →  -------------------------------
-      (M · N) ⟶ reduceBuiltin (M · N)
+  -- TODO: the spec has a rule for a partially applied built-in that forces, but
+  -- it's wrong
+  -- https://github.com/IntersectMBO/plutus-private/issues/2439
 
   β-force-builtin :
       sat (force M) ≡ want zero zero
    →  -----------------------------------
       (force M) ⟶ reduceBuiltin (force M)
 
+  β-case :
+      lookup? i Ms ≡ just M
+   →  ------------------------------------
+      case (constr i Vs) Ms ⟶ iterApp M Vs
+
+
+  -- TODO: add casing on constants
 
 
   -- Reduction rules (propagation)
@@ -208,7 +217,6 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
 
 
   -- Error rules
-  -- TODO: add error ⟶ error rule so other rules can propagate properly
 
 
   -- Structural errors
@@ -255,12 +263,6 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       -------------------------
       constr i Ms · N ⟶ error
 
-  -- Many of the things that you can case that aren't constr
-  E-case-error :
-
-      ---------------------
-      case error Ms ⟶ error
-
   E-case-ƛ :
 
       ---------------------
@@ -293,19 +295,17 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
 
 
 
-  -- error propagation
+  -- error rules (propagation)
 
-  -- TODO: should probably be M · N with premise M ⟶ error
   E-·₁ :
       -----------------
       error · N ⟶ error
 
-  -- TODO: should be V · N  (V value), with two premises
+  -- TODO: should probably have Value V
   E-·₂ :
       -----------------
-      M · error ⟶ error
+      V · error ⟶ error
 
-  -- TODO: should be force M
   E-force :
       -------------------
       force error ⟶ error
@@ -319,6 +319,11 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       constr i Ms ⟶ error
    →  -------------------------
       constr i (M ∷ Ms) ⟶ error
+
+  E-case-error :
+
+      ---------------------
+      case error Ms ⟶ error
 ```
 
 
