@@ -103,7 +103,7 @@ data Normaliser
   | NF
 
 benchWith
-  :: (RunCek Restricting DefaultUni fun, NFData fun)
+  :: (RunCek (Restricting fun) DefaultUni fun, NFData fun)
   => Normaliser
   -> MachineParameters CekMachineCosts fun (CekValue DefaultUni fun ())
   -> String

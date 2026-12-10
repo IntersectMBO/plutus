@@ -145,10 +145,10 @@ data ExtensionFun
 
 instance Pretty ExtensionFun where pretty = viaShow
 
-instance CekBudgetMode mode ExtensionFun => RunCek mode DefaultUni ExtensionFun
+instance CekBudgetMode cost ExtensionFun => RunCek cost DefaultUni ExtensionFun
 instance
-  (CekBudgetMode mode (Either a b), ThrowableBuiltins uni (Either a b))
-  => RunCek mode uni (Either a b)
+  (CekBudgetMode cost (Either a b), ThrowableBuiltins uni (Either a b))
+  => RunCek cost uni (Either a b)
 
 instance
   ( ToBuiltinMeaning uni fun1

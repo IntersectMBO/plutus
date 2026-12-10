@@ -245,7 +245,7 @@ class PrintBudgetState cost where
 -- we can print out the AST size and we need the model type to decide how
 -- much information we're going to print out).
 
-instance PrintBudgetState Cek.CountingSt where
+instance PrintBudgetState (Cek.CountingSt fun) where
   printBudgetState _term model (Cek.CountingSt budget) = printBudgetStateBudget model budget
 
 instance (Cek.Hashable fun, Show fun) => PrintBudgetState (Cek.TallyingSt fun) where
@@ -254,7 +254,7 @@ instance (Cek.Hashable fun, Show fun) => PrintBudgetState (Cek.TallyingSt fun) w
     putStrLn ""
     printBudgetStateTally term model tally
 
-instance PrintBudgetState Cek.RestrictingSt where
+instance PrintBudgetState (Cek.RestrictingSt fun) where
   printBudgetState _term model (Cek.RestrictingSt (ExRestrictingBudget budget)) =
     printBudgetStateBudget model budget
 

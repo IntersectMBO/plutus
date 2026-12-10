@@ -294,14 +294,14 @@ applyEvaluate !_ val _ =
 
 -- MAYBE: runCekDeBruijn can be shared between original&debug ceks by passing a `enterComputeCek` func.
 runCekDeBruijn
-  :: (CekBudgetMode mode fun, ThrowableBuiltins uni fun)
+  :: (CekBudgetMode cost fun, ThrowableBuiltins uni fun)
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> mode uni fun
+  -> cost
   -> EmitterMode uni fun
   -> NTerm uni fun ann
-  -> CekReport (BudgetState mode fun) NamedDeBruijn uni fun
-runCekDeBruijn params mode emitMode term =
-  runCekM params (toExBudgetMode mode) emitMode $ do
+  -> CekReport cost NamedDeBruijn uni fun
+runCekDeBruijn params cost emitMode term =
+  runCekM params (toExBudgetMode cost) emitMode $ do
     spendBudget BStartup $ runIdentity $ cekStartupCost ?cekCosts
     enterComputeCek NoFrame Env.empty term
 
@@ -350,24 +350,24 @@ cekTrans = \case
 construct a state transition function.
 Returns the constructed transition function paired with the methods to live access the running budget. -}
 mkCekTrans
-  :: forall mode uni fun ann m s
-   . ( CekBudgetMode mode fun
+  :: forall cost uni fun ann m s
+   . ( CekBudgetMode cost fun
      , ThrowableBuiltins uni fun
      , PrimMonad m
      , s ~ PrimState m -- the outer monad that initializes the transition function
      )
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> mode uni fun
+  -> cost
   -> EmitterMode uni fun
   -> Slippage
-  -> m (CekTrans uni fun ann s, ExBudgetInfo (BudgetState mode fun) uni fun s)
+  -> m (CekTrans uni fun ann s, ExBudgetInfo cost uni fun s)
 mkCekTrans
   (MachineParameters caser (MachineVariantParameters costs runtime))
-  mode
+  cost
   (EmitterMode getEmitterMode)
   slippage = do
     exBudgetInfo@ExBudgetInfo {_exBudgetModeSpender, _exBudgetModeGetCumulative} <-
-      liftPrim $ unExBudgetMode (toExBudgetMode mode)
+      liftPrim $ unExBudgetMode (toExBudgetMode cost)
     CekEmitterInfo {_cekEmitterInfoEmit} <- liftPrim $ getEmitterMode _exBudgetModeGetCumulative
     ctr <- newCounter (Proxy @CounterSize)
     let ?cekRuntime = runtime
