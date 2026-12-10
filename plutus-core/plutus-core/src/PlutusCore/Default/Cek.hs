@@ -7,30 +7,32 @@ module PlutusCore.Default.Cek () where
 import PlutusCore.Default (DefaultFun, DefaultUni)
 import UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal
-  ( MachineRunner
+  ( ExBudgetRunner
+  , MachineRunner
   , RunCek (runCekDeBruijn)
   , runCekDeBruijnWorker
   )
 
 -- Keep the specialized loops here when a caller inlines its ledger API wrapper.
-instance RunCek Restricting DefaultUni DefaultFun where
-  runCekDeBruijn params mode emit term = runCekDeBruijnWorker params (toExBudgetMode mode) emit term
-  {-# NOINLINE runCekDeBruijn #-}
-
-instance RunCek (ExBudgetMode cost) DefaultUni DefaultFun where
-  runCekDeBruijn = runCekDeBruijnWorker
+instance RunCek (Restricting DefaultFun) DefaultUni DefaultFun where
+  runCekDeBruijn params cost emit term = runCekDeBruijnWorker params (toExBudgetMode cost) emit term
   {-# NOINLINE runCekDeBruijn #-}
 
 -- The off-chain modes share the default-builtins loop with a runtime spender.
+runWithExBudgetMode
+  :: ExBudgetRunner cost DefaultUni DefaultFun ann
+runWithExBudgetMode = runCekDeBruijnWorker
+{-# NOINLINE runWithExBudgetMode #-}
+
 runWithBudgetMode
-  :: CekBudgetMode mode DefaultFun => MachineRunner mode DefaultUni DefaultFun ann
-runWithBudgetMode params mode = runCekDeBruijn params (toExBudgetMode mode)
+  :: CekBudgetMode cost DefaultFun => MachineRunner cost DefaultUni DefaultFun ann
+runWithBudgetMode params cost = runWithExBudgetMode params (toExBudgetMode cost)
 
-instance RunCek Counting DefaultUni DefaultFun where
+instance RunCek (Counting DefaultFun) DefaultUni DefaultFun where
   runCekDeBruijn = runWithBudgetMode
 
-instance RunCek Tallying DefaultUni DefaultFun where
+instance RunCek (Tallying DefaultFun) DefaultUni DefaultFun where
   runCekDeBruijn = runWithBudgetMode
 
-instance Monoid cost => RunCek (MonoidalBudgeting cost) DefaultUni DefaultFun where
+instance Monoid st => RunCek (MonoidalBudgeting st DefaultFun) DefaultUni DefaultFun where
   runCekDeBruijn = runWithBudgetMode

@@ -1,11 +1,16 @@
 ### Changed
 
-The CEK runner now specializes on the budgeting mode, universe, and builtin set
-through `RunCek mode uni fun`. On the ledger, `Restricting` inlines budget
-updates into the evaluator. `Counting`, `Tallying`, and `MonoidalBudgeting cost`
-have distinct types and share the default-builtins evaluator.
+The CEK runner specializes on the cost type, universe, and builtin set through
+`RunCek cost uni fun`. The initial cost and the cost in the evaluation report
+have the same type. `Restricting fun` inlines budget updates in the ledger
+evaluator. `Counting fun`, `Tallying fun`, and `MonoidalBudgeting st fun` share
+the default-builtins evaluator.
 
-The existing mode constructors retain their names. Code that previously required
-an explicit `ExBudgetMode cost uni fun` can use `toExBudgetMode`. A custom
-builtin set can use the shared generic evaluator for every supported mode with
-`instance CekBudgetMode mode MyFun => RunCek mode DefaultUni MyFun`.
+`Counting`, `Tallying`, and `Restricting` are aliases for the existing state
+types. `CountingSt` and `RestrictingSt` now take the builtin type as an
+argument, as `TallyingSt` already did. Use `monoidalBudget`
+to read a custom monoidal accumulator. For an explicit `ExBudgetMode`, use
+`runCekDeBruijnWithMode`.
+
+A custom builtin set can use the shared evaluator for all its costs with
+`instance CekBudgetMode cost MyFun => RunCek cost DefaultUni MyFun`.

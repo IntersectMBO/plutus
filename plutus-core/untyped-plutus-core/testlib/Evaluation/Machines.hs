@@ -82,6 +82,7 @@ test_machines =
     [ testMachine "CEK" $ Cek.evaluateCekNoEmit Plc.defaultCekParametersForTesting
     , testMachine "SteppableCEK" $ SCek.evaluateCekNoEmit Plc.defaultCekParametersForTesting
     , testRestricting
+    , testAccumulatingCost
     , testCaseBranches "CEK case branches" $
         cekResultToEither
           . _cekReportResult
@@ -92,28 +93,41 @@ test_machines =
           . SCek.runCekDeBruijn Plc.defaultCekParametersForTesting restrictingEnormous noEmitter
     ]
 
+-- Each machine run starts from the budget returned by the preceding run.
+testAccumulatingCost :: TestTree
+testAccumulatingCost = testCase "reuse the reported cost" $ do
+  let term = mkConstant () () :: Term NamedDeBruijn DefaultUni DefaultFun ()
+      run cost = _cekReportCost $ Cek.runCekDeBruijn Plc.defaultCekParametersForTesting cost noEmitter term
+      counted = run counting
+      tallied = run tallying
+      accumulated = run $ monoidalBudgeting (const id)
+  run counted @?= counted <> counted
+  run tallied @?= tallied <> tallied
+  monoidalBudget (run accumulated) @?= monoidalBudget accumulated <> monoidalBudget accumulated
+
 -- Compare all observable output, including the remaining budget and logs on failure.
 testRestricting :: TestTree
 testRestricting =
   testGroup "restricting" $
     [ testCase name $
-        report (restricting limit) @?= report (toExBudgetMode (restricting limit))
+        report (run cost) @?= report (runWithMode (toExBudgetMode cost))
     | (name, available) <-
         [ ("startup failure", mempty)
         , ("exact budget", total)
         , ("one CPU unit short", total `minusExBudget` ExBudget 1 0)
         , ("one memory unit short", total `minusExBudget` ExBudget 0 1)
         ]
-    , let limit = ExRestrictingBudget available
+    , let cost = restricting (ExRestrictingBudget available) :: Restricting DefaultFun
     ]
   where
     term :: Term NamedDeBruijn DefaultUni DefaultFun ()
     term =
       Apply () (Apply () (Force () (Builtin () Trace)) (mkConstant () (Text.pack "charged"))) $
         mkConstant () ()
-    run mode = Cek.runCekDeBruijn Plc.defaultCekParametersForTesting mode logEmitter term
+    run cost = Cek.runCekDeBruijn Plc.defaultCekParametersForTesting cost logEmitter term
+    runWithMode cost = Cek.runCekDeBruijnWithMode Plc.defaultCekParametersForTesting cost logEmitter term
     CountingSt total = _cekReportCost (run counting)
-    report mode = case run mode of
+    report resultReport = case resultReport of
       CekReport result budget logs -> (cekResultToEither result, budget, logs)
 
 testCaseBranches
@@ -146,7 +160,7 @@ testCaseBranches machine eval =
     unused = Error ()
 
 testBudget
-  :: (Ord fun, Show fun, RunCek Tallying DefaultUni fun)
+  :: (Ord fun, Show fun, Hashable fun, RunCek (Tallying fun) DefaultUni fun)
   => BuiltinsRuntime fun (CekValue DefaultUni fun ())
   -> TestName
   -> Term Name DefaultUni fun ()

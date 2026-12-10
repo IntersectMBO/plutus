@@ -130,11 +130,11 @@ data BudgetMode
   | Verbose SomeBudgetMode
 
 data SomeBudgetMode
-  = forall mode.
-    ( Cek.RunCek mode PLC.DefaultUni PLC.DefaultFun
-    , PrintBudgetState (Cek.BudgetState mode PLC.DefaultFun)
+  = forall cost.
+    ( Cek.RunCek cost PLC.DefaultUni PLC.DefaultFun
+    , PrintBudgetState cost
     ) =>
-    SomeBudgetMode (mode PLC.DefaultUni PLC.DefaultFun)
+    SomeBudgetMode cost
 
 data EvalOptions
   = EvalOptions

@@ -643,7 +643,7 @@ test_TrackCostsRetaining =
         -- @length budgets@ is for retaining @budgets@ for as long as possible just in case.
         -- @3@ is just for giving us room to handle erratic GC behavior. It really should be
         -- @1@.
-        let expected = min 5 (length budgets)
+        let expected = min 5 (length (monoidalBudget budgets))
             actual = length res
             err =
               concat

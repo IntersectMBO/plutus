@@ -37,10 +37,10 @@ original CEK machine") so this is shared between the `haskell-conformance` and
 `haskell-steppable-conformance` test suites rather than being duplicated. -}
 mkCekEvaluator
   :: ( UPLC.MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ())
-       -> Counting DefaultUni DefaultFun
+       -> Counting DefaultFun
        -> UPLC.Term Name DefaultUni DefaultFun ()
        -> ( Either (CekEvaluationException Name DefaultUni DefaultFun) (UPLC.Term Name DefaultUni DefaultFun ())
-          , CountingSt
+          , CountingSt DefaultFun
           )
      )
   -> UplcEvaluator

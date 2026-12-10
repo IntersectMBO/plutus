@@ -168,7 +168,7 @@ valueToLists = List.map (fmap AssocMap.toList) . AssocMap.toList . getValue
 
 {-| Check equality of two compiled 'Value's through UPLC evaluation and annotate the result with
 the cost of evaluation. -}
-eqValueCode :: CompiledCode Value -> CompiledCode Value -> (Bool, PLC.CountingSt)
+eqValueCode :: CompiledCode Value -> CompiledCode Value -> (Bool, PLC.CountingSt PLC.DefaultFun)
 eqValueCode valueCode1 valueCode2 = (res, cost)
   where
     prog =
