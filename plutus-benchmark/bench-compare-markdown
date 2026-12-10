@@ -34,12 +34,14 @@ fi
 
 # Print "name estimate lower upper" (in ps) for each benchmark in a Criterion log.
 extract () {
-  awk 'BEGIN { ps["s"]=12; ps["ms"]=9; ps["µs"]=6; ps["μs"]=6; ps["ns"]=3; ps["ps"]=0 }
-       /^benchmarking/ { name = $2 }
+  # Benchmark names may contain spaces, so take the whole rest of the line as the
+  # name and separate the output fields with tabs.
+  awk 'BEGIN { OFS = "\t"; ps["s"]=12; ps["ms"]=9; ps["µs"]=6; ps["μs"]=6; ps["ns"]=3; ps["ps"]=0 }
+       /^benchmarking / { name = substr($0, length("benchmarking ") + 1); sub(/[ \t]+$/, "", name) }
        /^time/ { gsub(/[()]/, ""); print name, $2*10^ps[$3], $4*10^ps[$5], $7*10^ps[$8] }' "$1"
 }
 
-awk -v hdr1="${3:-Old}" -v hdr2="${4:-New}" '
+awk -F '\t' -v hdr1="${3:-Old}" -v hdr2="${4:-New}" '
   function fmt (t,    u) {
       for (u = 0; t > 1000; t /= 1000) u += 3
       return sprintf (t < 10 ? "%.3f %s" : t < 100 ? "%.2f %s" : "%.1f %s", t, unit[u])
