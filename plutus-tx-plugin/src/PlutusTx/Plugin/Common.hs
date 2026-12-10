@@ -1121,5 +1121,5 @@ makeRewriteRules
 makeRewriteRules builtinsInfo options =
   fold
     [ mwhen (options ^. posRemoveTrace) rewriteRuleRemoveTrace
-    , defaultUniRewriteRulesWith builtinsInfo
+    , defaultUniRewriteRules builtinsInfo
     ]
