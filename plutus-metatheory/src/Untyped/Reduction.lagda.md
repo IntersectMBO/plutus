@@ -25,6 +25,7 @@ open import Data.Nat.Properties using (suc-injective)
 open import Data.List using (List; []; _∷_)
 open import Untyped.CEK using (BUILTIN'; lookup?; Env; env2sub)
 open import Data.List.Relation.Unary.All using (All; map; _∷_; [])
+open import Data.List.Relation.Unary.Any using (Any; here; there)
 import Relation.Binary.PropositionalEquality as Eq using (subst; trans; sym)
 open import Relation.Nullary using (yes;no)
 ```
@@ -489,10 +490,72 @@ data Progress : 0 ⊢ → Set where
 
       --------------
       Progress error
+```
 
+`Step* Ms` states there must be one term that can make progress in `Ms`.
 
-{-# TERMINATING #-}
+```
+data Step* : List (0 ⊢) → Set where
+  step-head :
+      Step* Ms
+   →  ------------------
+      Step* (M ∷ Ms)
+
+  step-tail :
+      M ⟶ N
+   →  ------------------
+      Step* (M ∷ Ms)
+```
+
+Progress for lists of terms: either it is empty, or there is a term that can make progress.
+
+```
+data Progress* : List (0 ⊢) → Set where
+  step :
+      Any (_⟶ N) Ms
+   →  ------------
+      Progress* Ms
+
+  done :
+      All Value Vs
+   →  ------------
+      Progress* Vs
+
+  fail :
+      Any (_≡ error) Ms
+   →  -----------------
+      Progress* Ms
+```
+
+```
+-- TODO: simplify later by using `Any` in the evaluation rules
+constr-step : Any (_⟶ N) Ms → ∃ λ Ns → constr i Ms ⟶ constr i Ns
+constr-step (here M⟶N) = _ , ξ-constr-head M⟶N
+constr-step (there any) with constr-step any
+... | _ , constr⟶constr = _ , ξ-constr-tail constr⟶constr
+
+constr-fail : Any (_≡ error) Ms → constr i Ms ⟶ error
+constr-fail (here refl) = E-constr-head
+constr-fail (there any) with constr-fail any
+... | constr⟶constr = E-constr-tail constr⟶constr
+
+progress-constr : Progress* Ms → Progress (constr i Ms)
+progress-constr (step any) with constr-step any
+... | _ , constr⟶constr = step constr⟶constr
+progress-constr (done all) = done (constr all)
+progress-constr (fail any) = step (constr-fail any)
+
 progress : (M : 0 ⊢) → Progress M
+progress* : (Ms : List (0 ⊢)) → Progress* Ms
+
+progress* [] = done []
+progress* (M ∷ Ms) with progress M | progress* Ms
+... | step M⟶N | _ = step (here M⟶N)
+... | done _ | step Ms⟶Ns = step (there Ms⟶Ns)
+... | done V | done Vs = done (V ∷ Vs)
+... | done M | fail Ms = fail (there Ms)
+... | fail | ps = fail (here refl)
+
 progress (` ())
 progress (ƛ M) = done ƛ
 progress (L · R) with progress L
@@ -545,15 +608,7 @@ progress (force error) | done Vm | no-builtin = step E-force
 progress (delay M) = done delay
 progress (con v) = done con
 progress (constr i []) = done (constr All.[])
-progress (constr i (x ∷ xs)) with progress x
-... | step x₁ = step (ξ-constr-head x₁)
-... | fail = step E-constr-head
-... | done x₁ with progress (constr i xs)
-...   | done x₂ = done (constr (x₁ All.∷ (value-constr-recurse x₂)))
-... | step (ξ-constr-head x₂) = step (ξ-constr-tail (ξ-constr-head x₂))
-... | step (ξ-constr-tail x₂) = step (ξ-constr-tail (ξ-constr-tail x₂))
-... | step E-constr-head = step (E-constr-tail E-constr-head)
-... | step (E-constr-tail x₂) = step (E-constr-tail (E-constr-tail x₂))
+progress (constr i Ms) = progress-constr (progress* Ms)
 progress (case (ƛ x) ts) = step E-case-ƛ
 progress (case (x · x₁) ts) with progress (x · x₁)
 ... | step x₂ = step (ξ-case x₂)
@@ -574,7 +629,6 @@ progress (case (builtin b) ts) = step E-case-builtin
 progress (case error ts) = step E-case-error
 progress (builtin b) = done builtin
 progress error = fail
-
 ```
 
 ## Determinism
