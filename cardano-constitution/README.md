@@ -133,8 +133,11 @@ complies with **all** the following clauses:
 start checking each proposed parameter in the list against the `Config`.
 - S04. The Redeemer `BuiltinData` value is `UNSPECIFIED`.
 - S05. In all other cases of decoded `ScriptContext` return `FAIL`.
-- S06. Lookup in the `Config` the rules associated to the current `proposedParam`'s id and test these rules against the `proposedParam`'s value. The rules are alternative sets of predicates: if no set has all of its predicates hold => `FAIL`.
-Otherwise, set the next `proposedParam` in the list as the current one.
+- S06. Lookup in the `Config` the rules associated to the current `proposedParam`'s id and test these rules against the `proposedParam`'s value. The rules take one of two forms:
+  - a list of predicates: every predicate must hold;
+  - an `anyOf` list of alternatives, each a list of predicates: every predicate of at least one alternative must hold.
+
+  If the rules do not hold => `FAIL`. Otherwise, set the next `proposedParam` in the list as the current one.
 - S07. If no `proposedParam` to check is left in the `proposedParams` list, `PASS` and no more checks left.
 - S08. If a `proposedParam`'s id is not found in the `Config` => `FAIL`. This can happen if the parameter is unknown, or is known but wrongfully omitten from the config file.
 - S09. If the `Config` says `{type: any}` under a given `proposedParam` , then do not try to decode the value of the `proposedParam`, but simply `PASS` and continue to next check.
