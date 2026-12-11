@@ -10,6 +10,7 @@
 
 module PlutusTx.Options where
 
+import PlutusCore.Default qualified as PLC
 import PlutusCore.Error as PLC
 import PlutusCore.Parser as PLC
 import PlutusCore.Quote as PLC
@@ -43,6 +44,7 @@ import Type.Reflection
 
 data PluginOptions = PluginOptions
   { _posPlcTargetVersion :: PLC.Version
+  , _posBuiltinSemanticsVariant :: PLC.BuiltinSemanticsVariant PLC.DefaultFun
   , _posDoTypecheck :: Bool
   , _posDeferErrors :: Bool
   , _posConservativeOpts :: Bool
@@ -414,6 +416,7 @@ defaultPluginOptions :: PluginOptions
 defaultPluginOptions =
   PluginOptions
     { _posPlcTargetVersion = PLC.plcVersion120
+    , _posBuiltinSemanticsVariant = PLC.DefaultFunSemanticsVariantG
     , _posDoTypecheck = True
     , _posDeferErrors = False
     , _posConservativeOpts = False

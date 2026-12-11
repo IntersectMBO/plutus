@@ -206,7 +206,7 @@ printType txt =
   runQuoteT $
     render . prettyBy (prettyConfigPlcClassicSimple prettyConfigPlcOptions) <$> do
       scoped <- parseScoped txt
-      config <- modifyError TypeErrorE $ getDefTypeCheckConfig topSrcSpan
+      config <- modifyError TypeErrorE $ defTypeCheckConfig topSrcSpan
       modifyError TypeErrorE $ inferTypeOfProgram config scoped
 
 testsType :: [FilePath] -> TestTree

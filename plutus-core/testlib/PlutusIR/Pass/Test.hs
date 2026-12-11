@@ -52,7 +52,7 @@ runTestPass
   -> m (Term tyname name uni fun a)
 runTestPass pass t = do
   res <- runExceptT $ do
-    tcconfig <- modifyError PIR.PLCTypeError $ TC.getDefTypeCheckConfig mempty
+    tcconfig <- modifyError PIR.PLCTypeError $ TC.defTypeCheckConfig mempty
     runPass (\_ -> pure ()) True (pass tcconfig) t
   case res of
     Left e -> throw e
@@ -95,7 +95,7 @@ testPassProp' ann before after pass =
     let
       res :: ExceptT (PIR.Error PLC.DefaultUni PLC.DefaultFun a) m ()
       res = do
-        tcconfig <- modifyError PIR.PLCTypeError $ getDefTypeCheckConfig ann
+        tcconfig <- modifyError PIR.PLCTypeError $ defTypeCheckConfig ann
         let tm' = before tm
         _ <- runPass (\_ -> pure ()) True (pass tcconfig) tm'
         pure ()

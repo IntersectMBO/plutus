@@ -246,7 +246,7 @@ runTypecheck :: TypecheckOptions -> IO ()
 runTypecheck (TypecheckOptions inp fmt outp printMode nameFormat) = do
   prog <- readProgram fmt inp
   case PLC.runQuoteT $ modifyError PLC.TypeErrorE $ do
-    tcConfig <- PLC.getDefTypeCheckConfig ()
+    tcConfig <- PLC.defTypeCheckConfig ()
     PLC.inferTypeOfProgram tcConfig (void prog) of
     Left (e :: PLC.Error PLC.DefaultUni PLC.DefaultFun ()) ->
       errorWithoutStackTrace $ PP.displayPlc e

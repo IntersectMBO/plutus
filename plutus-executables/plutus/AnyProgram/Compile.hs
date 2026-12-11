@@ -98,7 +98,7 @@ compileProgram = curry $ \case
         PIR.toDefaultCompilationCtx $
           unsafeFromRight @(PIR.Error DefaultUni DefaultFun ()) $
             modifyError (PIR.PLCError . TypeErrorE) $
-              PLC.getDefTypeCheckConfig ()
+              PLC.defTypeCheckConfig ()
 
   -- note to self: this restriction is because of PIR.Provenance appearing in the output
   (SPir _n1@SName _, SPlc _ _) -> throwingPIR "only support unit-ann output for now"
@@ -174,7 +174,7 @@ pirTypecheck
   -> m ()
 pirTypecheck sngA p = PLC.runQuoteT $ do
   tcConfig <-
-    withA @Monoid sngA $ modifyError (PIR.PLCError . PLC.TypeErrorE) $ PIR.getDefTypeCheckConfig mempty
+    withA @Monoid sngA $ modifyError (PIR.PLCError . PLC.TypeErrorE) $ PIR.defTypeCheckConfig mempty
   void $ PIR.inferTypeOfProgram tcConfig p
 
 plcToUplcViaName
@@ -238,7 +238,7 @@ plcTypecheck sngN sngA p = PLC.runQuoteT $ do
   tcConfig <-
     withA @Monoid sngA $
       modifyError (PIR.PLCError . PLC.TypeErrorE) $
-        PLC.getDefTypeCheckConfig mempty
+        PLC.defTypeCheckConfig mempty
   void $
     plcToName sngN (modifyError (PIR.PLCError . PLC.TypeErrorE) . PLC.inferTypeOfProgram tcConfig) p
 

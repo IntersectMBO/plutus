@@ -116,7 +116,7 @@ defaultCompilationCtx
        (PIR.Error DefaultUni DefaultFun (Provenance ()))
        (PIR.CompilationCtx DefaultUni DefaultFun a)
 defaultCompilationCtx = do
-  pirTcConfig <- modifyError (PIR.PLCError . PLC.TypeErrorE) $ PLC.getDefTypeCheckConfig noProvenance
+  pirTcConfig <- modifyError (PIR.PLCError . PLC.TypeErrorE) $ PLC.defTypeCheckConfig noProvenance
   pure $ toDefaultCompilationCtx pirTcConfig
 
 handlePirErrorByFailing

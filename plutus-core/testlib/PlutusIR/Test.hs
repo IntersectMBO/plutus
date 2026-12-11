@@ -142,7 +142,7 @@ compileWithOpts
        (PIR.Error uni fun (PIR.Provenance a))
        (PLC.Program PIR.TyName PIR.Name uni fun (PIR.Provenance a))
 compileWithOpts optsMod pir = do
-  tcConfig <- modifyError PIR.PLCTypeError $ PLC.getDefTypeCheckConfig noProvenance
+  tcConfig <- modifyError PIR.PLCTypeError $ PLC.defTypeCheckConfig noProvenance
   let pirCtx = optsMod (toDefaultCompilationCtx tcConfig)
   flip runReaderT pirCtx $ runQuoteT $ do
     compiled <- compileProgram pir
@@ -257,5 +257,5 @@ goldenTypeFromPir x =
   goldenPirM $ \ast -> ppCatch prettyPlcReadable $
     withExceptT (toException :: PIR.Error PLC.DefaultUni PLC.DefaultFun a -> SomeException) $
       runQuoteT $ do
-        tcConfig <- modifyError (PLCError . PLC.TypeErrorE) $ getDefTypeCheckConfig x
+        tcConfig <- modifyError (PLCError . PLC.TypeErrorE) $ defTypeCheckConfig x
         inferType tcConfig ast
