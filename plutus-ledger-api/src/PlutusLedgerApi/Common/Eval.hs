@@ -230,7 +230,7 @@ assertWellFormedCostModelParams = void . Plutus.applyCostModelParams Plutus.defa
 on-chain evaluator. -}
 evaluateTerm
   :: UPLC.RunCek cost DefaultUni DefaultFun
-  => cost
+  => UPLC.ExBudgetMode cost DefaultUni DefaultFun
   -> MajorProtocolVersion
   -> Version
   -> VerboseMode

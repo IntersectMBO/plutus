@@ -24,10 +24,8 @@ module UntypedPlutusCore.Evaluation.Machine.CommonAPI
     -- * Costing
   , ExBudgetCategory (..)
   , CekBudgetSpender (..)
-  , ExBudgetMode (..)
-  , CekBudgetMode (..)
-  , MonoidalBudgeting
-  , monoidalBudget
+  , ExBudgetMode
+  , InitBudget (..)
   , StepKind (..)
   , CekExTally (..)
   , CountingSt (..)
@@ -89,7 +87,7 @@ A wrapper around the internal runCek to debruijn input and undebruijn output.
 runCek
   :: MachineRunner cost uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> cost
+  -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
   -> Term Name uni fun ann
   -> CekReport cost Name uni fun
@@ -119,7 +117,7 @@ runCek runner params mode emitMode term =
 runCekNoEmit
   :: MachineRunner cost uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> cost
+  -> ExBudgetMode cost uni fun
   -> Term Name uni fun ann
   -> (Either (CekEvaluationException Name uni fun) (Term Name uni fun ()), cost)
 runCekNoEmit runner params mode =
