@@ -58,27 +58,31 @@ defKindCheckConfig = KindCheckConfig DetectNameMismatches
 corresponding 'Type' for each built-in function. -}
 builtinMeaningsToTypes
   :: (MonadKindCheck (TypeError term uni fun ann) term uni fun ann m, Typecheckable uni fun)
-  => BuiltinSemanticsVariant fun
+  => KindCheckConfig
+  -> BuiltinSemanticsVariant fun
   -> ann
   -> m (BuiltinTypes uni fun)
-builtinMeaningsToTypes semvar ann =
+builtinMeaningsToTypes kindConfig semvar ann =
   runQuoteT . fmap BuiltinTypes . sequence . tabulateArray $ \fun -> do
     let ty = typeOfBuiltinFunction semvar fun
-    _ <- inferKind defKindCheckConfig $ ann <$ ty
+    _ <- inferKind kindConfig $ ann <$ ty
     dupable <$> normalizeType ty
 
 -- | Get the type checking config for a builtin semantics variant.
 getTypeCheckConfig
   :: (MonadKindCheck (TypeError term uni fun ann) term uni fun ann m, Typecheckable uni fun)
-  => BuiltinSemanticsVariant fun -> ann -> m (TypeCheckConfig uni fun)
-getTypeCheckConfig semVar ann =
-  TypeCheckConfig defKindCheckConfig <$> builtinMeaningsToTypes semVar ann
+  => KindCheckConfig
+  -> BuiltinSemanticsVariant fun
+  -> ann
+  -> m (TypeCheckConfig uni fun)
+getTypeCheckConfig kindConfig semVar ann =
+  TypeCheckConfig kindConfig <$> builtinMeaningsToTypes kindConfig semVar ann
 
 -- | Get the default type checking config.
 defTypeCheckConfig
   :: (MonadKindCheck (TypeError term uni fun ann) term uni fun ann m, Typecheckable uni fun)
   => ann -> m (TypeCheckConfig uni fun)
-defTypeCheckConfig = getTypeCheckConfig def
+defTypeCheckConfig = getTypeCheckConfig defKindCheckConfig def
 
 -- | Infer the kind of a type.
 inferKind

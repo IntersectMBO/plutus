@@ -757,7 +757,7 @@ runCompiler packageName moduleName opts expr = do
   let semanticsVariant = builtinsInfo ^. PIR.biSemanticsVariant
   plcTcConfig <-
     modifyError (NoContext . PIRError . PIR.PLCTypeError) $
-      PLC.getTypeCheckConfig semanticsVariant PIR.noProvenance
+      PLC.getTypeCheckConfig PLC.defKindCheckConfig semanticsVariant PIR.noProvenance
   datatypeStyle <- asks $ coDatatypeStyle . ccOpts
   let plcVersion = opts ^. posPlcTargetVersion
       hints = UPLC.InlineHints $ \ann _ -> case ann of

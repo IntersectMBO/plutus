@@ -45,7 +45,7 @@ typecheck
   -> Term TyName Name uni fun ()
   -> m (Normalized (Type TyName uni ()))
 typecheck semvar term = runQuoteT $ modifyError TypeErrorE $ do
-  tcConfig <- TypeCheckConfig defKindCheckConfig <$> builtinMeaningsToTypes semvar ()
+  tcConfig <- getTypeCheckConfig defKindCheckConfig semvar ()
   inferType tcConfig term
 
 -- | Assert a term is ill-typed.
