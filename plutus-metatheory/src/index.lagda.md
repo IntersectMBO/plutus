@@ -243,6 +243,7 @@ Untyped terms, reduction and evaluation
 import Untyped
 import Untyped.RenamingSubstitution
 import Untyped.CEK
+import Untyped.Semantics.Value
 ```
 
 ## Type checker
