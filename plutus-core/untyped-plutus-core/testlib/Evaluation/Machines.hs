@@ -161,7 +161,7 @@ testCaseBranches machine eval =
 
 testBudget
   :: forall fun
-   . (Ord fun, Show fun, Hashable fun, RunCek (Tallying fun) DefaultUni fun)
+   . (Ord fun, Show fun, Hashable fun, RunCek (TallyingSt fun) DefaultUni fun)
   => BuiltinsRuntime fun (CekValue DefaultUni fun ())
   -> TestName
   -> Term Name DefaultUni fun ()

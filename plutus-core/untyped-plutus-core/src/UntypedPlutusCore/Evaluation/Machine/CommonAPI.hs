@@ -26,9 +26,6 @@ module UntypedPlutusCore.Evaluation.Machine.CommonAPI
   , CekBudgetSpender (..)
   , ExBudgetMode (..)
   , CekBudgetMode (..)
-  , Counting
-  , Tallying
-  , Restricting
   , MonoidalBudgeting
   , monoidalBudget
   , StepKind (..)
@@ -133,7 +130,7 @@ runCekNoEmit runner params cost =
 {-| Evaluate a term using a machine with logging enabled.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 evaluateCek
-  :: MachineRunner Restricting uni fun ann
+  :: MachineRunner RestrictingSt uni fun ann
   -> EmitterMode uni fun
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
@@ -146,7 +143,7 @@ evaluateCek runner emitMode params =
 {-| Evaluate a term using a machine with logging disabled.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 evaluateCekNoEmit
-  :: MachineRunner Restricting uni fun ann
+  :: MachineRunner RestrictingSt uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) (Term Name uni fun ())
@@ -156,7 +153,7 @@ evaluateCekNoEmit runner params = fst . runCekNoEmit runner params restrictingEn
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 readKnownCek
   :: ReadKnown (Term Name uni fun ()) a
-  => MachineRunner Restricting uni fun ann
+  => MachineRunner RestrictingSt uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) a
