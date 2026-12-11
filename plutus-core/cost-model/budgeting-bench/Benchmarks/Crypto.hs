@@ -10,19 +10,17 @@ import Common
 import Generators
 import PlutusCore
 
+import Cardano.Binary.FixedSizeCodec (rawDecodeFixedSized, rawEncodeFixedSized)
 import Cardano.Crypto.DSIGN.Class
   ( ContextDSIGN
   , DSIGNAlgorithm
   , Signable
   , deriveVerKeyDSIGN
   , genKeyDSIGN
-  , rawSerialiseSigDSIGN
-  , rawSerialiseVerKeyDSIGN
   , signDSIGN
   )
 import Cardano.Crypto.DSIGN.EcdsaSecp256k1
   ( EcdsaSecp256k1DSIGN
-  , toMessageHash
   )
 import Cardano.Crypto.DSIGN.Ed25519 (Ed25519DSIGN)
 import Cardano.Crypto.DSIGN.SchnorrSecp256k1 (SchnorrSecp256k1DSIGN)
@@ -98,8 +96,8 @@ mkDsignBmInputs toMsg msgSize =
         Fixed n -> listOfByteStringsOfLength numSamples n
     mkOneInput (seed, msg) =
       let signKey = genKeyDSIGN @v $ mkSeedFromBytes seed -- Signing key (private)
-          vkBytes = rawSerialiseVerKeyDSIGN $ deriveVerKeyDSIGN signKey -- Verification key (public)
-          sigBytes = rawSerialiseSigDSIGN $ signDSIGN () (toMsg msg) signKey
+          vkBytes = rawEncodeFixedSized $ deriveVerKeyDSIGN signKey -- Verification key (public)
+          sigBytes = rawEncodeFixedSized $ signDSIGN () (toMsg msg) signKey
        in (vkBytes, msg, sigBytes)
 
 benchVerifyEd25519Signature :: Benchmark
@@ -115,7 +113,7 @@ benchVerifyEcdsaSecp256k1Signature =
    in createThreeTermBuiltinBenchElementwise name [] inputs
   where
     toMsg b =
-      case toMessageHash b of
+      case rawDecodeFixedSized b of
         Just m -> m
         Nothing -> error "Invalid EcdsaSecp256k1DSIGN message"
 

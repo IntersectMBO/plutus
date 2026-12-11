@@ -8,6 +8,7 @@ module Main where
 
 import PlutusCore.Default
 import PlutusCore.Flat qualified as PlutusFlat
+import PlutusCore.Flat (Flat)
 import PlutusCore.MkPlc
 import PlutusCore.Version
 import PlutusLedgerApi.Common.Versions
@@ -21,11 +22,10 @@ import Criterion.Main
 import Data.ByteString as BS
 import Data.Functor (void)
 import Data.Vector.Strict qualified as V
-import Flat
 
 unsafeUnflat :: forall a. Flat a => BS.ByteString -> a
 unsafeUnflat x =
-  case unflat x of
+  case PlutusFlat.unflatRaw x of
     Left _ -> errorWithoutStackTrace "Can't unflatten"
     Right (y :: a) -> y
 
