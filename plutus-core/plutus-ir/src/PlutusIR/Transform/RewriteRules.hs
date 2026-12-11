@@ -10,6 +10,7 @@ module PlutusIR.Transform.RewriteRules
   , RewriteRules
   , unRewriteRules
   , defaultUniRewriteRules
+  , mkUniRewriteRules
   ) where
 
 import PlutusCore qualified as PLC

@@ -5,6 +5,7 @@
 module PlutusIR.Transform.RewriteRules.Internal
   ( RewriteRules (..)
   , defaultUniRewriteRules
+  , mkUniRewriteRules
   ) where
 
 import PlutusCore.Default (DefaultFun, DefaultUni)
@@ -30,14 +31,18 @@ newtype RewriteRules uni fun where
     -> RewriteRules uni fun
 
 -- | The rules for the Default Universe/Builtin.
-defaultUniRewriteRules
+defaultUniRewriteRules :: RewriteRules DefaultUni DefaultFun
+defaultUniRewriteRules = mkUniRewriteRules def
+
+-- | Build the rules for DefaultUni and DefaultFun using the supplied builtin information.
+mkUniRewriteRules
   :: BuiltinsInfo DefaultUni DefaultFun -> RewriteRules DefaultUni DefaultFun
-defaultUniRewriteRules builtinsInfo = RewriteRules $ \varsInfo ->
+mkUniRewriteRules builtinsInfo = RewriteRules $ \varsInfo ->
   -- The rules are composed from left to right.
   pure . commuteFnWithConst >=> unConstrConstrData builtinsInfo varsInfo
 
 instance Default (RewriteRules DefaultUni DefaultFun) where
-  def = defaultUniRewriteRules def
+  def = defaultUniRewriteRules
 
 instance Semigroup (RewriteRules uni fun) where
   RewriteRules r1 <> RewriteRules r2 = RewriteRules (\varsInfo -> r1 varsInfo >=> r2 varsInfo)
