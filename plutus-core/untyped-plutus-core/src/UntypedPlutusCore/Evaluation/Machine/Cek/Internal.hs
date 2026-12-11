@@ -5,7 +5,6 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE FlexibleInstances #-}
-{-# LANGUAGE FunctionalDependencies #-}
 {-# LANGUAGE ImplicitParams #-}
 {-# LANGUAGE InstanceSigs #-}
 {-# LANGUAGE LambdaCase #-}
@@ -356,7 +355,7 @@ newtype ExBudgetMode cost uni fun = ExBudgetMode
   }
 
 -- | Initialize the spender from a cost value and report the final cost in the same type.
-class CekBudgetMode cost fun | cost -> fun where
+class CekBudgetMode cost fun where
   toExBudgetMode :: ThrowableBuiltins uni fun => cost -> ExBudgetMode cost uni fun
 
 {- Note [Cost slippage]
