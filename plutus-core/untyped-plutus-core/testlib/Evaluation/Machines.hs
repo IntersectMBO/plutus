@@ -117,7 +117,7 @@ testRestricting =
         , ("one CPU unit short", total `minusExBudget` ExBudget 1 0)
         , ("one memory unit short", total `minusExBudget` ExBudget 0 1)
         ]
-    , let cost = restricting (ExRestrictingBudget available) :: Restricting DefaultFun
+    , let cost = restricting (ExRestrictingBudget available)
     ]
   where
     term :: Term NamedDeBruijn DefaultUni DefaultFun ()
@@ -160,7 +160,8 @@ testCaseBranches machine eval =
     unused = Error ()
 
 testBudget
-  :: (Ord fun, Show fun, Hashable fun, RunCek (Tallying fun) DefaultUni fun)
+  :: forall fun
+   . (Ord fun, Show fun, Hashable fun, RunCek (Tallying fun) DefaultUni fun)
   => BuiltinsRuntime fun (CekValue DefaultUni fun ())
   -> TestName
   -> Term Name DefaultUni fun ()
@@ -175,7 +176,7 @@ testBudget runtime name term =
             ( MachineParameters def $
                 MachineVariantParameters Plc.defaultCekMachineCostsForTesting runtime
             )
-            Cek.tallying
+            (Cek.tallying @fun)
             term
     )
 
