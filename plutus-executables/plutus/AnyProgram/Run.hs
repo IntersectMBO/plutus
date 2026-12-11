@@ -80,7 +80,7 @@ runUplc (UPLC.UnrestrictedProgram (UPLC.Program _ _ t)) =
           printE $ "Used budget: " <> show (startBudget `minusExBudget` finalBudget)
   where
     UPLC.CekReport result finalBudget logs = case _budget ?opts of
-      Just limit -> run (restricting (ExRestrictingBudget limit))
+      Just budgetLimit -> run (restricting (ExRestrictingBudget budgetLimit))
       Nothing -> run counting
 
     run

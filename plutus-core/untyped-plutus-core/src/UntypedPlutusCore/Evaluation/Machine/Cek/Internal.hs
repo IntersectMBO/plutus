@@ -1189,18 +1189,18 @@ An empty instance uses the shared generic evaluator. -}
 class (CekBudgetMode cost fun, ThrowableBuiltins uni fun) => RunCek cost uni fun where
   -- | Evaluate a de Bruijn term and report the result, final budget state and logs.
   runCekDeBruijn :: MachineRunner cost uni fun ann
-  runCekDeBruijn params cost = runCekDeBruijnWithMode params (toExBudgetMode cost)
+  runCekDeBruijn params mode = runCekDeBruijnWithMode params (toExBudgetMode mode)
 
 -- | Run the shared evaluator with explicitly supplied budgeting operations.
 runCekDeBruijnWithMode
-  :: ThrowableBuiltins uni fun => ExBudgetRunner st uni fun ann
+  :: ThrowableBuiltins uni fun => ExBudgetRunner cost uni fun ann
 runCekDeBruijnWithMode = runCekDeBruijnWorker
 {-# NOINLINE runCekDeBruijnWithMode #-}
 
 runCekDeBruijnWorker
-  :: ThrowableBuiltins uni fun => ExBudgetRunner st uni fun ann
-runCekDeBruijnWorker params cost emitMode term =
-  runCekM params cost emitMode $ do
+  :: ThrowableBuiltins uni fun => ExBudgetRunner cost uni fun ann
+runCekDeBruijnWorker params mode emitMode term =
+  runCekM params mode emitMode $ do
     unCekBudgetSpender ?cekBudgetSpender BStartup $ runIdentity $ cekStartupCost ?cekCosts
     enterComputeCek NoFrame Env.empty term
 {-# INLINE runCekDeBruijnWorker #-}

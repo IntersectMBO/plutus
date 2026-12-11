@@ -300,8 +300,8 @@ runCekDeBruijn
   -> EmitterMode uni fun
   -> NTerm uni fun ann
   -> CekReport cost NamedDeBruijn uni fun
-runCekDeBruijn params cost emitMode term =
-  runCekM params (toExBudgetMode cost) emitMode $ do
+runCekDeBruijn params mode emitMode term =
+  runCekM params (toExBudgetMode mode) emitMode $ do
     spendBudget BStartup $ runIdentity $ cekStartupCost ?cekCosts
     enterComputeCek NoFrame Env.empty term
 

@@ -177,7 +177,7 @@ driverThread driverMailbox brickMailbox prog mbudget = do
     Right t -> pure t
     Left _ -> fail $ "deBruijnTerm failed: " <> PLC.displayPlc (void term)
   cekTransWithBudgetRead <- case mbudget of
-    Just limit -> start (restricting (ExRestrictingBudget limit))
+    Just budgetLimit -> start (restricting (ExRestrictingBudget budgetLimit))
     Nothing -> start counting
   D.iterM (handle cekTransWithBudgetRead) $ D.runDriverT ndterm
   where

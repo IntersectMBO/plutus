@@ -93,13 +93,13 @@ runCek
   -> EmitterMode uni fun
   -> Term Name uni fun ann
   -> CekReport cost Name uni fun
-runCek runner params cost emitMode term =
+runCek runner params mode emitMode term =
   -- translating input
   case runExcept @FreeVariableError $ deBruijnTerm term of
     Left fvError -> throw fvError
     Right dbt -> do
       -- Don't use 'let': https://github.com/IntersectMBO/plutus/issues/3876
-      case runner params cost emitMode dbt of
+      case runner params mode emitMode dbt of
         -- translating back the output
         CekReport res cost' logs ->
           CekReport (mapTermCekResult gracefulUnDeBruijn res) cost' logs
@@ -122,10 +122,10 @@ runCekNoEmit
   -> cost
   -> Term Name uni fun ann
   -> (Either (CekEvaluationException Name uni fun) (Term Name uni fun ()), cost)
-runCekNoEmit runner params cost =
+runCekNoEmit runner params mode =
   -- throw away the logs
-  (\(CekReport res st _logs) -> (cekResultToEither res, st))
-    . runCek runner params cost noEmitter
+  (\(CekReport res cost _logs) -> (cekResultToEither res, cost))
+    . runCek runner params mode noEmitter
 
 {-| Evaluate a term using a machine with logging enabled.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
