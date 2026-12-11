@@ -42,8 +42,8 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , CekEvaluationException
   , CekBudgetSpender (..)
   , ExBudgetInfo (..)
-  , ExBudgetMode (..)
-  , CekBudgetMode (..)
+  , ExBudgetMode
+  , InitBudget (..)
   , CekEmitter
   , CekEmitterInfo (..)
   , EmitterMode (..)
@@ -57,7 +57,6 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , unsafeSplitStructuralOperational
   , RunCek (runCekDeBruijn)
   , MachineRunner
-  , ExBudgetRunner
   , runCekDeBruijnWithMode
   , runCekDeBruijnWorker
   , dischargeCekValue
@@ -347,16 +346,13 @@ data ExBudgetInfo cost uni fun s = ExBudgetInfo
   -- ^ For accessing the cumulative budget.
   }
 
--- We make a separate data type here just to save the caller of the CEK machine from those pesky
--- 'ST'-related details.
--- | A budgeting mode to execute the CEK machine in.
-newtype ExBudgetMode cost uni fun = ExBudgetMode
-  { unExBudgetMode :: forall s. ST s (ExBudgetInfo cost uni fun s)
-  }
+-- | Configuration for a budgeting mode that reports @cost@.
+type ExBudgetMode :: GHC.Type -> (GHC.Type -> GHC.Type) -> GHC.Type -> GHC.Type
+data family ExBudgetMode cost uni fun
 
--- | Initialize the spender from a cost value and report the final cost in the same type.
-class CekBudgetMode cost fun where
-  toExBudgetMode :: ThrowableBuiltins uni fun => cost -> ExBudgetMode cost uni fun
+-- | Allocate fresh budget state for one run of either CEK machine.
+class ThrowableBuiltins uni fun => InitBudget cost uni fun where
+  initBudget :: ExBudgetMode cost uni fun -> ST s (ExBudgetInfo cost uni fun s)
 
 {- Note [Cost slippage]
 Tracking the budget usage for every step in the machine adds a lot of overhead. To reduce this,
@@ -854,7 +850,7 @@ directly to the head of the application. Which is why 'transferSpine' is a right
 
 runCekM
   :: forall cost uni fun ann
-   . ThrowableBuiltins uni fun
+   . InitBudget cost uni fun
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
@@ -862,11 +858,11 @@ runCekM
   -> CekReport cost NamedDeBruijn uni fun
 runCekM
   (MachineParameters caser (MachineVariantParameters costs runtime))
-  (ExBudgetMode getExBudgetInfo)
+  mode
   (EmitterMode getEmitterMode)
   a = runST $ do
     ExBudgetInfo {_exBudgetModeSpender, _exBudgetModeGetFinal, _exBudgetModeGetCumulative} <-
-      getExBudgetInfo
+      initBudget mode
     CekEmitterInfo {_cekEmitterInfoEmit, _cekEmitterInfoGetFinal} <-
       getEmitterMode _exBudgetModeGetCumulative
     ctr <- newCounter (Proxy @CounterSize)
@@ -1171,34 +1167,29 @@ enterComputeCek = computeCek
         (coerce varIx)
     {-# INLINE lookupVarName #-}
 
--- | A runner takes an initial cost and returns the final cost in its report.
-type MachineRunner cost uni fun ann = Runner cost cost uni fun ann
-
--- | A low-level runner takes explicit spending and reporting operations.
-type ExBudgetRunner cost uni fun ann = Runner (ExBudgetMode cost uni fun) cost uni fun ann
-
-type Runner input cost uni fun ann =
+-- | Evaluate a term and report the final budget state and logs.
+type MachineRunner cost uni fun ann =
   MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> input
+  -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
   -> NTerm uni fun ann
   -> CekReport cost NamedDeBruijn uni fun
 
 {-| Run the CEK machine for a universe and set of builtins.
 An empty instance uses the shared generic evaluator. -}
-class (CekBudgetMode cost fun, ThrowableBuiltins uni fun) => RunCek cost uni fun where
+class InitBudget cost uni fun => RunCek cost uni fun where
   -- | Evaluate a de Bruijn term and report the result, final budget state and logs.
   runCekDeBruijn :: MachineRunner cost uni fun ann
-  runCekDeBruijn params mode = runCekDeBruijnWithMode params (toExBudgetMode mode)
+  runCekDeBruijn = runCekDeBruijnWithMode
 
--- | Run the shared evaluator with explicitly supplied budgeting operations.
+-- | Shared evaluator for builtin sets using the default method.
 runCekDeBruijnWithMode
-  :: ThrowableBuiltins uni fun => ExBudgetRunner cost uni fun ann
+  :: InitBudget cost uni fun => MachineRunner cost uni fun ann
 runCekDeBruijnWithMode = runCekDeBruijnWorker
 {-# NOINLINE runCekDeBruijnWithMode #-}
 
 runCekDeBruijnWorker
-  :: ThrowableBuiltins uni fun => ExBudgetRunner cost uni fun ann
+  :: InitBudget cost uni fun => MachineRunner cost uni fun ann
 runCekDeBruijnWorker params mode emitMode term =
   runCekM params mode emitMode $ do
     unCekBudgetSpender ?cekBudgetSpender BStartup $ runIdentity $ cekStartupCost ?cekCosts

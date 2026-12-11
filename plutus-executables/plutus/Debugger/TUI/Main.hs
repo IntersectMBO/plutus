@@ -177,18 +177,20 @@ driverThread driverMailbox brickMailbox prog mbudget = do
     Right t -> pure t
     Left _ -> fail $ "deBruijnTerm failed: " <> PLC.displayPlc (void term)
   cekTransWithBudgetRead <- case mbudget of
-    Just budgetLimit -> start (restricting (ExRestrictingBudget budgetLimit))
-    Nothing -> start counting
+    Just budgetLimit ->
+      start (restricting (ExRestrictingBudget budgetLimit)) $ \(RestrictingSt b) -> unExRestrictingBudget b
+    Nothing -> start counting $ \(CountingSt b) -> b
   D.iterM (handle cekTransWithBudgetRead) $ D.runDriverT ndterm
   where
-    -- Both budget types wrap ExBudget. The debugger reads the counter after each step.
     -- See Note [Budgeting implementation for the debugger].
     start
-      :: (CekBudgetMode cost fun, Coercible cost ExBudget)
-      => cost -> IO (D.CekTrans uni fun ann RealWorld, ExBudgetInfo ExBudget uni fun RealWorld)
-    start cost = do
-      (step, budgetInfo) <- mkCekTrans PLC.defaultCekParametersForTesting cost brickEmitter nilSlippage
-      pure (step, coerce budgetInfo)
+      :: InitBudget cost uni fun
+      => ExBudgetMode cost uni fun
+      -> (cost -> ExBudget)
+      -> IO (D.CekTrans uni fun ann RealWorld, ExBudgetInfo ExBudget uni fun RealWorld)
+    start budgetMode getBudget = do
+      (step, info) <- mkCekTrans PLC.defaultCekParametersForTesting budgetMode brickEmitter nilSlippage
+      pure (step, info {_exBudgetModeGetFinal = getBudget <$> _exBudgetModeGetFinal info})
 
     -- Peels off one Free monad layer
     -- Note to self: for some reason related to implicit params I cannot turn the following

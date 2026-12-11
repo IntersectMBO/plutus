@@ -80,10 +80,14 @@ runUplc (UPLC.UnrestrictedProgram (UPLC.Program _ _ t)) =
           printE $ "Used budget: " <> show (startBudget `minusExBudget` finalBudget)
   where
     UPLC.CekReport result finalBudget logs = case _budget ?opts of
-      Just budgetLimit -> run (restricting (ExRestrictingBudget budgetLimit))
-      Nothing -> run counting
+      Just budgetLimit -> run (restricting (ExRestrictingBudget budgetLimit)) $ \(RestrictingSt b) -> unExRestrictingBudget b
+      Nothing -> run counting $ \(CountingSt b) -> b
 
     run
-      :: (RunCek cost DefaultUni DefaultFun, Coercible cost ExBudget)
-      => cost -> CekReport ExBudget NamedDeBruijn DefaultUni DefaultFun
-    run budgetMode = coerce $ UPLC.runCekDeBruijn defaultCekParametersForTesting budgetMode logEmitter t
+      :: RunCek cost DefaultUni DefaultFun
+      => ExBudgetMode cost DefaultUni DefaultFun
+      -> (cost -> ExBudget)
+      -> CekReport ExBudget NamedDeBruijn DefaultUni DefaultFun
+    run budgetMode getBudget =
+      let report = UPLC.runCekDeBruijn defaultCekParametersForTesting budgetMode logEmitter t
+       in report {_cekReportCost = getBudget (_cekReportCost report)}

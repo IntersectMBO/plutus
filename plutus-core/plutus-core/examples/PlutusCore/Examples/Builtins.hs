@@ -26,7 +26,7 @@ import PlutusCore.Evaluation.Machine.ExBudgetStream
 import PlutusCore.Pretty
 
 import PlutusCore.StdLib.Data.ScottList qualified as Plc
-import UntypedPlutusCore.Evaluation.Machine.Cek (CekBudgetMode, RunCek)
+import UntypedPlutusCore.Evaluation.Machine.Cek (InitBudget, RunCek)
 
 import Control.Concurrent.MVar
 import Control.Exception
@@ -145,9 +145,9 @@ data ExtensionFun
 
 instance Pretty ExtensionFun where pretty = viaShow
 
-instance CekBudgetMode cost ExtensionFun => RunCek cost DefaultUni ExtensionFun
+instance InitBudget cost DefaultUni ExtensionFun => RunCek cost DefaultUni ExtensionFun
 instance
-  (CekBudgetMode cost (Either a b), ThrowableBuiltins uni (Either a b))
+  InitBudget cost uni (Either a b)
   => RunCek cost uni (Either a b)
 
 instance

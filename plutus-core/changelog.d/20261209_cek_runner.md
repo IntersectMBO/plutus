@@ -1,14 +1,11 @@
 ### Changed
 
 The CEK runner specializes on the cost type, universe, and builtin set through
-`RunCek cost uni fun`. The initial cost and the cost in the evaluation report
-have the same type. `RestrictingSt` inlines budget updates in the ledger
-evaluator. `CountingSt`, `TallyingSt fun`, and `MonoidalBudgeting st fun` share
-the default-builtins evaluator.
+`RunCek cost uni fun`. The default restricting evaluator inlines budget updates.
+Both CEK machines accept `ExBudgetMode cost uni fun`, now a data family.
 
-Use `monoidalBudget` to read a custom monoidal accumulator.
-For an explicit `ExBudgetMode`, use
-`runCekDeBruijnWithMode`.
-
-A custom builtin set can use the shared evaluator for all its costs with
-`instance CekBudgetMode cost MyFun => RunCek cost DefaultUni MyFun`.
+Custom budgeting modes define a family instance and implement
+`InitBudget cost uni fun` to initialize the per-run spender and budget readers.
+`monoidalBudgeting` can be used to implement `initBudget` for a monoidal cost.
+A custom builtin set can reuse the generic CEK evaluator with
+`instance InitBudget cost DefaultUni MyFun => RunCek cost DefaultUni MyFun`.

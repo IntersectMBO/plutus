@@ -294,14 +294,14 @@ applyEvaluate !_ val _ =
 
 -- MAYBE: runCekDeBruijn can be shared between original&debug ceks by passing a `enterComputeCek` func.
 runCekDeBruijn
-  :: (CekBudgetMode cost fun, ThrowableBuiltins uni fun)
+  :: InitBudget cost uni fun
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> cost
+  -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
   -> NTerm uni fun ann
   -> CekReport cost NamedDeBruijn uni fun
 runCekDeBruijn params mode emitMode term =
-  runCekM params (toExBudgetMode mode) emitMode $ do
+  runCekM params mode emitMode $ do
     spendBudget BStartup $ runIdentity $ cekStartupCost ?cekCosts
     enterComputeCek NoFrame Env.empty term
 
@@ -351,23 +351,22 @@ construct a state transition function.
 Returns the constructed transition function paired with the methods to live access the running budget. -}
 mkCekTrans
   :: forall cost uni fun ann m s
-   . ( CekBudgetMode cost fun
-     , ThrowableBuiltins uni fun
+   . ( InitBudget cost uni fun
      , PrimMonad m
      , s ~ PrimState m -- the outer monad that initializes the transition function
      )
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> cost
+  -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
   -> Slippage
   -> m (CekTrans uni fun ann s, ExBudgetInfo cost uni fun s)
 mkCekTrans
   (MachineParameters caser (MachineVariantParameters costs runtime))
-  cost
+  mode
   (EmitterMode getEmitterMode)
   slippage = do
     exBudgetInfo@ExBudgetInfo {_exBudgetModeSpender, _exBudgetModeGetCumulative} <-
-      liftPrim $ unExBudgetMode (toExBudgetMode cost)
+      liftPrim $ initBudget mode
     CekEmitterInfo {_cekEmitterInfoEmit} <- liftPrim $ getEmitterMode _exBudgetModeGetCumulative
     ctr <- newCounter (Proxy @CounterSize)
     let ?cekRuntime = runtime

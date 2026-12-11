@@ -134,7 +134,7 @@ data SomeBudgetMode
     ( Cek.RunCek cost PLC.DefaultUni PLC.DefaultFun
     , PrintBudgetState cost
     ) =>
-    SomeBudgetMode cost
+    SomeBudgetMode (Cek.ExBudgetMode cost PLC.DefaultUni PLC.DefaultFun)
 
 data EvalOptions
   = EvalOptions
