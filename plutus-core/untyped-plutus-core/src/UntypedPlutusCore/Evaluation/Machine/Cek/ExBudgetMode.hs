@@ -55,8 +55,8 @@ data MonoidalBudgeting st fun = MonoidalBudgeting (ExBudgetCategory fun -> ExBud
 
 -- | Start accumulating charges from the empty state.
 monoidalBudgeting
-  :: Monoid st => (ExBudgetCategory fun -> ExBudget -> st) -> MonoidalBudgeting st fun
-monoidalBudgeting charge = MonoidalBudgeting charge mempty
+  :: Monoid cost => (ExBudgetCategory fun -> ExBudget -> cost) -> MonoidalBudgeting cost fun
+monoidalBudgeting toCost = MonoidalBudgeting toCost mempty
 
 -- | The accumulated value.
 monoidalBudget :: MonoidalBudgeting st fun -> st
@@ -68,13 +68,16 @@ instance (Monoid st, budgetFun ~ fun) => CekBudgetMode (MonoidalBudgeting st bud
 accumulateBudget
   :: Monoid st
   => (ExBudgetCategory fun -> ExBudget -> st) -> (st -> cost) -> st -> ExBudgetMode cost uni fun
-accumulateBudget charge finalCost initial = ExBudgetMode $ do
+accumulateBudget toCost finalCost initial = ExBudgetMode $ do
   costRef <- newSTRef initial
   budgetRef <- newSTRef mempty
-  let spend key budget = CekM $ do
-        modifySTRef' costRef (<> charge key budget)
-        modifySTRef' budgetRef (<> budget)
-  pure $ ExBudgetInfo (CekBudgetSpender spend) (finalCost <$> readSTRef costRef) (readSTRef budgetRef)
+  let spend key budgetToSpend = CekM $ do
+        modifySTRef' costRef (<> toCost key budgetToSpend)
+        modifySTRef' budgetRef (<> budgetToSpend)
+      spender = CekBudgetSpender spend
+      cumulative = readSTRef budgetRef
+      final = finalCost <$> readSTRef costRef
+  pure $ ExBudgetInfo spender final cumulative
 
 -- | For calculating the cost of execution by counting up using the 'Monoid' instance of 'ExBudget'.
 newtype CountingSt = CountingSt ExBudget
@@ -134,7 +137,7 @@ tallying = mempty
 instance (Hashable fun, budgetFun ~ fun) => CekBudgetMode (TallyingSt budgetFun) fun where
   toExBudgetMode = accumulateBudget charge id
     where
-      charge key budget = TallyingSt (CekExTally $ singleton key budget) budget
+      charge key budgetToSpend = TallyingSt (CekExTally $ singleton key budgetToSpend) budgetToSpend
 
 newtype RestrictingSt = RestrictingSt ExRestrictingBudget
   deriving stock (Eq, Show)
