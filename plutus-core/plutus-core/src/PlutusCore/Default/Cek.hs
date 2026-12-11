@@ -16,7 +16,7 @@ import UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   )
 
 -- Keep the specialized loops here when a caller inlines its ledger API wrapper.
-instance RunCek Restricting DefaultUni DefaultFun where
+instance RunCek RestrictingSt DefaultUni DefaultFun where
   runCekDeBruijn params cost emit term = runCekDeBruijnWorker params (toExBudgetMode cost) emit term
   {-# NOINLINE runCekDeBruijn #-}
 
@@ -30,10 +30,10 @@ runWithBudgetMode
   :: CekBudgetMode cost DefaultFun => MachineRunner cost DefaultUni DefaultFun ann
 runWithBudgetMode params cost = runWithExBudgetMode params (toExBudgetMode cost)
 
-instance RunCek Counting DefaultUni DefaultFun where
+instance RunCek CountingSt DefaultUni DefaultFun where
   runCekDeBruijn = runWithBudgetMode
 
-instance fun ~ DefaultFun => RunCek (Tallying fun) DefaultUni DefaultFun where
+instance fun ~ DefaultFun => RunCek (TallyingSt fun) DefaultUni DefaultFun where
   runCekDeBruijn = runWithBudgetMode
 
 instance (Monoid st, fun ~ DefaultFun) => RunCek (MonoidalBudgeting st fun) DefaultUni DefaultFun where

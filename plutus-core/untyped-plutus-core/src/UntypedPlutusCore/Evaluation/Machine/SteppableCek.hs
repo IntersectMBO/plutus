@@ -23,9 +23,6 @@ module UntypedPlutusCore.Evaluation.Machine.SteppableCek
   , CekBudgetSpender (..)
   , ExBudgetMode (..)
   , CekBudgetMode (..)
-  , Counting
-  , Tallying
-  , Restricting
   , MonoidalBudgeting
   , monoidalBudget
   , StepKind (..)

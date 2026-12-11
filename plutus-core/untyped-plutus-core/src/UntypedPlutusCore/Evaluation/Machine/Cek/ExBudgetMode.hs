@@ -13,9 +13,6 @@
 module UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
   ( ExBudgetMode (..)
   , CekBudgetMode (..)
-  , Restricting
-  , Counting
-  , Tallying
   , MonoidalBudgeting
   , monoidalBudget
   , CountingSt (..)
@@ -84,19 +81,17 @@ newtype CountingSt = CountingSt ExBudget
   deriving stock (Eq, Show)
   deriving newtype (Semigroup, Monoid, PrettyBy config, NFData)
 
-type Counting = CountingSt
-
 instance Pretty CountingSt where
   pretty (CountingSt budget) = parens $ "required budget:" <+> pretty budget <> line
 
 -- | For calculating the cost of execution.
-counting :: Counting
+counting :: CountingSt
 counting = mempty
 
-instance CekBudgetMode Counting fun where
+instance CekBudgetMode CountingSt fun where
   toExBudgetMode = accumulateBudget (const CountingSt) id
 
-{-| For a detailed report on what costs how much + the same overall budget that 'Counting' gives.
+{-| For a detailed report on what costs how much + the same overall budget that 'counting' gives.
 The (derived) 'Monoid' instance of 'CekExTally' is the main piece of the machinery. -}
 newtype CekExTally fun = CekExTally (MonoidalHashMap (ExBudgetCategory fun) ExBudget)
   deriving stock (Eq, Generic, Show)
@@ -119,8 +114,6 @@ data TallyingSt fun = TallyingSt (CekExTally fun) ExBudget
   deriving anyclass (NFData)
   deriving (PrettyBy config) via (IgnorePrettyConfig (TallyingSt fun))
 
-type Tallying = TallyingSt
-
 instance (Show fun, Ord fun) => Pretty (TallyingSt fun) where
   pretty (TallyingSt tally budget) =
     parens $
@@ -134,11 +127,11 @@ instance (Show fun, Ord fun) => Pretty (TallyingSt fun) where
         , "}"
         ]
 
--- | For a detailed report on what costs how much + the same overall budget that 'Counting' gives.
-tallying :: Hashable fun => Tallying fun
+-- | For a detailed report on what costs how much + the same overall budget that 'counting' gives.
+tallying :: Hashable fun => TallyingSt fun
 tallying = mempty
 
-instance (Hashable fun, budgetFun ~ fun) => CekBudgetMode (Tallying budgetFun) fun where
+instance (Hashable fun, budgetFun ~ fun) => CekBudgetMode (TallyingSt budgetFun) fun where
   toExBudgetMode = accumulateBudget charge id
     where
       charge key budget = TallyingSt (CekExTally $ singleton key budget) budget
@@ -148,16 +141,14 @@ newtype RestrictingSt = RestrictingSt ExRestrictingBudget
   deriving newtype (Semigroup, Monoid, NFData)
   deriving anyclass (PrettyBy config)
 
-type Restricting = RestrictingSt
-
 instance Pretty RestrictingSt where
   pretty (RestrictingSt budget) = parens $ "final budget:" <+> pretty budget <> line
 
 -- | For execution, to avoid overruns.
-restricting :: ExRestrictingBudget -> Restricting
+restricting :: ExRestrictingBudget -> RestrictingSt
 restricting = RestrictingSt
 
-instance CekBudgetMode Restricting fun where
+instance CekBudgetMode RestrictingSt fun where
   toExBudgetMode = restrictingBudgetMode
 
 restrictingBudgetMode
@@ -210,9 +201,9 @@ restrictingBudgetMode (RestrictingSt (ExRestrictingBudget initB@(ExBudget cpuIni
 {-# INLINE restrictingBudgetMode #-}
 
 -- | 'restricting' instantiated at 'largeBudget'.
-restrictingLarge :: Restricting
+restrictingLarge :: RestrictingSt
 restrictingLarge = restricting largeBudget
 
 -- | 'restricting' instantiated at 'enormousBudget'.
-restrictingEnormous :: Restricting
+restrictingEnormous :: RestrictingSt
 restrictingEnormous = restricting enormousBudget

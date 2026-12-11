@@ -2,12 +2,11 @@
 
 The CEK runner specializes on the cost type, universe, and builtin set through
 `RunCek cost uni fun`. The initial cost and the cost in the evaluation report
-have the same type. `Restricting` inlines budget updates in the ledger
-evaluator. `Counting`, `Tallying fun`, and `MonoidalBudgeting st fun` share
+have the same type. `RestrictingSt` inlines budget updates in the ledger
+evaluator. `CountingSt`, `TallyingSt fun`, and `MonoidalBudgeting st fun` share
 the default-builtins evaluator.
 
-`Counting`, `Tallying`, and `Restricting` are aliases for the existing state
-types. Use `monoidalBudget` to read a custom monoidal accumulator.
+Use `monoidalBudget` to read a custom monoidal accumulator.
 For an explicit `ExBudgetMode`, use
 `runCekDeBruijnWithMode`.
 

@@ -92,7 +92,7 @@ typecheckEvaluateCek
      , TPLC.Typecheckable uni fun
      , GEq uni
      , uni `Everywhere` ExMemoryUsage
-     , RunCek Restricting uni fun
+     , RunCek RestrictingSt uni fun
      , CaseBuiltin uni
      )
   => BuiltinSemanticsVariant fun
@@ -109,7 +109,7 @@ typecheckEvaluateCekNoEmit
      , TPLC.Typecheckable uni fun
      , GEq uni
      , uni `Everywhere` ExMemoryUsage
-     , RunCek Restricting uni fun
+     , RunCek RestrictingSt uni fun
      , CaseBuiltin uni
      )
   => BuiltinSemanticsVariant fun
@@ -126,7 +126,7 @@ typecheckReadKnownCek
      , TPLC.Typecheckable uni fun
      , GEq uni
      , uni `Everywhere` ExMemoryUsage
-     , RunCek Restricting uni fun
+     , RunCek RestrictingSt uni fun
      , CaseBuiltin uni
      , ReadKnown (UPLC.Term Name uni fun ()) a
      )
