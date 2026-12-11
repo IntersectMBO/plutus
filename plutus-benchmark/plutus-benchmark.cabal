@@ -961,7 +961,6 @@ test-suite uplc-evaluator-integration-tests
     , filepath
     , fsnotify            >=0.4
     , process
-    , string-interpolate
     , tasty
     , tasty-hunit
     , temporary
