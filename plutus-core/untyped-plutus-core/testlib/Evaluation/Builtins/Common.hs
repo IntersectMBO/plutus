@@ -76,7 +76,7 @@ typecheckAnd
   -> TPLC.Term TyName Name uni fun ()
   -> m a
 typecheckAnd semvar action costingPart term = TPLC.runQuoteT $ do
-  -- Here we don't use 'getDefTypeCheckConfig', to cover the absurd case where
+  -- Here we don't use 'defTypeCheckConfig', to cover the absurd case where
   -- builtins can change their type according to their 'BuiltinSemanticsVariant'.
   tcConfig <- TypeCheckConfig defKindCheckConfig <$> builtinMeaningsToTypes semvar ()
   _ <- TPLC.inferType tcConfig term

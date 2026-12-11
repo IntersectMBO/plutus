@@ -447,7 +447,7 @@ toTypedTermExample term = TypedTermExample ty term
   where
     program = PLC.Program () PLC.latestVersion term
     errOrTy = PLC.runQuote . runExceptT $ do
-      tcConfig <- modifyError PLC.TypeErrorE $ PLC.getDefTypeCheckConfig ()
+      tcConfig <- modifyError PLC.TypeErrorE $ PLC.defTypeCheckConfig ()
       modifyError PLC.TypeErrorE $ PLC.inferTypeOfProgram tcConfig program
     ty = case errOrTy of
       Left (err :: PLC.Error PLC.DefaultUni PLC.DefaultFun ()) ->

@@ -60,7 +60,7 @@ inferTypeInContext tyctx ctx tm0 = first display $
     -- want to do type inference in non-top-level contexts. Ideally I think type inference
     -- probably shouldn't do renaming of datatypes... Or alternatively we need to ensure that
     -- the renaming behaviour of type inference is documented and maintained.
-    cfg <- modifyError (PLCError . PLC.TypeErrorE) $ getDefTypeCheckConfig ()
+    cfg <- modifyError (PLCError . PLC.TypeErrorE) $ defTypeCheckConfig ()
     -- Infer the type of `tm` by adding the contexts as (type and term) lambdas
     Normalized _ty' <- inferType cfg tm'
     -- Substitute the free variables and escaping datatypes to get back to the un-renamed type.

@@ -459,7 +459,7 @@ runTypecheck
   -> Either (Error DefaultUni DefaultFun ()) (Normalized (Type TyName DefaultUni ()))
 runTypecheck term =
   runQuoteT $ modifyError TypeErrorE $ do
-    tcConfig <- getDefTypeCheckConfig ()
+    tcConfig <- defTypeCheckConfig ()
     inferType tcConfig term
 
 goldenVsTypechecked :: String -> Term TyName Name DefaultUni DefaultFun () -> TestTree
