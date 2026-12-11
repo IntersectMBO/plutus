@@ -611,6 +611,21 @@ postulate
    →  N ≡ L
 ```
 
+## Confluence
+
+```
+confluence :
+      M ⟶* N
+   →  M ⟶* L
+   →  ∃ λ R → N ⟶* R × L ⟶* R
+confluence refl refl = _ , refl , refl
+confluence refl M⟶*L@(_ ⨾ _) = _ , M⟶*L , refl
+confluence M⟶*N@(_ ⨾ _) refl = _ , refl , M⟶*N
+confluence (M⟶Q ⨾ Q⟶*N) (M⟶S ⨾ S⟶*L)
+  with determinism M⟶Q M⟶S
+... | refl = confluence Q⟶*N S⟶*L
+```
+
 ## Reduction Equivalence
 
 Relate two closed terms if they reduce to a common term.
@@ -640,18 +655,15 @@ sym-~ᵣ :
     N ~ᵣ M
 sym-~ᵣ (reduce P Q) = reduce Q P
 
-postulate
-  trans-~ᵣ :
-      M ~ᵣ L
-   →  L ~ᵣ N
-      ------
-   →  M ~ᵣ N
--- trans-~ᵣ (reduce M⟶*R L⟶*R) (reduce L⟶*Q N⟶*Q) = ?
--- TODO: use some confluence result? If L ⟶* R and L⟶* Q, then both R and Q
--- should reduce to some common term. That is probably enough to prove this.
--- confluence should follow from determinism: one reduction sequence must be a
--- prefix of the other. The remaining suffix is one of the required sequences,
--- the other is just an empty sequence of refl.
+trans-~ᵣ :
+    M ~ᵣ L
+ →  L ~ᵣ N
+    ------
+ →  M ~ᵣ N
+trans-~ᵣ (reduce M⟶*R L⟶*R) (reduce L⟶*Q N⟶*Q)
+  with confluence L⟶*R L⟶*Q
+... | P , R⟶*P , Q⟶*P
+  = reduce (trans M⟶*R R⟶*P) (trans N⟶*Q Q⟶*P)
 ```
 
 Single-step and multi-step reduction are contained in reduction equivalence.
