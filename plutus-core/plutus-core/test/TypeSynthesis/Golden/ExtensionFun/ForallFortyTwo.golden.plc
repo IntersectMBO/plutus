@@ -1,1 +1,1 @@
-all a. integer
+all a. unit -> integer
