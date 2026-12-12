@@ -130,9 +130,13 @@ data BudgetMode
   | Verbose SomeBudgetMode
 
 data SomeBudgetMode
-  = forall cost.
-    (Eq cost, NFData cost, PrintBudgetState cost) =>
-    SomeBudgetMode (Cek.ExBudgetMode cost PLC.DefaultUni PLC.DefaultFun)
+  = forall budget cost.
+    ( Cek.CekBudgeting budget cost
+    , Eq cost
+    , NFData cost
+    , PrintBudgetState cost
+    ) =>
+    SomeBudgetMode budget
 
 data EvalOptions
   = EvalOptions
@@ -268,7 +272,7 @@ exbudgetReader = do
 restrictingbudgetEnormous :: Parser BudgetMode
 restrictingbudgetEnormous =
   flag'
-    (Verbose $ SomeBudgetMode Cek.restrictingEnormous)
+    (Verbose $ SomeBudgetMode Cek.enormousBudget)
     ( long "restricting-enormous"
         <> short 'r'
         <> help "Run the machine in restricting mode with an enormous budget"
@@ -276,7 +280,7 @@ restrictingbudgetEnormous =
 
 restrictingbudget :: Parser BudgetMode
 restrictingbudget =
-  Verbose . SomeBudgetMode . Cek.restricting . ExRestrictingBudget
+  Verbose . SomeBudgetMode . ExRestrictingBudget
     <$> option
       exbudgetReader
       ( long "restricting"
@@ -843,7 +847,7 @@ runEval
           LogsWithCallTrace -> Cek.logWithCallTraceEmitter
     -- Need the existential cost type in scope
     let budgetM = case budgetMode of
-          Silent -> SomeBudgetMode Cek.restrictingEnormous
+          Silent -> SomeBudgetMode Cek.enormousBudget
           Verbose bm -> bm
     case budgetM of
       SomeBudgetMode bm -> do

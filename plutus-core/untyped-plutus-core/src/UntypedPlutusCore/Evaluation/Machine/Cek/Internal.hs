@@ -54,6 +54,7 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , splitStructuralOperational
   , unsafeSplitStructuralOperational
   , runCekDeBruijn
+  , runCekDeBruijnWith
   , dischargeCekValue
   , throwErrorWithValue
   , Context (..)
@@ -886,6 +887,8 @@ enterComputeCek
   -> CekValEnv uni fun ann
   -> NTerm uni fun ann
   -> CekM uni fun s (DischargeResult uni fun)
+-- Wait until runCekM has exposed the selected spender before expanding the loop.
+{-# INLINE [1] enterComputeCek #-}
 enterComputeCek = computeCek
   where
     -- \| The computing part of the CEK machine.
@@ -1162,16 +1165,22 @@ enterComputeCek = computeCek
 -- See Note [Compilation peculiarities].
 -- | Evaluate a term using the CEK machine and keep track of costing, logging is optional.
 runCekDeBruijn
-  :: ThrowableBuiltins uni fun
-  => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> ExBudgetMode cost uni fun
-  -> EmitterMode uni fun
-  -> NTerm uni fun ann
-  -> CekReport cost NamedDeBruijn uni fun
-runCekDeBruijn params mode emitMode term =
+  , runCekDeBruijnWith
+    :: ThrowableBuiltins uni fun
+    => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+    -> ExBudgetMode cost uni fun
+    -> EmitterMode uni fun
+    -> NTerm uni fun ann
+    -> CekReport cost NamedDeBruijn uni fun
+runCekDeBruijn = runCekDeBruijnWith
+{-# NOINLINE runCekDeBruijn #-}
+-- The generic runner above and the restricting instance in Cek.Budgeting each compile
+-- this definition once. Keep the generic entry point opaque to its callers.
+runCekDeBruijnWith params mode emitMode term =
   runCekM params mode emitMode $ do
     unCekBudgetSpender ?cekBudgetSpender BStartup $ runIdentity $ cekStartupCost ?cekCosts
     enterComputeCek NoFrame Env.empty term
+{-# INLINE runCekDeBruijnWith #-}
 
 {- Note [Accumulators for terms]
 At a couple of points in the CEK machine (notably building the arguments to a constructor value)

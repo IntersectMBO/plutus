@@ -634,7 +634,7 @@ test_TrackCostsRetaining =
       -- 'DList'.
       retaining = monoidalBudgeting $ const DList.singleton
       typecheckAndRunRetainer = typecheckAnd def $ \params term' ->
-        let (getRes, budgets) = runCekNoEmit params retaining term'
+        let (getRes, budgets) = runCekNoEmitWithMode params retaining term'
          in (getRes >>= readKnownSelf, budgets)
     case typecheckAndRunRetainer () term of
       Left err -> fail $ displayPlc err
@@ -656,7 +656,7 @@ test_TrackCostsRetaining =
 
 typecheckAndEvalToOutOfEx :: Term TyName Name DefaultUni DefaultFun () -> Assertion
 typecheckAndEvalToOutOfEx term =
-  let evalRestricting params = fst . runCekNoEmit params restrictingLarge
+  let evalRestricting params = fst . runCekNoEmit params largeBudget
    in case typecheckAnd def evalRestricting defaultBuiltinCostModelForTesting term of
         Right (Left (ErrorWithCause (OperationalError (CekOutOfExError _)) _)) ->
           pure ()
