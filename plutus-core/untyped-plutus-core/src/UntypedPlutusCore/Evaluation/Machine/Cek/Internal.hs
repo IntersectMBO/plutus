@@ -21,7 +21,8 @@
 {-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE UndecidableInstances #-}
 {-# LANGUAGE ViewPatterns #-}
-{-# OPTIONS_GHC -fno-warn-orphans #-}
+-- See Note [CEK common-block elimination].
+{-# OPTIONS_GHC -O2 -fno-cmm-elim-common-blocks -fno-warn-orphans -fspec-constr-count=9 #-}
 
 -- | The CEK machine.
 module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
@@ -109,6 +110,7 @@ import Data.Primitive.Array (Array (..))
 import Data.Proxy
 import Data.Semigroup (stimes)
 import Data.Text (Text)
+import GHC.Exts (noinline)
 import GHC.Generics
 import GHC.TypeLits
 import Prettyprinter
@@ -134,29 +136,29 @@ unusual behavior of the compiler as https://wiki.haskell.org/Performance/GHC exp
 > So: if you care about performance, do not export functions that are not used outside the module
 > (i.e. use an explicit export list, and keep it as small as possible).
 
-Now clearly 'computeCek' cannot be inlined in 'runCek' whether it's exported or not, since
-'computeCek' is recursive. However:
+The transition functions inline before GHC turns the recursive workers into join points.
+Their continuations preserve known value constructors across those recursive boundaries.
+See Note [CEK transition continuations]. For the recursive workers themselves:
 
 1. GHC is _usually_ smart enough to perform the worker/wrapper transformation and inline the wrapper
    (however experiments have shown that sticking the internals of the CEK machine, budgeting modes
    and the API into the same file prevents GHC from performing the worker/wrapper transformation for
    some reason likely related to "we've been compiling this for too long, let's leave it at that"
-2. GHC seems to be able to massage the definition of 'computeCek' into something more performant
-   making use of knowing exactly how 'computeCek' is used, essentially tailoring the definition of
-   'computeCek' for a particular invocation in 'runCek'
+2. GHC can tailor local workers such as 'computeCekRec' to their particular invocation in
+   'runCekDeBruijn', using knowledge of their callers to optimize the machine.
 
-Hence we don't export 'computeCek' and instead define 'runCek' in this file and export it, even
-though the rest of the user-facing API (which 'runCek' is a part of) is defined downstream.
+The recursive workers remain private. 'runCekDeBruijn' exposes the engine to the user-facing
+API defined downstream.
 
-Another problem is handling mutual recursion in the 'computeCek'/'returnCek'/'forceEvaluate'/etc
-family. If we keep these functions at the top level, GHC won't be able to pull the constraints out
+Another problem is handling mutual recursion between the computing, returning and application
+workers. If we keep these functions at the top level, GHC cannot pull the constraints out
 of the family (confirmed by inspecting Core: GHC thinks that since the superclass constraints
 populating the dictionary representing the @Ix fun@ constraint are redundant, they can be replaced
 with calls to 'error' in a recursive call, but that changes the dictionary and so it can no longer
 be pulled out of recursion). But that entails passing a redundant argument around, which slows down
 the machine a tiny little bit.
 
-Hence we define a all happy-path functions having CEK-machine-specific constraints as local
+Hence we define all happy-path functions having CEK-machine-specific constraints as local
 functions making use of a shared context from their parent function. This also allows GHC to inline
 almost all of the machine into a single definition (with a bunch of recursive join points in it).
 
@@ -165,6 +167,48 @@ on any changes in this file.
 
 Finally, it's important to put bang patterns on any 'Int' arguments to ensure that GHC unboxes them:
 this can make a surprisingly large difference.
+-}
+
+{- Note [CEK common-block elimination]
+Cmm common-block elimination shares identical blocks by redirecting their incoming edges
+to a single copy. It normally reduces code size and is enabled by both -O1 and -O2.
+We disable it in this module because it can turn a register-only CEK transition into
+a sequence of stack stores and reloads, even when the transition makes no function call.
+
+The interaction is between context specialization, conditional budget spending and GHC's
+stack layout. For example, computing an 'Apply' increments the step counter, conditionally
+calls 'spendAccumulatedBudget', and continues with 'FrameAwaitFunTerm env arg ctx'.
+Specialization eliminates this frame allocation and passes its fields directly to a
+computing worker. Before common-block elimination, the two continuations look like:
+
+    fast:         set worker arguments; jump to specialized compute
+    budgetReturn: set worker arguments; jump to specialized compute
+
+Only budgetReturn is the return continuation of the budget call. The fast path already
+has its arguments in registers. However, the blocks contain identical assignments and
+jumps, so common-block elimination merges them. The merged block is now both an ordinary
+branch target and a call-return continuation.
+
+GHC lays out the stack after this merge. A call-return continuation must recover its live
+values from the stack, so the stack pass also makes the direct incoming branch save the
+values that the continuation expects. Thus the fast path pays for preserving state across
+a call that it did not make. These accesses survive into native code. In a GHC 9.6.7
+x86-64 build, the generic Apply fast path acquired four pointer stores and nine pointer
+loads on the GHC stack: four dynamic values were saved, and those values plus five captured
+machine inputs were reloaded. This is separate from the native register allocator's spills.
+
+Without context specialization, allocating FrameAwaitFunTerm kept these paths distinct:
+the fast path used heap space already reserved, while the budget-return path reserved
+space anew. Eliminating the allocation made the continuations identical and exposed this
+interaction. Keeping the allocation would sacrifice the benefit of specialization.
+
+Disabling common-block elimination preserves the separate continuations and lets the
+fast path retain its values in registers. The override follows -O2 because -O2 enables
+the pass. This retains Core specialization and the other Cmm optimizations. It also
+forgoes useful block sharing elsewhere in the module and can change native register
+allocation, so fewer GHC-stack accesses alone do not establish a timing improvement.
+The separate fast continuation and its lack of stack saves/reloads are properties of the
+generated Cmm and assembly to check when changing GHC or the transition workers.
 -}
 
 {-| The 'Term's that CEK can execute must have DeBruijn binders
@@ -877,6 +921,178 @@ runCekM
     pure $ CekReport res st logs
 {-# INLINE runCekM #-}
 
+{- Note [CEK transition continuations]
+The module enables @-O2@ because these transitions rely on SpecConstr, which is disabled
+at Cabal's default optimization level, @-O1@. Setting @-fspec-constr-count@ only changes
+the specialization limit; it does not enable the pass.
+
+Each computing, returning, forcing, application and builtin step takes its outgoing
+operations as arguments. The steps inline before the recursive workers become join points,
+so their unfoldings do not capture those workers. Computing exposes the value constructors
+it produces to returning; SpecConstr also specializes recursive returns for known values.
+
+The completed constructor argument stack is forced before returning its VConstr. This
+preserves the strictness of CekValue and exposes the constructor to specialization across
+the recursive return boundary, avoiding an intermediate value allocation.
+
+Application exposes its function-constructor dispatch. This allows computing an argument
+under a known lambda or builtin to retain the function's fields across the recursive
+computing boundary. Lambda entry also inlines, so applying a lambda with a known remaining
+argument stack can jump straight to computing specialized for that stack. Sharing lambda
+entry through an opaque worker would instead require boxing the context and redispatching
+on it when the body returns. The environment barrier in computing bounds specialization
+without hiding the context; see Note [CEK environment specialization barrier].
+
+Builtin saturation and budget spending are exposed, while applying and forcing share
+builtinResultRec for handling the result after spending. See Note [CEK builtin result boundary].
+Builtin failures report only the builtin name, so this worker does not receive the
+discharged application or force term. Budget spending precedes inspecting the builtin
+result, and logging preserves its original order. The result worker becomes a local join
+point, sharing the machine parameters and jumping straight to returning. A separate
+operation that returns a value would introduce argument passing and a call-and-return
+boundary before returning can resume.
+
+The workers preserve the strictness of their evaluated inputs, including contexts and
+fields extracted from strict constructors. In particular, a strict result-worker context
+lets STG retain its evaluatedness across spending and logging, avoiding another evaluation
+check before returning. Builtin results, budget-stream tails and builtin term histories
+retain their original laziness.
+
+Saturated builtin results use the shared returning worker. Partial builtin applications
+can recur with the builtin fields and remaining argument stack, without intermediate value
+or frame boxes. This retains specialization of repeated partial applications while sharing
+the larger returning code after saturated results.
+
+The computing and returning workers use NOINLINE [0]: they cannot inline before phase 0 but remain
+eligible for SpecConstr. Nine specializations permit the seven nonempty context shapes and
+the known-lambda and known-builtin argument contexts in computing. Their definitions fully
+apply the step functions; partial applications can retain higher-order calls instead of
+recursive jumps. The workers stay local, sharing the machine parameters across transitions.
+-}
+
+{- Note [CEK builtin result boundary]
+Applying a builtin saves its name and the current context across the call to its argument
+function. When budget spending is inlined at that call site, GHC can reuse those stack
+slots across the budget-spender call and the subsequent evaluation of the builtin result.
+Putting spending behind a shared join instead loses that connection: the join saves its
+name and context arguments again before calling the spender, even though its callers
+already saved them. These extra stores survive native code generation.
+
+The shared boundary therefore comes after spending. builtinResultStep inlines the budget
+loop, then calls builtinResultRec to inspect the result and handle success, logs or failure.
+The latter is strict in the result constructor, so GHC evaluates that constructor at the
+call site before entering the join. This preserves stack-slot reuse while keeping the
+result alternatives and their continuations shared. Inlining the entire result handler
+would also remove the redundant stores, but would duplicate those alternatives throughout
+the computing specializations.
+
+builtinResultRec uses permanent NOINLINE. NOINLINE [0] only delays inlining until phase 0;
+from then on, GHC's ordinary size heuristics apply. This handler is small enough that GHC
+inlines it in that final phase, duplicating the result alternatives across the callers.
+In a GHC 9.6.7 x86-64 comparison of otherwise identical implementations, NOINLINE [0] made
+the handler disappear from final STG and produced 298,439 bytes of module .text, whereas
+permanent NOINLINE kept the join and produced 276,479 bytes. These figures include inline
+information tables; they demonstrate the sharing difference, not a timing improvement.
+
+This differs from the computing and returning workers, whose NOINLINE [0] pragmas permit
+the context/value specialization that motivates those boundaries. Here the budget loop is
+already exposed, and the result alternatives are deliberately shared. Keeping this handler
+opaque preserves all nine computing specializations in the same compiler comparison.
+
+The context and builtin-name arguments retain their evaluatedness across spending and
+logging. The result is inspected only after all budgets have been spent; neither the
+success value nor the tail of the budget stream is forced early. Permanent NOINLINE still
+allows this boundary to become a local join, so it does not introduce an ordinary function
+call that returns a value to its caller.
+-}
+
+{- Note [CEK environment specialization barrier]
+Inlining enterLambda exposes both the remaining context and the environment constructed by
+Env.cons. Specializing computeCekRec for a known context can eliminate an intermediate frame
+and its dispatch. Specializing it for RAList constructors can instead multiply the computing
+workers by environment shapes, increasing code size and using specialization slots that
+would otherwise retain useful context and value constructors.
+
+Passing noinline env to computeStep separates these two kinds of information. Its
+presence prevents environment inspection in computeStep from directly exposing constructor
+scrutiny of the recursive worker's env parameter to SpecConstr. The context and value
+constructors remain visible. This is a local barrier in the CEK engine, not a restriction
+on specializing RAList operations throughout the library. In particular, Env.cons and
+lookupVarName still inline; constructing or looking up an environment does not require a
+new ordinary helper call.
+
+The barrier is on the environment passed into computeStep:
+
+    computeStep ... ctx (noinline env) term
+
+This placement is a specialization policy, not an inherent requirement. A narrower
+alternative hides only the freshly extended environment at lambda entry:
+
+    enterLambda !ctx !body !env arg =
+      let !env' = Env.cons arg env
+       in computeCekRec ctx (noinline env') body
+
+With computeStep then receiving env directly, known empty environments can specialize
+computing through other transitions. In a GHC 9.6.7 x86-64 comparison, keeping the
+specialization limit at nine let these Nil workers displace useful context/value workers,
+including the known-lambda and known-builtin argument contexts. Validator allocations
+increased by 21.5%. That failure alone does not justify hiding every environment: raising
+the limit to sixteen retained all nine original computing specializations and all four
+returning specializations, adding six Nil computing workers. No nonempty environment
+shapes were specialized. Raising the limit to thirty-two produced identical assembly
+apart from source-path strings, so expansion was bounded in this experiment.
+
+These extra workers can do useful work. For a closed chain of Force (Delay (...)), Nil
+stays known throughout evaluation. The specialized workers omit the environment argument
+and its saves/reloads through the shared budget-spending continuations. At 1,000 layers,
+this removed 1,998 stack stores and 1,998 reloads, reducing executed instructions by 5.9%
+with unchanged allocation. Thus the broader barrier does suppress useful specialization.
+
+However, the extra workers were mostly startup paths in the tested real programs: their
+entry blocks ran only three to six times per validator, and their counts did not grow with
+the saved sum or primetest input sizes. With the limit raised, allocation, results, budgets
+and logs matched across 127 inputs. Executed instructions fell by 0.22% across 89 validators
+and by 0.20-0.36% for the two sum variants at size 1,000, but rose by 0.14-0.15% for primetest.
+These are instruction counts, not timings. Module native code grew by 17.5% and Core terms
+by 20.8%. The shared computing boundary therefore keeps the broader barrier for now: the
+narrower alternative is viable, but these small, mixed effects do not establish a general
+benefit for its extra code. Neither placement is guaranteed optimal for other workloads
+or compiler versions.
+
+The bang on the original env parameter preserves its evaluatedness before the barrier.
+This does not defer environment construction or force the argument value stored in it.
+GHC's wired-in noinline is erased during CorePrep. With GHC 9.6.7 it survives long enough
+to constrain SpecConstr, then disappears before final STG without a runtime call or thunk.
+Computing retains the seven nonempty context specializations and the two known-lambda/
+known-builtin argument contexts. These are properties of the generated code to check when
+changing the compiler or these boundaries: noinline is an inlining barrier, not a general
+guarantee about constructor specialization.
+-}
+
+type CekCompute uni fun ann s =
+  Context uni fun ann
+  -> CekValEnv uni fun ann
+  -> NTerm uni fun ann
+  -> CekM uni fun s (DischargeResult uni fun)
+
+type CekReturn uni fun ann s =
+  Context uni fun ann
+  -> CekValue uni fun ann
+  -> CekM uni fun s (DischargeResult uni fun)
+
+type CekApply uni fun ann s =
+  Context uni fun ann
+  -> CekValue uni fun ann
+  -> CekValue uni fun ann
+  -> CekM uni fun s (DischargeResult uni fun)
+
+type CekBuiltin uni fun ann s =
+  Context uni fun ann
+  -> fun
+  -> NTerm uni fun ()
+  -> BuiltinRuntime (CekValue uni fun ann)
+  -> CekM uni fun s (DischargeResult uni fun)
+
 -- See Note [Compilation peculiarities].
 -- | The entering point to the CEK machine's engine.
 enterComputeCek
@@ -886,198 +1102,267 @@ enterComputeCek
   -> CekValEnv uni fun ann
   -> NTerm uni fun ann
   -> CekM uni fun s (DischargeResult uni fun)
-enterComputeCek = computeCek
+enterComputeCek !ctx0 !env0 !term0 =
+  computeStep
+    computeCekRec
+    ( returnStep
+        computeCekRec
+        returnCekRec
+        (forceStep computeCekRec returnCekRec builtinResultStep)
+        (applyStep enterLambda returnCekRec builtinResultStep)
+    )
+    ctx0
+    env0
+    term0
   where
-    -- \| The computing part of the CEK machine.
-    -- Either
-    -- 1. adds a frame to the context and calls 'computeCek' ('Force', 'Apply')
-    -- 2. calls 'returnCek' on values ('Delay', 'LamAbs', 'Constant', 'Builtin')
-    -- 3. throws 'EvaluationFailure' ('Error')
-    -- 4. looks up a variable in the environment and calls 'returnCek' ('Var')
-    computeCek
+    computeCekRec :: CekCompute uni fun ann s
+    computeCekRec !ctx !env !term =
+      -- See Note [CEK environment specialization barrier].
+      computeStep
+        computeCekRec
+        ( returnStep
+            computeCekRec
+            returnCekRec
+            (forceStep computeCekRec returnCekRec builtinResultStep)
+            (applyStep enterLambda returnCekRec builtinResultStep)
+        )
+        ctx
+        (noinline env)
+        term
+    {-# NOINLINE [0] computeCekRec #-}
+
+    returnCekRec :: CekReturn uni fun ann s
+    returnCekRec !ctx val =
+      ( returnStep
+          computeCekRec
+          returnCekRec
+          (forceStep computeCekRec returnCekRec builtinResultStep)
+          (applyStep enterLambda returnCekRec builtinResultStep)
+      )
+        ctx
+        val
+    {-# NOINLINE [0] returnCekRec #-}
+
+    enterLambda
       :: Context uni fun ann
-      -> CekValEnv uni fun ann
       -> NTerm uni fun ann
+      -> CekValEnv uni fun ann
+      -> CekValue uni fun ann
       -> CekM uni fun s (DischargeResult uni fun)
-    -- s ; ρ ▻ {L A}  ↦ s , {_ A} ; ρ ▻ L
-    computeCek !ctx !env (Var _ varName) = do
+    enterLambda !ctx !body !env arg = computeCekRec ctx (Env.cons arg env) body
+    {-# INLINE enterLambda #-}
+
+    computeStep
+      :: CekCompute uni fun ann s
+      -> CekReturn uni fun ann s
+      -> CekCompute uni fun ann s
+    computeStep _ returnCekGo !ctx !env (Var _ varName) = do
       stepAndMaybeSpend BVar
       val <- lookupVarName varName env
-      returnCek ctx val
+      returnCekGo ctx val
     -- s ; ρ ▻ con c  ↦  s ◅ con c
-    computeCek !ctx !_ (Constant _ val) = do
+    computeStep _ returnCekGo !ctx !_ (Constant _ val) = do
       stepAndMaybeSpend BConst
-      returnCek ctx (VCon val)
+      returnCekGo ctx (VCon val)
     -- s ; ρ ▻ lam x L  ↦  s ◅ lam x (L , ρ)
-    computeCek !ctx !env (LamAbs _ name body) = do
+    computeStep _ returnCekGo !ctx !env (LamAbs _ name body) = do
       stepAndMaybeSpend BLamAbs
-      returnCek ctx (VLamAbs name body env)
+      returnCekGo ctx (VLamAbs name body env)
     -- s ; ρ ▻ delay L  ↦  s ◅ delay (L , ρ)
-    computeCek !ctx !env (Delay _ body) = do
+    computeStep _ returnCekGo !ctx !env (Delay _ body) = do
       stepAndMaybeSpend BDelay
-      returnCek ctx (VDelay body env)
+      returnCekGo ctx (VDelay body env)
     -- s ; ρ ▻ force T  ↦  s , force _ ; ρ ▻ L
-    computeCek !ctx !env (Force _ body) = do
+    computeStep computeCekGo _ !ctx !env (Force _ body) = do
       stepAndMaybeSpend BForce
-      computeCek (FrameForce ctx) env body
+      computeCekGo (FrameForce ctx) env body
     -- s ; ρ ▻ [L M]  ↦  s , [_ (M,ρ)]  ; ρ ▻ L
-    computeCek !ctx !env (Apply _ fun arg) = do
+    computeStep computeCekGo _ !ctx !env (Apply _ fun arg) = do
       stepAndMaybeSpend BApply
-      computeCek (FrameAwaitFunTerm env arg ctx) env fun
+      computeCekGo (FrameAwaitFunTerm env arg ctx) env fun
     -- s ; ρ ▻ builtin bn  ↦  s ◅ builtin bn arity arity [] [] ρ
-    computeCek !ctx !_ (Builtin _ bn) = do
+    computeStep _ returnCekGo !ctx !_ (Builtin _ bn) = do
       stepAndMaybeSpend BBuiltin
       let meaning = lookupBuiltin bn ?cekRuntime
       -- 'Builtin' is fully discharged.
-      returnCek ctx (VBuiltin bn (Builtin () bn) meaning)
+      returnCekGo ctx (VBuiltin bn (Builtin () bn) meaning)
     -- s ; ρ ▻ constr I T0 .. Tn  ↦  s , constr I _ (T1 ... Tn, ρ) ; ρ ▻ T0
-    computeCek !ctx !env (Constr _ i es) = do
+    computeStep computeCekGo returnCekGo !ctx !env (Constr _ i es) = do
       stepAndMaybeSpend BConstr
       case es of
-        (t : rest) -> computeCek (FrameConstr env i rest NilStack ctx) env t
-        [] -> returnCek ctx $ VConstr i EmptyStack
+        (t : rest) -> computeCekGo (FrameConstr env i rest NilStack ctx) env t
+        [] -> returnCekGo ctx (VConstr i EmptyStack)
     -- s ; ρ ▻ case S C0 ... Cn  ↦  s , case _ (C0 ... Cn, ρ) ; ρ ▻ S
-    computeCek !ctx !env (Case _ scrut (Array cs)) = do
+    computeStep computeCekGo _ !ctx !env (Case _ scrut (Array cs)) = do
       stepAndMaybeSpend BCase
-      computeCek (FrameCases env (Array cs) ctx) env scrut
+      computeCekGo (FrameCases env (Array cs) ctx) env scrut
     -- s ; ρ ▻ error  ↦  <> A
-    computeCek !_ !_ (Error _) =
+    computeStep _ _ !_ !_ (Error _) =
       throwErrorWithCause (OperationalError CekEvaluationFailure) (Error ())
+    {-# INLINE computeStep #-}
 
-    -- \| The returning phase of the CEK machine.
-    --    Returns 'EvaluationSuccess' in case the context is empty, otherwise pops up one frame
-    --    from the context and uses it to decide how to proceed with the current value v.
-    --
-    --      * 'FrameForce': call forceEvaluate
-    --      * 'FrameApplyArg': call 'computeCek' over the context extended with 'FrameApplyFun'
-    --      * 'FrameApplyFun': call 'applyEvaluate' to attempt to apply the function
-    --          stored in the frame to an argument.
-    --
-    returnCek
-      :: Context uni fun ann
-      -> CekValue uni fun ann
-      -> CekM uni fun s (DischargeResult uni fun)
-    --- Instantiate all the free variable of the resulting term in case there are any.
-    -- . ◅ V           ↦  [] V
-    returnCek NoFrame val = do
+    returnStep
+      :: CekCompute uni fun ann s
+      -> CekReturn uni fun ann s
+      -> CekReturn uni fun ann s
+      -> CekApply uni fun ann s
+      -> CekReturn uni fun ann s
+    returnStep _ _ _ _ NoFrame val = do
       spendAccumulatedBudget
       pure $ dischargeCekValue val
     -- s , {_ A} ◅ abs α M  ↦  s ; ρ ▻ M [ α / A ]*
-    returnCek (FrameForce ctx) fun = forceEvaluate ctx fun
+    returnStep _ _ forceGo _ (FrameForce ctx) fun = forceGo ctx fun
     -- s , [_ (M,ρ)] ◅ V  ↦  s , [V _] ; ρ ▻ M
-    returnCek (FrameAwaitFunTerm argVarEnv arg ctx) fun =
-      computeCek (FrameAwaitArg fun ctx) argVarEnv arg
+    returnStep computeCekGo _ _ _ (FrameAwaitFunTerm argVarEnv arg ctx) fun =
+      computeCekGo (FrameAwaitArg fun ctx) argVarEnv arg
     -- s , [(lam x (M,ρ)) _] ◅ V  ↦  s ; ρ [ x  ↦  V ] ▻ M
     -- FIXME (https://github.com/IntersectMBO/plutus-private/issues/1878):
     -- add rule for VBuiltin once it's in the specification.
-    returnCek (FrameAwaitArg fun ctx) arg =
-      applyEvaluate ctx fun arg
+    returnStep _ _ _ applyGo (FrameAwaitArg fun ctx) arg =
+      applyGo ctx fun arg
     -- s , [_ V] ◅ lam x (M,ρ) ↦ s ; ρ [ x  ↦  V ] ▻ M
-    returnCek (FrameAwaitFunConN args ctx) fun =
+    returnStep _ _ _ applyGo (FrameAwaitFunConN args ctx) fun =
       -- In the future, if we want to revert back to more general
       -- 'FrameAwaitFunValue (CekValue uni fun ann)', we can use optimization proposed in
       -- https://github.com/IntersectMBO/plutus/pull/7288.  #7288 have almost equivalent
       -- performance improvement as using 'FrameAwaitFunConN' while keeping more general
       -- 'FrameAwaitFunValue'.
       case args of
-        SpineLast arg -> applyEvaluate ctx fun (VCon arg)
-        SpineCons arg rest -> applyEvaluate (FrameAwaitFunConN rest ctx) fun (VCon arg)
+        SpineLast arg -> applyGo ctx fun (VCon arg)
+        SpineCons arg rest -> applyGo (FrameAwaitFunConN rest ctx) fun (VCon arg)
     -- s , [_ V1 .. Vn] ◅ lam x (M,ρ)  ↦  s , [_ V2 .. Vn]; ρ [ x  ↦  V1 ] ▻ M
-    returnCek (FrameAwaitFunValueN args ctx) fun =
+    returnStep _ _ _ applyGo (FrameAwaitFunValueN args ctx) fun =
       case args of
         LastStackNonEmpty arg ->
-          applyEvaluate ctx fun arg
+          applyGo ctx fun arg
         ConsStackNonEmpty arg rest ->
-          applyEvaluate (FrameAwaitFunValueN rest ctx) fun arg
-    -- s , constr I V0 ... Vj-1 _ (Tj+1 ... Tn, ρ) ◅ Vj  ↦  s , constr i V0 ... Vj _ (Tj+2... Tn, ρ)  ; ρ ▻ Tj+1
-    returnCek (FrameConstr env i todo done ctx) e = do
+          applyGo (FrameAwaitFunValueN rest ctx) fun arg
+    -- s , constr I V0 ... Vj-1 _ (Tj+1 ... Tn, ρ) ◅ Vj
+    --   ↦ s , constr i V0 ... Vj _ (Tj+2 ... Tn, ρ) ; ρ ▻ Tj+1
+    returnStep computeCekGo returnCekGo _ _ (FrameConstr env i todo done ctx) e = do
       case todo of
-        (next : todo') -> computeCek (FrameConstr env i todo' (ConsStack e done) ctx) env next
+        (next : todo') -> computeCekGo (FrameConstr env i todo' (ConsStack e done) ctx) env next
         [] ->
           let go acc NilStack = acc
               go acc (ConsStack x xs) = go (ConsStackNonEmpty x acc) xs
-           in returnCek ctx $ VConstr i (MultiStack $ go (LastStackNonEmpty e) done)
+              !args = MultiStack $ go (LastStackNonEmpty e) done
+           in returnCekGo ctx (VConstr i args)
     -- s , case _ (C0 ... CN, ρ) ◅ constr i V1 .. Vm  ↦  s , [_ V1 ... Vm] ; ρ ▻ Ci
-    returnCek (FrameCases env (Array cs) ctx) e = case e of
+    returnStep computeCekGo _ _ _ (FrameCases env (Array cs) ctx) e = case e of
       VConstr i args -> case indexWord64_Array# cs i of
         Just t -> case args of
-          EmptyStack -> computeCek ctx env t
-          MultiStack rest -> computeCek (FrameAwaitFunValueN rest ctx) env t
+          EmptyStack -> computeCekGo ctx env t
+          MultiStack rest -> computeCekGo (FrameAwaitFunValueN rest ctx) env t
         Nothing -> throwErrorWithValue (StructuralError $ MissingCaseBranchMachineError i) e
       -- Proceed with caser when expression given is not Constr.
       VCon val -> case unCaserBuiltin ?cekCaserBuiltin val cs of
         HeadError err -> throwErrorWithValue (OperationalError $ CekCaseBuiltinError err) e
-        HeadOnly fX -> computeCek ctx env fX
-        HeadSpine f xs -> computeCek (FrameAwaitFunConN xs ctx) env f
+        HeadOnly fX -> computeCekGo ctx env fX
+        HeadSpine f xs -> computeCekGo (FrameAwaitFunConN xs ctx) env f
       _ -> throwErrorWithValue (StructuralError NonConstrScrutinizedMachineError) e
+    {-# INLINE returnStep #-}
 
-    -- \| @force@ a term and proceed.
-    -- If v is a delay then compute the body of v;
-    -- if v is a builtin application then check that it's expecting a type argument,
-    -- and either calculate the builtin application or stick a 'Force' on top of its 'Term'
-    -- representation depending on whether the application is saturated or not,
-    -- if v is anything else, fail.
-    forceEvaluate
-      :: Context uni fun ann
-      -> CekValue uni fun ann
-      -> CekM uni fun s (DischargeResult uni fun)
-    forceEvaluate !ctx (VDelay body env) = computeCek ctx env body
-    forceEvaluate !ctx builtin@(VBuiltin fun term runtime) = do
-      -- @term@ is fully discharged, and so @term'@ is, hence we can put it in a 'VBuiltin'.
+    forceStep
+      :: CekCompute uni fun ann s
+      -> CekReturn uni fun ann s
+      -> ( Context uni fun ann
+           -> fun
+           -> ExBudgetStream
+           -> BuiltinResult (CekValue uni fun ann)
+           -> CekM uni fun s (DischargeResult uni fun)
+         )
+      -> CekReturn uni fun ann s
+    forceStep computeGo _ _ !ctx (VDelay body env) = computeGo ctx env body
+    forceStep _ returnGo resultGo !ctx builtin@(VBuiltin fun term runtime) = do
       let term' = Force () term
       case runtime of
-        -- It's only possible to force a builtin application if the builtin expects a type
-        -- argument next.
         BuiltinExpectForce runtime' ->
-          -- We allow a type argument to appear last in the type of a built-in function,
-          -- otherwise we could just assemble a 'VBuiltin' without trying to evaluate the
-          -- application.
-          evalBuiltinApp ctx fun term' runtime'
+          builtinStep returnGo (resultGo ctx fun) ctx fun term' runtime'
         _ ->
           throwErrorWithValue (StructuralError BuiltinTermArgumentExpectedMachineError) builtin
-    forceEvaluate !_ val =
+    forceStep _ _ _ !_ val =
       throwErrorWithValue (StructuralError NonPolymorphicInstantiationMachineError) val
+    {-# INLINE forceStep #-}
 
-    -- \| Apply a function to an argument and proceed.
-    -- If the function is a lambda 'lam x ty body' then extend the environment with a binding of @v@
-    -- to x@ and call 'computeCek' on the body.
-    -- If the function is a builtin application then check that it's expecting a term argument,
-    -- and either calculate the builtin application or stick a 'Apply' on top of its 'Term'
-    -- representation depending on whether the application is saturated or not.
-    -- If v is anything else, fail.
-    applyEvaluate
-      :: Context uni fun ann
-      -> CekValue uni fun ann -- lhs of application
-      -> CekValue uni fun ann -- rhs of application
-      -> CekM uni fun s (DischargeResult uni fun)
-    applyEvaluate !ctx (VLamAbs _ body env) arg =
-      computeCek ctx (Env.cons arg env) body
-    -- Annotating @f@ and @exF@ with bangs gave us some speed-up, but only until we added a bang to
-    -- 'VCon'. After that the bangs here were making things a tiny bit slower and so we removed them.
-    applyEvaluate !ctx builtin@(VBuiltin fun funTerm runtime) arg = do
+    applyStep
+      :: ( Context uni fun ann
+           -> NTerm uni fun ann
+           -> CekValEnv uni fun ann
+           -> CekValue uni fun ann
+           -> CekM uni fun s (DischargeResult uni fun)
+         )
+      -> CekReturn uni fun ann s
+      -> ( Context uni fun ann
+           -> fun
+           -> ExBudgetStream
+           -> BuiltinResult (CekValue uni fun ann)
+           -> CekM uni fun s (DischargeResult uni fun)
+         )
+      -> CekApply uni fun ann s
+    applyStep enterGo _ _ !ctx (VLamAbs _ body env) arg = enterGo ctx body env arg
+    applyStep _ returnGo resultGo !ctx builtin@(VBuiltin fun funTerm runtime) arg = do
       let argTerm = dischargeResultToTerm $ dischargeCekValue arg
-          -- @term@ and @argTerm@ are fully discharged, and so @term'@ is, hence we can put it
-          -- in a 'VBuiltin'.
           term' = Apply () funTerm argTerm
       case runtime of
-        -- It's only possible to apply a builtin application if the builtin expects a term
-        -- argument next.
         BuiltinExpectArgument f ->
-          evalBuiltinApp ctx fun term' $ f arg
+          builtinStep returnGo (resultGo ctx fun) ctx fun term' $ f arg
         _ ->
           throwErrorWithValue (StructuralError UnexpectedBuiltinTermArgumentMachineError) builtin
-    applyEvaluate !_ val _ =
+    applyStep _ _ _ !_ val _ =
       throwErrorWithValue (StructuralError NonFunctionalApplicationMachineError) val
+    {-# INLINE applyStep #-}
 
-    -- \| Spend the budget that has been accumulated for a number of machine steps.
-    -- See Note [Spending accumulated budgets].
+    builtinStep
+      :: CekReturn uni fun ann s
+      -> ( ExBudgetStream
+           -> BuiltinResult (CekValue uni fun ann)
+           -> CekM uni fun s (DischargeResult uni fun)
+         )
+      -> CekBuiltin uni fun ann s
+    builtinStep returnGo resultGo !ctx !fun term runtime = case runtime of
+      BuiltinCostedResult budgets result -> resultGo budgets result
+      _ -> returnGo ctx (VBuiltin fun term runtime)
+    {-# INLINE builtinStep #-}
+
+    builtinResultStep
+      :: Context uni fun ann
+      -> fun
+      -> ExBudgetStream
+      -> BuiltinResult (CekValue uni fun ann)
+      -> CekM uni fun s (DischargeResult uni fun)
+    builtinResultStep !ctx !fun !budgets0 getFXs = do
+      let exCat = BBuiltinApp fun
+          spendBudgets (ExBudgetLast budget) = spendBudget exCat budget
+          spendBudgets (ExBudgetCons budget budgets) =
+            spendBudget exCat budget *> spendBudgets budgets
+      spendBudgets budgets0
+      builtinResultRec ctx fun getFXs
+    {-# INLINE builtinResultStep #-}
+
+    builtinResultRec
+      :: Context uni fun ann
+      -> fun
+      -> BuiltinResult (CekValue uni fun ann)
+      -> CekM uni fun s (DischargeResult uni fun)
+    -- See Note [CEK builtin result boundary].
+    builtinResultRec !ctx !fun getFXs = case getFXs of
+      BuiltinSuccess y -> returnCekRec ctx y
+      BuiltinSuccessWithLogs logs y -> do
+        ?cekEmitter logs
+        returnCekRec ctx y
+      BuiltinFailure logs err -> do
+        ?cekEmitter logs
+        throwBuiltinErrorWithCause (Builtin () fun) err
+    {-# NOINLINE builtinResultRec #-}
+
+    -- Spend the budget accumulated for a number of machine steps.
     spendAccumulatedBudget :: CekM uni fun s ()
     spendAccumulatedBudget = do
       let ctr = ?cekStepCounter
       iforCounter_ ctr spend
       resetCounter ctr
-    -- It's very important for this definition not to get inlined. Inlining it caused performance to
-    -- degrade by 16+%: https://github.com/IntersectMBO/plutus/pull/5931
+    -- Inlining this definition caused performance to degrade by 16+%:
+    -- https://github.com/IntersectMBO/plutus/pull/5931
     {-# NOINLINE spendAccumulatedBudget #-}
 
     -- The total counter is not charged separately.
@@ -1094,7 +1379,7 @@ enterComputeCek = computeCek
     scaleBudget !w !budget = stimes w budget
     {-# NOINLINE scaleBudget #-}
 
-    -- \| Accumulate a step, and maybe spend the budget that has accumulated for a number of machine steps, but only if we've exceeded our slippage.
+    -- Accumulate a step and spend the accumulated budget when the slippage is reached.
     stepAndMaybeSpend :: StepKind -> CekM uni fun s ()
     stepAndMaybeSpend !kind = do
       -- See Note [Structure of the step counter]
@@ -1110,44 +1395,15 @@ enterComputeCek = computeCek
       when (unbudgetedStepsTotal >= ?cekSlippage) spendAccumulatedBudget
     {-# INLINE stepAndMaybeSpend #-}
 
-    -- \| Take a possibly partial builtin application and
-    --
-    -- - either create a 'CekValue' by evaluating the application if it's saturated (emitting logs,
-    --    if any, along the way), potentially failing evaluation
-    -- - or create a partial builtin application otherwise
-    --
-    -- and proceed with the returning phase of the CEK machine.
-    evalBuiltinApp
-      :: Context uni fun ann
-      -> fun
-      -> NTerm uni fun ()
-      -> BuiltinRuntime (CekValue uni fun ann)
-      -> CekM uni fun s (DischargeResult uni fun)
-    evalBuiltinApp ctx fun term runtime = case runtime of
-      BuiltinCostedResult budgets0 getFXs -> do
-        let exCat = BBuiltinApp fun
-            spendBudgets (ExBudgetLast budget) = spendBudget exCat budget
-            spendBudgets (ExBudgetCons budget budgets) =
-              spendBudget exCat budget *> spendBudgets budgets
-        spendBudgets budgets0
-        case getFXs of
-          BuiltinSuccess y ->
-            returnCek ctx y
-          BuiltinSuccessWithLogs logs y -> do
-            ?cekEmitter logs
-            returnCek ctx y
-          BuiltinFailure logs err -> do
-            ?cekEmitter logs
-            throwBuiltinErrorWithCause (Builtin () fun) err
-      _ -> returnCek ctx $ VBuiltin fun term runtime
-    {-# INLINE evalBuiltinApp #-}
-
     spendBudget :: ExBudgetCategory fun -> ExBudget -> CekM uni fun s ()
     spendBudget = unCekBudgetSpender ?cekBudgetSpender
     {-# INLINE spendBudget #-}
 
-    -- \| Look up a variable name in the environment.
-    lookupVarName :: NamedDeBruijn -> CekValEnv uni fun ann -> CekM uni fun s (CekValue uni fun ann)
+    -- Look up a variable name in the environment.
+    lookupVarName
+      :: NamedDeBruijn
+      -> CekValEnv uni fun ann
+      -> CekM uni fun s (CekValue uni fun ann)
     lookupVarName varName@(NamedDeBruijn _ varIx) varEnv =
       Env.contIndexOne
         ( \case
