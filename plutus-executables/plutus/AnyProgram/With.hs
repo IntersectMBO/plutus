@@ -24,14 +24,7 @@ import UntypedPlutusCore qualified as UPLC
 import Data.Kind (Constraint)
 import Types
 
--- for: (typeclass `compose` type)
-type ComposeC :: forall a b. (b -> Constraint) -> (a -> b) -> a -> Constraint
-class constr (f x) => ComposeC constr f x
-instance constr (f x) => ComposeC constr f x
-
-type UnitC :: forall a. a -> Constraint
-class UnitC x
-instance UnitC x
+type UplcProgram name = UPLC.UnrestrictedProgram name UPLC.DefaultUni UPLC.DefaultFun
 
 type AndC :: forall a. (a -> Constraint) -> (a -> Constraint) -> a -> Constraint
 class (constr1 x, constr2 x) => AndC constr1 constr2 x
@@ -70,13 +63,10 @@ withA s r = case s of
   STxSrcSpans -> r
 
 withLangGeneral
-  :: forall constrTyName constrBinder constrName constrAnn constr s r
+  :: forall constrTyName constrName constrAnn constr s r
    . ( constrTyName (FromNameTy 'Name)
      , constrTyName (FromNameTy 'DeBruijn)
      , constrTyName (FromNameTy 'NamedDeBruijn)
-     , constrBinder (UPLC.Binder UPLC.Name)
-     , constrBinder (UPLC.Binder UPLC.DeBruijn)
-     , constrBinder (UPLC.Binder UPLC.NamedDeBruijn)
      , constrName (FromName 'Name)
      , constrName (FromName 'DeBruijn)
      , constrName (FromName 'NamedDeBruijn)
@@ -90,10 +80,9 @@ withLangGeneral
           . (constrTyName tyname, constrName name, constrAnn ann)
          => constr (PLC.Program tyname name UPLC.DefaultUni UPLC.DefaultFun ann)
        )
-     , ( forall name ann
-          . (constrBinder (UPLC.Binder name), constrName name, constrAnn ann)
-         => constr (UPLC.UnrestrictedProgram name UPLC.DefaultUni UPLC.DefaultFun ann)
-       )
+     , forall ann. constrAnn ann => constr (UplcProgram UPLC.Name ann)
+     , forall ann. constrAnn ann => constr (UplcProgram UPLC.DeBruijn ann)
+     , forall ann. constrAnn ann => constr (UplcProgram UPLC.NamedDeBruijn ann)
      )
   => SLang s -> (constr (FromLang s) => r) -> r
 withLangGeneral s r = case s of
@@ -105,10 +94,10 @@ withLangGeneral s r = case s of
     withNT @constrTyName sname $
       withN @constrName sname $
         withA @constrAnn sann r
-  SUplc sname sann ->
-    withN @(ComposeC constrBinder UPLC.Binder) sname $
-      withN @constrName sname $
-        withA @constrAnn sann r
+  SUplc sname sann -> withA @constrAnn sann $ case sname of
+    SName -> r
+    SDeBruijn -> r
+    SNamedDeBruijn -> r
   SData -> error "not implemented yet"
 
 withLang
@@ -116,9 +105,6 @@ withLang
    . ( constr (FromNameTy 'Name)
      , constr (FromNameTy 'DeBruijn)
      , constr (FromNameTy 'NamedDeBruijn)
-     , constr (UPLC.Binder UPLC.Name)
-     , constr (UPLC.Binder UPLC.DeBruijn)
-     , constr (UPLC.Binder UPLC.NamedDeBruijn)
      , constr (FromName 'Name)
      , constr (FromName 'DeBruijn)
      , constr (FromName 'NamedDeBruijn)
@@ -132,19 +118,17 @@ withLang
           . (constr tyname, constr name, constr ann)
          => constr (PLC.Program tyname name UPLC.DefaultUni UPLC.DefaultFun ann)
        )
-     , ( forall name ann
-          . (constr (UPLC.Binder name), constr name, constr ann)
-         => constr (UPLC.UnrestrictedProgram name UPLC.DefaultUni UPLC.DefaultFun ann)
-       )
+     , forall ann. constr ann => constr (UplcProgram UPLC.Name ann)
+     , forall ann. constr ann => constr (UplcProgram UPLC.DeBruijn ann)
+     , forall ann. constr ann => constr (UplcProgram UPLC.NamedDeBruijn ann)
      )
   => SLang s -> (constr (FromLang s) => r) -> r
-withLang = withLangGeneral @constr @constr @constr @constr @constr
+withLang = withLangGeneral @constr @constr @constr @constr
 
 withPrettyPlcL :: forall s r. SLang s -> (PrettyPlc (FromLang s) => r) -> r
 withPrettyPlcL =
   withLangGeneral
     @(PrettyClassic `AndC` PrettyReadable)
-    @UnitC
     @(PrettyClassic `AndC` PrettyReadable)
     @Pretty
     @PrettyPlc

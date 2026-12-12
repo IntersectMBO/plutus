@@ -123,6 +123,7 @@ encodeConstant = safeEncodeBits constantWidth
 
 decodeConstant :: Get Word8
 decodeConstant = dBEBits8 constantWidth
+{-# INLINE decodeConstant #-}
 
 deriving via FlatViaSerialise Data instance Flat Data
 
@@ -133,6 +134,7 @@ decodeKindedUniFlat =
   where
     go Nothing = fail "Failed to decode a universe"
     go (Just uni) = pure uni
+{-# INLINE decodeKindedUniFlat #-}
 
 -- See Note [The G, the Tag and the Auto].
 instance Closed uni => Flat (SomeTypeIn uni) where
