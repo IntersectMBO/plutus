@@ -143,7 +143,7 @@ those arguments which are 'Data' constants. -}
 peelDataArguments :: Term -> (Term, [PLC.Data])
 peelDataArguments = go []
   where
-    go acc t@(UPLC.Apply () t' arg) = case PLC.readKnown arg of
+    go acc t@(UPLC.Apply () t' arg) = case PLC.readKnown (PLC.Evaluated arg) of
       Left _ -> (t, acc)
       Right d -> go (d : acc) t'
     go acc t = (t, acc)

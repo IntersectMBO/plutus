@@ -22,7 +22,7 @@ module PlutusIR.Purity
 import Control.Lens ((^.))
 import Data.DList qualified as DList
 import Data.List.NonEmpty qualified as NE
-import PlutusCore.Builtin (BuiltinMeaning (..), ToBuiltinMeaning (..), TypeScheme (..))
+import PlutusCore.Builtin (BuiltinMeaning (..), Evaluated, ToBuiltinMeaning (..), TypeScheme (..))
 import PlutusCore.Name.Unique qualified as PLC
 import PlutusCore.Pretty (Pretty (pretty), PrettyBy (prettyBy))
 import PlutusIR
@@ -74,7 +74,7 @@ isSaturated
   -> Maybe Bool
 isSaturated binfo fun args =
   let semvar = binfo ^. biSemanticsVariant
-   in case toBuiltinMeaning @uni @fun @(Term TyName Name uni fun ()) semvar fun of
+   in case toBuiltinMeaning @uni @fun @(Evaluated (Term TyName Name uni fun ())) semvar fun of
         BuiltinMeaning sch _ _ -> saturatesScheme args sch
 
 -- | Is this pure? Either yes, or maybe not.

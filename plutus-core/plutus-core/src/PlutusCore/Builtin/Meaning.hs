@@ -34,7 +34,7 @@ import Data.Array
 import Data.Kind qualified as GHC
 import Data.Proxy
 import Data.Some.GADT
-import GHC.Exts (inline, lazy, oneShot)
+import GHC.Exts (UnliftedType, inline, lazy, oneShot)
 import GHC.TypeLits
 
 {-| Turn a list of Haskell types @args@ into a functional type ending in @res@.
@@ -66,7 +66,8 @@ data BuiltinMeaning val cost
       (cost -> BuiltinRuntime val)
 
 -- | Constraints available when defining a built-in function.
-type HasMeaningIn uni val = (Typeable val, ExMemoryUsage val, HasConstantIn uni val)
+type HasMeaningIn uni (val :: UnliftedType) =
+  (Typeable val, ExMemoryUsage val, HasConstantIn uni val)
 
 -- | A type class for \"each function from a set of built-in functions has a 'BuiltinMeaning'\".
 class
@@ -112,7 +113,10 @@ typeOfBuiltinFunction
   -> fun
   -> Type TyName uni ()
 typeOfBuiltinFunction semVar fun =
-  withTypeSchemeOfBuiltinFunction @(Term TyName Name uni fun ()) semVar fun typeSchemeToType
+  withTypeSchemeOfBuiltinFunction @(Evaluated (Term TyName Name uni fun ()))
+    semVar
+    fun
+    typeSchemeToType
 
 {- Note [Builtin semantics variants]
 The purpose of the "builtin semantics variant" feature is to provide multiple,
@@ -259,7 +263,9 @@ instance
       -- computation inside, but that would slow things down a bit and the current strategy is
       -- reasonable enough.
       builtinRuntimeFailure
-      (\(x, cost) -> BuiltinCostedResult cost $ makeKnown x)
+      -- The evaluator calls the result function once after spending the cost. With
+      -- oneShot, GHC can compute x inside it and avoid a separate thunk for the denotation.
+      (\(x, cost) -> BuiltinCostedResult cost (oneShot (\_ -> makeKnown x)))
   {-# INLINE toMonoF #-}
 
 {- Note [One-shotting runtime denotations]

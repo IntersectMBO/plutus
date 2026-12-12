@@ -162,7 +162,7 @@ handleDebuggerEvent _ hsDir (B.AppEvent (UpdateClientEvent budgetData cekState))
             .~ BE.editorText
               EditorReturnValue
               Nothing
-              (PLC.displayPlc (dischargeCekValue v))
+              (PLC.displayPlc (dischargeCekValueU v))
         Terminating t ->
           dsReturnValueEditor
             .~ BE.editorText

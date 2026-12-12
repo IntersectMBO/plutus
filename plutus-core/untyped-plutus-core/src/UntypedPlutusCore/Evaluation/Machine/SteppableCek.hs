@@ -45,6 +45,7 @@ module UntypedPlutusCore.Evaluation.Machine.SteppableCek
 
     -- * Misc
   , CekValue (..)
+  , CekValueU (..)
   , readKnownCek
   , Hashable
   , ThrowableBuiltins
@@ -69,7 +70,7 @@ A wrapper around the internal runCek to debruijn input and undebruijn output.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 runCek
   :: ThrowableBuiltins uni fun
-  => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+  => MachineParameters CekMachineCosts fun (CekValueU uni fun ann)
   -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
   -> Term Name uni fun ann
@@ -81,7 +82,7 @@ keep track of costing.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 runCekNoEmit
   :: ThrowableBuiltins uni fun
-  => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+  => MachineParameters CekMachineCosts fun (CekValueU uni fun ann)
   -> ExBudgetMode cost uni fun
   -> Term Name uni fun ann
   -> (Either (CekEvaluationException Name uni fun) (Term Name uni fun ()), cost)
@@ -92,7 +93,7 @@ runCekNoEmit = Common.runCekNoEmit S.runCekDeBruijn
 evaluateCek
   :: ThrowableBuiltins uni fun
   => EmitterMode uni fun
-  -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+  -> MachineParameters CekMachineCosts fun (CekValueU uni fun ann)
   -> Term Name uni fun ann
   -> (Either (CekEvaluationException Name uni fun) (Term Name uni fun ()), [Text])
 evaluateCek = Common.evaluateCek S.runCekDeBruijn
@@ -101,7 +102,7 @@ evaluateCek = Common.evaluateCek S.runCekDeBruijn
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 evaluateCekNoEmit
   :: ThrowableBuiltins uni fun
-  => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+  => MachineParameters CekMachineCosts fun (CekValueU uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) (Term Name uni fun ())
 evaluateCekNoEmit = Common.evaluateCekNoEmit S.runCekDeBruijn
@@ -109,8 +110,8 @@ evaluateCekNoEmit = Common.evaluateCekNoEmit S.runCekDeBruijn
 {-| Unlift a value using the Steppable CEK machine.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 readKnownCek
-  :: (ThrowableBuiltins uni fun, ReadKnown (Term Name uni fun ()) a)
-  => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+  :: (ThrowableBuiltins uni fun, ReadKnown (Evaluated (Term Name uni fun ())) a)
+  => MachineParameters CekMachineCosts fun (CekValueU uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) a
 readKnownCek = Common.readKnownCek S.runCekDeBruijn
