@@ -29,7 +29,7 @@ open import Data.Empty using (⊥)
 open import Function.Base using (case_of_)
 open import Untyped.CEK using (lookup?)
 open import VerifiedCompilation.UntypedViews using (isDelay?; isTerm?; isLambda?; isdelay; isterm; islambda)
-open import Untyped.Reduction using (iterApp; Arity; want; no-builtin; sat; _⟶*_; value)
+open import Untyped.Reduction using (want; no-builtin; sat; _⟶*_)
 ```
 ## Saturation
 
@@ -143,53 +143,19 @@ isPure? (builtin b) = yes builtin
 isPure? error = no λ ()
 ```
 
-## Semantics of purity
-
-Note: this is currently based on the reduction semantics in `Untyped.Reduction`,
-which may change in the future (e.g. in favour of directly working against CEK
-semantics, or an updated `Untyped.Reduction`). We reuse `Env` from the CEK
-module but otherwise not CEK semantics is used at the moment.
-
-```
-open import Untyped.RenamingSubstitution using (Sub; sub)
-open import Untyped.Reduction using (_⟶*_; refl; Value; value; V-v)
-open import Untyped.CEK using (env2sub)
-```
-
-A closed term is semantically pure when it eventually reduces to a value.
-
-```
-pure₀ : 0 ⊢ → Set
-pure₀ M = ∃ λ N → (M ⟶* N) × value N
-```
-
-An open term is semantically pure when closing it with a value substitution
-results in a closed pure term:
-
-```
-pure : ∀{n} → n ⊢ → Set
-pure M = ∃ λ ρ → pure₀ (sub (env2sub ρ) M)
-```
-
-TODO, substituting the empty environment is the identity:
-
-```
-postulate
-  pure₀-pure : ∀ {M} → pure₀ M → pure M
-```
-
-Every value is trivially pure:
-
-```
-value-pure : ∀ {M : 0 ⊢} → Value M → pure M
-value-pure v = pure₀-pure (_ , refl , (V-v v))
-```
-
 ## Soundness of `Pure`
 
-TODO:
+An open term is "pure" when closing it with an arbitrary value substitution
+(TODO: could be a closing one-hole context) terminates with a value.
 
 ```
+data _⟶*ᵥ : n ⊢ → Set where
+  reduce :
+      (∀ ρ → sub (env2sub ρ) M ⟶* V)
+   →  Value V
+   →  ---------
+      M ⟶*ᵥ
+
 postulate
-  Pure-pure : ∀ {n} {M : n ⊢} → Pure M → pure M
+  Pure-pure : ∀ {n} {M : n ⊢} → Pure M → M ⟶*ᵥ
 ```
