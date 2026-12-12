@@ -14,6 +14,7 @@ import PlutusPrelude
 
 import UntypedPlutusCore
 import UntypedPlutusCore.Evaluation.Machine.Cek as Cek
+import UntypedPlutusCore.Evaluation.Machine.Cek.CekMachineCosts (cekStartupCost)
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal (NumberOfStepCounters)
 import UntypedPlutusCore.Evaluation.Machine.SteppableCek qualified as SCek
 
@@ -21,6 +22,11 @@ import PlutusCore qualified as Plc
 import PlutusCore.Builtin
 import PlutusCore.Compiler.Erase
 import PlutusCore.Default
+import PlutusCore.Evaluation.Machine.ExBudget
+  ( ExBudget (..)
+  , ExRestrictingBudget (..)
+  , minusExBudget
+  )
 import PlutusCore.Evaluation.Machine.ExBudgetingDefaults qualified as Plc
 import PlutusCore.Evaluation.Machine.Exception
 import PlutusCore.Evaluation.Machine.MachineParameters
@@ -35,11 +41,11 @@ import PlutusCore.StdLib.Meta
 import PlutusCore.StdLib.Meta.Data.Function (etaExpand)
 
 import Data.Proxy (Proxy (..))
+import Data.Text qualified as Text
 import GHC.Exts
   ( fromList
   , fromString
   )
-import GHC.Ix
 import GHC.TypeNats (natVal)
 import Hedgehog hiding (Size, Var, eval)
 import Test.Tasty
@@ -76,6 +82,8 @@ test_machines =
     "machines"
     [ testMachine "CEK" $ Cek.evaluateCekNoEmit Plc.defaultCekParametersForTesting
     , testMachine "SteppableCEK" $ SCek.evaluateCekNoEmit Plc.defaultCekParametersForTesting
+    , testRestricting
+    , testCountingSaturation
     , testCaseBranches "CEK case branches" $
         cekResultToEither
           . _cekReportResult
@@ -85,6 +93,43 @@ test_machines =
           . _cekReportResult
           . SCek.runCekDeBruijn Plc.defaultCekParametersForTesting restrictingEnormous noEmitter
     ]
+
+-- Compare all observable output, including the remaining budget and logs on failure.
+testRestricting :: TestTree
+testRestricting =
+  testGroup "restricting" $
+    [ testCase name $
+        report (run cost) @?= report (step cost)
+    | (name, available) <-
+        [ ("startup failure", mempty)
+        , ("exact budget", total)
+        , ("one CPU unit short", total `minusExBudget` ExBudget 1 0)
+        , ("one memory unit short", total `minusExBudget` ExBudget 0 1)
+        ]
+    , let cost = restricting (ExRestrictingBudget available)
+    ]
+  where
+    term :: Term NamedDeBruijn DefaultUni DefaultFun ()
+    term =
+      Apply () (Apply () (Force () (Builtin () Trace)) (mkConstant () (Text.pack "charged"))) $
+        mkConstant () ()
+    run cost = Cek.runCekDeBruijn Plc.defaultCekParametersForTesting cost logEmitter term
+    step cost = SCek.runCekDeBruijn Plc.defaultCekParametersForTesting cost logEmitter term
+    CountingSt total = _cekReportCost (run counting)
+    report resultReport = case resultReport of
+      CekReport result budget logs -> (cekResultToEither result, budget, logs)
+
+-- A further charge after saturation still allows evaluation to finish.
+testCountingSaturation :: TestTree
+testCountingSaturation = testCase "counting saturates" $ do
+  let term = mkConstant () () :: Term NamedDeBruijn DefaultUni DefaultFun ()
+      MachineParameters caser (MachineVariantParameters costs runtime) = Plc.defaultCekParametersForTesting
+      limit = ExBudget maxBound maxBound
+      params = MachineParameters caser (MachineVariantParameters (costs {cekStartupCost = pure limit}) runtime)
+  for_ [Cek.runCekDeBruijn, SCek.runCekDeBruijn] $ \run -> do
+    let CekReport result budget _ = run params counting noEmitter term
+    cekResultToEither result @?= Right term
+    budget @?= CountingSt limit
 
 testCaseBranches
   :: String
@@ -116,7 +161,7 @@ testCaseBranches machine eval =
     unused = Error ()
 
 testBudget
-  :: (Ix fun, Show fun, Hashable fun, Pretty fun, Typeable fun)
+  :: (Ord fun, Show fun, RunCek (TallyingSt fun) DefaultUni fun)
   => BuiltinsRuntime fun (CekValue DefaultUni fun ())
   -> TestName
   -> Term Name DefaultUni fun ()

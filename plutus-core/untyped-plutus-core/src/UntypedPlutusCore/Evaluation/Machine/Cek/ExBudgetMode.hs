@@ -6,10 +6,12 @@
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE StrictData #-}
 {-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 module UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
-  ( ExBudgetMode (..)
+  ( ExBudgetMode
+  , InitBudget (..)
   , CountingSt (..)
   , CekExTally (..)
   , TallyingSt (..)
@@ -35,6 +37,7 @@ import PlutusCore.Evaluation.Machine.ExMemory (ExCPU (..), ExMemory (..))
 import Control.Lens (imap)
 import Control.Monad (when)
 import Control.Monad.Except
+import Control.Monad.ST (ST)
 import Data.HashMap.Monoidal as HashMap
 import Data.Hashable (Hashable)
 import Data.Map.Strict qualified as Map
@@ -45,11 +48,11 @@ import Data.Semigroup.Generic
 import Prettyprinter
 import Text.PrettyBy (IgnorePrettyConfig (..))
 
-{-| Construct an 'ExBudgetMode' out of a function returning a value of the budgeting state type.
+{-| Initialize a budget that accumulates the cost assigned to each charge.
 The value then gets added to the current state via @(<>)@. -}
 monoidalBudgeting
-  :: Monoid cost => (ExBudgetCategory fun -> ExBudget -> cost) -> ExBudgetMode cost uni fun
-monoidalBudgeting toCost = ExBudgetMode $ do
+  :: Monoid cost => (ExBudgetCategory fun -> ExBudget -> cost) -> ST s (ExBudgetInfo cost uni fun s)
+monoidalBudgeting toCost = do
   costRef <- newSTRef mempty
   budgetRef <- newSTRef mempty
   let spend key budgetToSpend = CekM $ do
@@ -68,9 +71,14 @@ newtype CountingSt = CountingSt ExBudget
 instance Pretty CountingSt where
   pretty (CountingSt budget) = parens $ "required budget:" <+> pretty budget <> line
 
+data instance ExBudgetMode CountingSt uni fun = Counting
+
+instance ThrowableBuiltins uni fun => InitBudget CountingSt uni fun where
+  initBudget Counting = monoidalBudgeting $ const CountingSt
+
 -- | For calculating the cost of execution.
 counting :: ExBudgetMode CountingSt uni fun
-counting = monoidalBudgeting $ const CountingSt
+counting = Counting
 
 {-| For a detailed report on what costs how much + the same overall budget that 'Counting' gives.
 The (derived) 'Monoid' instance of 'CekExTally' is the main piece of the machinery. -}
@@ -108,11 +116,16 @@ instance (Show fun, Ord fun) => Pretty (TallyingSt fun) where
         , "}"
         ]
 
--- | For a detailed report on what costs how much + the same overall budget that 'Counting' gives.
-tallying :: Hashable fun => ExBudgetMode (TallyingSt fun) uni fun
-tallying =
-  monoidalBudgeting $ \key budgetToSpend ->
-    TallyingSt (CekExTally $ singleton key budgetToSpend) budgetToSpend
+data instance ExBudgetMode (TallyingSt fun) uni fun = Tallying
+
+instance (ThrowableBuiltins uni fun, Hashable fun) => InitBudget (TallyingSt fun) uni fun where
+  initBudget Tallying =
+    monoidalBudgeting $ \key budgetToSpend ->
+      TallyingSt (CekExTally $ singleton key budgetToSpend) budgetToSpend
+
+-- | For a detailed report on what costs how much + the same overall budget that 'counting' gives.
+tallying :: ExBudgetMode (TallyingSt fun) uni fun
+tallying = Tallying
 
 newtype RestrictingSt = RestrictingSt ExRestrictingBudget
   deriving stock (Eq, Show)
@@ -122,11 +135,19 @@ newtype RestrictingSt = RestrictingSt ExRestrictingBudget
 instance Pretty RestrictingSt where
   pretty (RestrictingSt budget) = parens $ "final budget:" <+> pretty budget <> line
 
+newtype instance ExBudgetMode RestrictingSt uni fun = Restricting ExRestrictingBudget
+
 -- | For execution, to avoid overruns.
-restricting
-  :: ThrowableBuiltins uni fun
-  => ExRestrictingBudget -> ExBudgetMode RestrictingSt uni fun
-restricting (ExRestrictingBudget initB@(ExBudget cpuInit memInit)) = ExBudgetMode $ do
+restricting :: ExRestrictingBudget -> ExBudgetMode RestrictingSt uni fun
+restricting = Restricting
+
+instance ThrowableBuiltins uni fun => InitBudget RestrictingSt uni fun where
+  initBudget (Restricting budget) = initRestricting budget
+  {-# INLINE initBudget #-}
+
+initRestricting
+  :: ThrowableBuiltins uni fun => ExRestrictingBudget -> ST s (ExBudgetInfo RestrictingSt uni fun s)
+initRestricting (ExRestrictingBudget initB@(ExBudget cpuInit memInit)) = do
   -- We keep the counters in a PrimArray. This is better than an STRef since it stores its contents unboxed.
   --
   -- If we don't specify the element type then GHC has difficulty inferring it, but it's
@@ -163,6 +184,7 @@ restricting (ExRestrictingBudget initB@(ExBudget cpuInit memInit)) = ExBudgetMod
           ErrorWithCause
             (OperationalError (CekOutOfExError $ ExRestrictingBudget budgetLeft))
             Nothing
+    {-# INLINE spend #-}
     spender = CekBudgetSpender spend
     remaining = ExBudget <$> readCpu <*> readMem
     cumulative = do
@@ -170,11 +192,12 @@ restricting (ExRestrictingBudget initB@(ExBudget cpuInit memInit)) = ExBudgetMod
       pure $ initB `minusExBudget` r
     final = RestrictingSt . ExRestrictingBudget <$> remaining
   pure $ ExBudgetInfo spender final cumulative
+{-# INLINE initRestricting #-}
 
 -- | 'restricting' instantiated at 'largeBudget'.
-restrictingLarge :: ThrowableBuiltins uni fun => ExBudgetMode RestrictingSt uni fun
+restrictingLarge :: ExBudgetMode RestrictingSt uni fun
 restrictingLarge = restricting largeBudget
 
 -- | 'restricting' instantiated at 'enormousBudget'.
-restrictingEnormous :: ThrowableBuiltins uni fun => ExBudgetMode RestrictingSt uni fun
+restrictingEnormous :: ExBudgetMode RestrictingSt uni fun
 restrictingEnormous = restricting enormousBudget

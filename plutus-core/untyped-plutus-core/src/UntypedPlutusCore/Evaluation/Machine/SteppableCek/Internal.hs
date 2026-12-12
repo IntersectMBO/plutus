@@ -294,7 +294,7 @@ applyEvaluate !_ val _ =
 
 -- MAYBE: runCekDeBruijn can be shared between original&debug ceks by passing a `enterComputeCek` func.
 runCekDeBruijn
-  :: ThrowableBuiltins uni fun
+  :: InitBudget cost uni fun
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
@@ -351,7 +351,7 @@ construct a state transition function.
 Returns the constructed transition function paired with the methods to live access the running budget. -}
 mkCekTrans
   :: forall cost uni fun ann m s
-   . ( ThrowableBuiltins uni fun
+   . ( InitBudget cost uni fun
      , PrimMonad m
      , s ~ PrimState m -- the outer monad that initializes the transition function
      )
@@ -362,11 +362,11 @@ mkCekTrans
   -> m (CekTrans uni fun ann s, ExBudgetInfo cost uni fun s)
 mkCekTrans
   (MachineParameters caser (MachineVariantParameters costs runtime))
-  (ExBudgetMode getExBudgetInfo)
+  mode
   (EmitterMode getEmitterMode)
   slippage = do
     exBudgetInfo@ExBudgetInfo {_exBudgetModeSpender, _exBudgetModeGetCumulative} <-
-      liftPrim getExBudgetInfo
+      liftPrim $ initBudget mode
     CekEmitterInfo {_cekEmitterInfoEmit} <- liftPrim $ getEmitterMode _exBudgetModeGetCumulative
     ctr <- newCounter (Proxy @CounterSize)
     let ?cekRuntime = runtime

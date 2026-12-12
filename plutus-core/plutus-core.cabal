@@ -295,6 +295,7 @@ library
     PlutusCore.Core.Instance.Scoping
     PlutusCore.Core.Type
     PlutusCore.Crypto.Utils
+    PlutusCore.Default.Cek
     PlutusCore.Default.Universe
     PlutusCore.Default.Universe.Cardano
     PlutusCore.Eq

@@ -2,9 +2,11 @@
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
+{-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE PartialTypeSignatures #-}
 {-# LANGUAGE TypeApplications #-}
+{-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
 -- Sure GHC, I'm enabling the extension just so that you can warn me about its usages.
 {-# OPTIONS_GHC -fno-warn-partial-type-signatures #-}
@@ -46,6 +48,7 @@ import PlutusCore.Builtin
 import PlutusCore.Compiler.Erase (eraseTerm)
 import PlutusCore.Data
 import PlutusCore.Default
+import PlutusCore.Evaluation.Machine.ExBudget (ExBudget)
 import PlutusCore.Evaluation.Machine.ExBudgetingDefaults
 import PlutusCore.Evaluation.Machine.MachineParameters
 import PlutusCore.Examples.Builtins
@@ -626,20 +629,25 @@ test_TrackCostsRestricting =
                     ]
             assertBool err $ expected < actual
 
+newtype RetainedBudgets = RetainedBudgets (DList.DList ExBudget)
+  deriving newtype (Semigroup, Monoid)
+
+data instance ExBudgetMode RetainedBudgets DefaultUni ExtensionFun = Retaining
+
+instance InitBudget RetainedBudgets DefaultUni ExtensionFun where
+  initBudget Retaining = monoidalBudgeting $ const (RetainedBudgets . DList.singleton)
+
 test_TrackCostsRetaining :: TestTree
 test_TrackCostsRetaining =
   test_TrackCostsWith "retaining" 10000 $ \term -> do
     let
-      -- An 'ExBudgetMode' that retains all the individual budgets by sticking them into a
-      -- 'DList'.
-      retaining = monoidalBudgeting $ const DList.singleton
       typecheckAndRunRetainer = typecheckAnd def $ \params term' ->
-        let (getRes, budgets) = runCekNoEmit params retaining term'
+        let (getRes, budgets) = runCekNoEmit params Retaining term'
          in (getRes >>= readKnownSelf, budgets)
     case typecheckAndRunRetainer () term of
       Left err -> fail $ displayPlc err
       Right (Left err, _) -> fail $ displayPlc err
-      Right (Right (res :: [Integer]), budgets) -> do
+      Right (Right (res :: [Integer]), RetainedBudgets budgets) -> do
         -- @length budgets@ is for retaining @budgets@ for as long as possible just in case.
         -- @3@ is just for giving us room to handle erratic GC behavior. It really should be
         -- @1@.

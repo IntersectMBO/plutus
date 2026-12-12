@@ -24,7 +24,7 @@ If you spend too much, you're wasting money. So it must be possible to estimate
 how much a script will cost. The easiest way to do so is to run the script
 locally and determine the cost. The functional nature of Plutus allows for the
 assumption it will cost a similar amount locally as on the chain. See
-'CekBudgetMode'.
+'ExBudgetMode'.
 
 Additionally, it's helpful to know which parts of the script cost how much. We
 assume it's useful to have a list of costs per term executed, so it's possible
