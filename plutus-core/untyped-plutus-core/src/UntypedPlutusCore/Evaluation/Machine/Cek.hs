@@ -5,7 +5,6 @@ module UntypedPlutusCore.Evaluation.Machine.Cek
   ( -- * Running the machine
     runCek
   , RunCek (runCekDeBruijn)
-  , runCekDeBruijnWithMode
   , runCekNoEmit
   , evaluateCek
   , evaluateCekNoEmit
@@ -22,7 +21,6 @@ module UntypedPlutusCore.Evaluation.Machine.Cek
     -- * Costing
   , ExBudgetCategory (..)
   , CekBudgetSpender (..)
-  , ExBudgetMode
   , InitBudget (..)
   , StepKind (..)
   , CekExTally (..)

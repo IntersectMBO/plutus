@@ -10,8 +10,7 @@
 {-# LANGUAGE UndecidableInstances #-}
 
 module UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
-  ( ExBudgetMode
-  , InitBudget (..)
+  ( InitBudget (..)
   , CountingSt (..)
   , CekExTally (..)
   , TallyingSt (..)
@@ -71,9 +70,8 @@ newtype CountingSt = CountingSt ExBudget
 instance Pretty CountingSt where
   pretty (CountingSt budget) = parens $ "required budget:" <+> pretty budget <> line
 
-data instance ExBudgetMode CountingSt uni fun = Counting
-
 instance ThrowableBuiltins uni fun => InitBudget CountingSt uni fun where
+  data ExBudgetMode CountingSt uni fun = Counting
   initBudget Counting = monoidalBudgeting $ const CountingSt
 
 -- | For calculating the cost of execution.
@@ -116,9 +114,8 @@ instance (Show fun, Ord fun) => Pretty (TallyingSt fun) where
         , "}"
         ]
 
-data instance ExBudgetMode (TallyingSt fun) uni fun = Tallying
-
 instance (ThrowableBuiltins uni fun, Hashable fun) => InitBudget (TallyingSt fun) uni fun where
+  data ExBudgetMode (TallyingSt fun) uni fun = Tallying
   initBudget Tallying =
     monoidalBudgeting $ \key budgetToSpend ->
       TallyingSt (CekExTally $ singleton key budgetToSpend) budgetToSpend
@@ -135,13 +132,12 @@ newtype RestrictingSt = RestrictingSt ExRestrictingBudget
 instance Pretty RestrictingSt where
   pretty (RestrictingSt budget) = parens $ "final budget:" <+> pretty budget <> line
 
-newtype instance ExBudgetMode RestrictingSt uni fun = Restricting ExRestrictingBudget
-
 -- | For execution, to avoid overruns.
 restricting :: ExRestrictingBudget -> ExBudgetMode RestrictingSt uni fun
 restricting = Restricting
 
 instance ThrowableBuiltins uni fun => InitBudget RestrictingSt uni fun where
+  newtype ExBudgetMode RestrictingSt uni fun = Restricting ExRestrictingBudget
   initBudget (Restricting budget) = initRestricting budget
   {-# INLINE initBudget #-}
 

@@ -21,7 +21,6 @@ module UntypedPlutusCore.Evaluation.Machine.SteppableCek
     -- * Costing
   , ExBudgetCategory (..)
   , CekBudgetSpender (..)
-  , ExBudgetMode
   , InitBudget (..)
   , StepKind (..)
   , CekExTally (..)
