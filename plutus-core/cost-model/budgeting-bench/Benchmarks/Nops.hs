@@ -87,7 +87,7 @@ data NopFun
 instance Pretty NopFun where
   pretty fun = pretty $ lowerInitialChar $ show fun
 
-instance InitBudget cost DefaultUni NopFun => RunCek cost DefaultUni NopFun
+instance InitBudgeting cost DefaultUni NopFun => RunCek cost DefaultUni NopFun
 
 data NopCostModel
   = NopCostModel

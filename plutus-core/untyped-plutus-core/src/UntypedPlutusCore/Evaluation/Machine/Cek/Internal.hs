@@ -42,7 +42,7 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , CekEvaluationException
   , CekBudgetSpender (..)
   , ExBudgetInfo (..)
-  , InitBudget (..)
+  , InitBudgeting (..)
   , CekEmitter
   , CekEmitterInfo (..)
   , EmitterMode (..)
@@ -56,7 +56,7 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , unsafeSplitStructuralOperational
   , RunCek (runCekDeBruijn)
   , MachineRunner
-  , runCekDeBruijnWorker
+  , runCekDeBruijnInline
   , dischargeCekValue
   , throwErrorWithValue
   , Context (..)
@@ -112,6 +112,7 @@ import Data.Primitive.Array (Array (..))
 import Data.Proxy
 import Data.Semigroup (stimes)
 import Data.Text (Text)
+import GHC.Exts qualified as GHC (noinline)
 import GHC.Generics
 import GHC.TypeLits
 import Prettyprinter
@@ -149,7 +150,7 @@ Now clearly 'computeCek' cannot be inlined in 'runCek' whether it's exported or 
    'computeCek' for a particular invocation in 'runCek'
 
 Hence 'computeCek' stays local to 'enterComputeCek'. We inline the enclosing functions so
-that GHC sees the entire loop when compiling 'runCekDeBruijnWorker' at the ledger types.
+that GHC sees the entire loop when compiling 'runCekDeBruijnInline' at the ledger types.
 
 Another problem is handling mutual recursion in the 'computeCek'/'returnCek'/'forceEvaluate'/etc
 family. If we keep these functions at the top level, GHC won't be able to pull the constraints out
@@ -345,11 +346,11 @@ data ExBudgetInfo cost uni fun s = ExBudgetInfo
   }
 
 -- | Allocate fresh budget state for one run of either CEK machine.
-class ThrowableBuiltins uni fun => InitBudget cost uni fun where
+class ThrowableBuiltins uni fun => InitBudgeting cost uni fun where
   -- | Configuration for a budgeting mode that reports @cost@.
   data ExBudgetMode cost uni fun
 
-  initBudget :: ExBudgetMode cost uni fun -> ST s (ExBudgetInfo cost uni fun s)
+  initBudgeting :: ExBudgetMode cost uni fun -> ST s (ExBudgetInfo cost uni fun s)
 
 {- Note [Cost slippage]
 Tracking the budget usage for every step in the machine adds a lot of overhead. To reduce this,
@@ -847,7 +848,7 @@ directly to the head of the application. Which is why 'transferSpine' is a right
 
 runCekM
   :: forall cost uni fun ann
-   . InitBudget cost uni fun
+   . InitBudgeting cost uni fun
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
@@ -859,7 +860,7 @@ runCekM
   (EmitterMode getEmitterMode)
   a = runST $ do
     ExBudgetInfo {_exBudgetModeSpender, _exBudgetModeGetFinal, _exBudgetModeGetCumulative} <-
-      initBudget mode
+      initBudgeting mode
     CekEmitterInfo {_cekEmitterInfoEmit, _cekEmitterInfoGetFinal} <-
       getEmitterMode _exBudgetModeGetCumulative
     ctr <- newCounter (Proxy @CounterSize)
@@ -1174,24 +1175,19 @@ type MachineRunner cost uni fun ann =
 
 {-| Run the CEK machine for a universe and set of builtins.
 An empty instance uses the shared generic evaluator. -}
-class InitBudget cost uni fun => RunCek cost uni fun where
+class InitBudgeting cost uni fun => RunCek cost uni fun where
   -- | Evaluate a de Bruijn term and report the result, final budget state and logs.
   runCekDeBruijn :: MachineRunner cost uni fun ann
-  runCekDeBruijn = runCekDeBruijnWithMode
+  runCekDeBruijn = GHC.noinline runCekDeBruijnInline
 
--- | Shared evaluator for builtin sets using the default method.
-runCekDeBruijnWithMode
-  :: InitBudget cost uni fun => MachineRunner cost uni fun ann
-runCekDeBruijnWithMode = runCekDeBruijnWorker
-{-# NOINLINE runCekDeBruijnWithMode #-}
-
-runCekDeBruijnWorker
-  :: InitBudget cost uni fun => MachineRunner cost uni fun ann
-runCekDeBruijnWorker params mode emitMode term =
+-- Eta-expand runCekDeBruijn in the restricting instance. Passing all four arguments
+-- to this worker lets GHC unbox the machine parameters and budget at that entry point.
+runCekDeBruijnInline :: InitBudgeting cost uni fun => MachineRunner cost uni fun ann
+runCekDeBruijnInline params mode emitMode term =
   runCekM params mode emitMode $ do
     unCekBudgetSpender ?cekBudgetSpender BStartup $ runIdentity $ cekStartupCost ?cekCosts
     enterComputeCek NoFrame Env.empty term
-{-# INLINE runCekDeBruijnWorker #-}
+{-# INLINE runCekDeBruijnInline #-}
 
 {- Note [Accumulators for terms]
 At a couple of points in the CEK machine (notably building the arguments to a constructor value)

@@ -7,24 +7,17 @@ module PlutusCore.Default.Cek () where
 import PlutusCore.Default (DefaultFun, DefaultUni)
 import UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal
-  ( MachineRunner
-  , RunCek (runCekDeBruijn)
-  , runCekDeBruijnWorker
+  ( RunCek (runCekDeBruijn)
+  , runCekDeBruijnInline
   )
 
--- Saturate the worker so GHC unboxes the parameters at the specialized entry point.
+import GHC.Exts qualified as GHC (inline)
+
 instance RunCek RestrictingSt DefaultUni DefaultFun where
-  runCekDeBruijn params mode emit term = runCekDeBruijnWorker params mode emit term
+  runCekDeBruijn params mode emit term = GHC.inline runCekDeBruijnInline params mode emit term
+  -- Keep one copy of the specialized CEK loop for all callers.
   {-# NOINLINE runCekDeBruijn #-}
 
--- The off-chain modes share the default-builtins loop with a runtime spender.
-runWithBudgetMode
-  :: InitBudget cost DefaultUni DefaultFun => MachineRunner cost DefaultUni DefaultFun ann
-runWithBudgetMode params mode emit term = runCekDeBruijnWorker params mode emit term
-{-# NOINLINE runWithBudgetMode #-}
+instance RunCek CountingSt DefaultUni DefaultFun
 
-instance RunCek CountingSt DefaultUni DefaultFun where
-  runCekDeBruijn = runWithBudgetMode
-
-instance RunCek (TallyingSt DefaultFun) DefaultUni DefaultFun where
-  runCekDeBruijn = runWithBudgetMode
+instance RunCek (TallyingSt DefaultFun) DefaultUni DefaultFun

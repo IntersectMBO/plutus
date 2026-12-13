@@ -184,7 +184,7 @@ driverThread driverMailbox brickMailbox prog mbudget = do
   where
     -- See Note [Budgeting implementation for the debugger].
     start
-      :: InitBudget cost uni fun
+      :: InitBudgeting cost uni fun
       => ExBudgetMode cost uni fun
       -> (cost -> ExBudget)
       -> IO (D.CekTrans uni fun ann RealWorld, ExBudgetInfo ExBudget uni fun RealWorld)
