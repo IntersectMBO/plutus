@@ -24,7 +24,6 @@ module UntypedPlutusCore.Evaluation.Machine.CommonAPI
     -- * Costing
   , ExBudgetCategory (..)
   , CekBudgetSpender (..)
-  , ExBudgetMode
   , InitBudget (..)
   , StepKind (..)
   , CekExTally (..)

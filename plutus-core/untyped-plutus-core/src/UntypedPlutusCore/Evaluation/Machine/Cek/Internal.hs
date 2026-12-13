@@ -42,7 +42,6 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , CekEvaluationException
   , CekBudgetSpender (..)
   , ExBudgetInfo (..)
-  , ExBudgetMode
   , InitBudget (..)
   , CekEmitter
   , CekEmitterInfo (..)
@@ -57,7 +56,6 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , unsafeSplitStructuralOperational
   , RunCek (runCekDeBruijn)
   , MachineRunner
-  , runCekDeBruijnWithMode
   , runCekDeBruijnWorker
   , dischargeCekValue
   , throwErrorWithValue
@@ -346,12 +344,11 @@ data ExBudgetInfo cost uni fun s = ExBudgetInfo
   -- ^ For accessing the cumulative budget.
   }
 
--- | Configuration for a budgeting mode that reports @cost@.
-type ExBudgetMode :: GHC.Type -> (GHC.Type -> GHC.Type) -> GHC.Type -> GHC.Type
-data family ExBudgetMode cost uni fun
-
 -- | Allocate fresh budget state for one run of either CEK machine.
 class ThrowableBuiltins uni fun => InitBudget cost uni fun where
+  -- | Configuration for a budgeting mode that reports @cost@.
+  data ExBudgetMode cost uni fun
+
   initBudget :: ExBudgetMode cost uni fun -> ST s (ExBudgetInfo cost uni fun s)
 
 {- Note [Cost slippage]
