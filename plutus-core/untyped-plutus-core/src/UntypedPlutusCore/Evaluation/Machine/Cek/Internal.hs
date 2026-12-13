@@ -1200,7 +1200,7 @@ enterComputeCek = computeCek
 -- Then GHC can inline the restricting mode's spend function where the loop calls it.
 {-# INLINE [1] enterComputeCek #-}
 
--- | Evaluate a term and report the final budget state and logs.
+-- The type of the machine (runner function).
 type MachineRunner cost uni fun ann =
   MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> ExBudgetMode cost uni fun
