@@ -345,11 +345,11 @@ data ExBudgetInfo cost uni fun s = ExBudgetInfo
   -- ^ For accessing the cumulative budget.
   }
 
--- | Allocate fresh budget state for one run of either CEK machine.
 class ThrowableBuiltins uni fun => InitBudgeting cost uni fun where
   -- | Configuration for a budgeting mode that reports @cost@.
   data ExBudgetMode cost uni fun
 
+  -- | Allocate fresh budget state for one run of either CEK machine.
   initBudgeting :: ExBudgetMode cost uni fun -> ST s (ExBudgetInfo cost uni fun s)
 
 {- Note [Cost slippage]

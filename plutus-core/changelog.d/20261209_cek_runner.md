@@ -20,7 +20,7 @@ class InitBudgeting cost uni fun => RunCek cost uni fun where
 
 Calling `runCekDeBruijn` with a polymorphic `cost` now requires a
 `RunCek cost uni fun` constraint. For example, this is how the signature of
-`evaluateTerm` changed in `PlutusLedgerApi.Common.Eval`.
+`evaluateTerm` changed in `PlutusLedgerApi.Common.Eval`:
 
 ```diff
  evaluateTerm
