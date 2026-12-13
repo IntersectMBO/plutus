@@ -176,21 +176,24 @@ driverThread driverMailbox brickMailbox prog mbudget = do
   ndterm <- case runExcept @FreeVariableError $ deBruijnTerm term of
     Right t -> pure t
     Left _ -> fail $ "deBruijnTerm failed: " <> PLC.displayPlc (void term)
-  cekTransWithBudgetRead <- case mbudget of
-    Just budgetLimit ->
-      start (restricting (ExRestrictingBudget budgetLimit)) $ \(RestrictingSt b) -> unExRestrictingBudget b
-    Nothing -> start counting $ \(CountingSt b) -> b
+  -- if user provided `--budget` the mode is restricting; otherwise just counting
+  -- See Note [Budgeting implementation for the debugger]
+  let mkTrans = case mbudget of
+        Just budgetLimit -> withMode $ restricting $ ExRestrictingBudget budgetLimit
+        _ -> withMode counting
+  -- nilSlippage is important so as to get correct live up-to-date budget
+  cekTransWithBudgetRead <-
+    mkTrans
+      -- TODO: get correct semantics variant
+      PLC.defaultCekParametersForTesting
+      brickEmitter
+      nilSlippage
   D.iterM (handle cekTransWithBudgetRead) $ D.runDriverT ndterm
   where
-    -- See Note [Budgeting implementation for the debugger].
-    start
-      :: InitBudgeting cost uni fun
-      => ExBudgetMode cost uni fun
-      -> (cost -> ExBudget)
-      -> IO (D.CekTrans uni fun ann RealWorld, ExBudgetInfo ExBudget uni fun RealWorld)
-    start budgetMode getBudget = do
-      (step, info) <- mkCekTrans PLC.defaultCekParametersForTesting budgetMode brickEmitter nilSlippage
-      pure (step, info {_exBudgetModeGetFinal = getBudget <$> _exBudgetModeGetFinal info})
+    -- this gets rid of the CountingSt/RestrictingSt newtype wrappers
+    -- See Note [Budgeting implementation for the debugger]
+    withMode mode params emitter slippage =
+      second coerce <$> mkCekTrans params mode emitter slippage
 
     -- Peels off one Free monad layer
     -- Note to self: for some reason related to implicit params I cannot turn the following

@@ -146,9 +146,7 @@ data ExtensionFun
 instance Pretty ExtensionFun where pretty = viaShow
 
 instance InitBudgeting cost DefaultUni ExtensionFun => RunCek cost DefaultUni ExtensionFun
-instance
-  InitBudgeting cost uni (Either a b)
-  => RunCek cost uni (Either a b)
+instance InitBudgeting cost uni (Either a b) => RunCek cost uni (Either a b)
 
 instance
   ( ToBuiltinMeaning uni fun1
