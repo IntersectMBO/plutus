@@ -5,7 +5,6 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
-{-# LANGUAGE UndecidableInstances #-}
 
 {-| A set of no-op built-in functions used in cost model calibration. Benchmarks
    based on these are used to estimate the overhead of calling a built-in
@@ -87,7 +86,7 @@ data NopFun
 instance Pretty NopFun where
   pretty fun = pretty $ lowerInitialChar $ show fun
 
-instance InitBudgeting cost DefaultUni NopFun => RunCek cost DefaultUni NopFun
+instance RunCek RestrictingSt DefaultUni NopFun
 
 data NopCostModel
   = NopCostModel

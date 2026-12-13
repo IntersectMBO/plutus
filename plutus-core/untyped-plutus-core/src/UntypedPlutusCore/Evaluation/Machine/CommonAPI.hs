@@ -76,8 +76,12 @@ import Data.Text (Text)
 {- Note [CEK runners naming convention]
 A function whose name ends in @NoEmit@ does not perform logging and so does not return any logs.
 A function whose name starts with @unsafe@ throws exceptions instead of returning them purely.
-The @runCek@ family takes a budgeting mode and returns the final budgeting state and optional logs.
-The @evaluateCek@ family uses 'enormousBudget' and returns the result and optional logs.
+A function from the @runCek@ family takes an 'ExBudgetMode' parameter and returns the final
+'CekExBudgetState' (and possibly logs). Note that 'runCek' is defined in @...Cek.Internal@ for
+reasons explained in Note [Compilation peculiarities].
+A function from the @evaluateCek@ family does not return the final 'ExBudgetMode', nor does it
+allow one to specify an 'ExBudgetMode'. I.e. such functions are only for fully evaluating programs
+(and possibly returning logs). See also haddocks of 'enormousBudget'.
 -}
 
 {-| Evaluate a term using a machine with logging enabled and keep track of costing.
