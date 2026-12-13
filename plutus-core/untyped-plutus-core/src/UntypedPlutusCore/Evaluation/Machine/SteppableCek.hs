@@ -21,7 +21,7 @@ module UntypedPlutusCore.Evaluation.Machine.SteppableCek
     -- * Costing
   , ExBudgetCategory (..)
   , CekBudgetSpender (..)
-  , InitBudget (..)
+  , InitBudgeting (..)
   , StepKind (..)
   , CekExTally (..)
   , CountingSt (..)
@@ -68,7 +68,7 @@ import Data.Text (Text)
 A wrapper around the internal runCek to debruijn input and undebruijn output.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 runCek
-  :: InitBudget cost uni fun
+  :: InitBudgeting cost uni fun
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
@@ -80,7 +80,7 @@ runCek = Common.runCek S.runCekDeBruijn
 keep track of costing.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 runCekNoEmit
-  :: InitBudget cost uni fun
+  :: InitBudgeting cost uni fun
   => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> ExBudgetMode cost uni fun
   -> Term Name uni fun ann

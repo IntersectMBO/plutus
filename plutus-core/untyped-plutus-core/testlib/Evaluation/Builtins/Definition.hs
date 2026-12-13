@@ -632,9 +632,9 @@ test_TrackCostsRestricting =
 newtype RetainedBudgets = RetainedBudgets (DList.DList ExBudget)
   deriving newtype (Semigroup, Monoid)
 
-instance InitBudget RetainedBudgets DefaultUni ExtensionFun where
+instance InitBudgeting RetainedBudgets DefaultUni ExtensionFun where
   data ExBudgetMode RetainedBudgets DefaultUni ExtensionFun = Retaining
-  initBudget Retaining = monoidalBudgeting $ const (RetainedBudgets . DList.singleton)
+  initBudgeting Retaining = monoidalBudgeting $ const (RetainedBudgets . DList.singleton)
 
 test_TrackCostsRetaining :: TestTree
 test_TrackCostsRetaining =

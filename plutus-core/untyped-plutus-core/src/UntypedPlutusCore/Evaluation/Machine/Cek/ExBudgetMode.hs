@@ -10,7 +10,7 @@
 {-# LANGUAGE UndecidableInstances #-}
 
 module UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
-  ( InitBudget (..)
+  ( InitBudgeting (..)
   , CountingSt (..)
   , CekExTally (..)
   , TallyingSt (..)
@@ -70,9 +70,9 @@ newtype CountingSt = CountingSt ExBudget
 instance Pretty CountingSt where
   pretty (CountingSt budget) = parens $ "required budget:" <+> pretty budget <> line
 
-instance ThrowableBuiltins uni fun => InitBudget CountingSt uni fun where
+instance ThrowableBuiltins uni fun => InitBudgeting CountingSt uni fun where
   data ExBudgetMode CountingSt uni fun = Counting
-  initBudget Counting = monoidalBudgeting $ const CountingSt
+  initBudgeting Counting = monoidalBudgeting $ const CountingSt
 
 -- | For calculating the cost of execution.
 counting :: ExBudgetMode CountingSt uni fun
@@ -114,9 +114,9 @@ instance (Show fun, Ord fun) => Pretty (TallyingSt fun) where
         , "}"
         ]
 
-instance (ThrowableBuiltins uni fun, Hashable fun) => InitBudget (TallyingSt fun) uni fun where
+instance (ThrowableBuiltins uni fun, Hashable fun) => InitBudgeting (TallyingSt fun) uni fun where
   data ExBudgetMode (TallyingSt fun) uni fun = Tallying
-  initBudget Tallying =
+  initBudgeting Tallying =
     monoidalBudgeting $ \key budgetToSpend ->
       TallyingSt (CekExTally $ singleton key budgetToSpend) budgetToSpend
 
@@ -136,10 +136,10 @@ instance Pretty RestrictingSt where
 restricting :: ExRestrictingBudget -> ExBudgetMode RestrictingSt uni fun
 restricting = Restricting
 
-instance ThrowableBuiltins uni fun => InitBudget RestrictingSt uni fun where
+instance ThrowableBuiltins uni fun => InitBudgeting RestrictingSt uni fun where
   newtype ExBudgetMode RestrictingSt uni fun = Restricting ExRestrictingBudget
-  initBudget (Restricting budget) = initRestricting budget
-  {-# INLINE initBudget #-}
+  initBudgeting (Restricting budget) = initRestricting budget
+  {-# INLINE initBudgeting #-}
 
 initRestricting
   :: ThrowableBuiltins uni fun => ExRestrictingBudget -> ST s (ExBudgetInfo RestrictingSt uni fun s)

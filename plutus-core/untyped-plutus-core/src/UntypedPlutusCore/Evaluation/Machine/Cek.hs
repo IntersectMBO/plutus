@@ -21,7 +21,7 @@ module UntypedPlutusCore.Evaluation.Machine.Cek
     -- * Costing
   , ExBudgetCategory (..)
   , CekBudgetSpender (..)
-  , InitBudget (..)
+  , InitBudgeting (..)
   , StepKind (..)
   , CekExTally (..)
   , CountingSt (..)
