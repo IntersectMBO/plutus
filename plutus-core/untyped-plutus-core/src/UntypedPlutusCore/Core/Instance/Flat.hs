@@ -2,6 +2,7 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE GADTs #-}
+{-# LANGUAGE ImpredicativeTypes #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE RankNTypes #-}
@@ -13,8 +14,6 @@
 
 module UntypedPlutusCore.Core.Instance.Flat where
 
-import PlutusCore.DeBruijn (DeBruijn, NamedDeBruijn)
-import PlutusCore.Name.Unique (Name)
 import PlutusCore.Pretty
 import PlutusCore.Version qualified as PLC
 import PlutusPrelude
@@ -24,6 +23,7 @@ import UntypedPlutusCore.Core.Type
 import Control.Lens
 import Control.Monad
 import Data.Proxy
+import GHC.Exts qualified as GHC
 import GHC.IsList (fromList)
 import PlutusCore.Flat
 import PlutusCore.Flat.Decoder
@@ -148,16 +148,23 @@ We mark the generic function (the worker) INLINE and use it as the on-chain inst
 For example, the ledger gets its term decoder from this instance in @PlutusCore.Default.Flat@.
 
     instance DecodeTerm FakeNamedDeBruijn DefaultUni DefaultFun () where
-      decodeTerm = decodeTermWorker
+      decodeTerm = GHC.inline decodeTermInline
+      {-# NOINLINE decodeTerm #-}
 
-Consider the branch of @decodeTermWorker@ that handles an @Error@ term.
+Consider the branch of @decodeTermInline@ that handles an @Error@ term.
 
     handleTerm 6 = Error <$> decode
 
 The call to @decode@ reads the annotation. What it reads depends on the annotation type.
-When GHC inlines the worker into this instance, it knows the type is @()@. The Flat decoder
+@GHC.inline@ inlines the worker here, where the annotation type is @()@. The Flat decoder
 for @()@ returns @()@ without reading any input. So once the decoder has read tag 6, it can
 return @Error ()@ immediately.
+
+NOINLINE on the instance method keeps the optimized code in the module that defines the instance.
+GHC still inlines the worker into the method and optimizes its body using that module's options.
+Here, @PlutusCore.Default.Flat@ sets @-O2@. Even if a caller uses different options, it calls
+the decoder compiled here. This gives us one place to set the options and check the code GHC
+generates for the on-chain decoder.
 
 The caller, @decodeProgram@, can stay polymorphic. It has a @DecodeTerm name uni fun ann@
 constraint and calls @decodeTerm@. When the ledger calls @decodeProgram@, it passes the
@@ -166,15 +173,15 @@ dictionary for the instance above. That dictionary already contains the optimize
 When we specialize a function for on-chain use, that version goes in @PlutusCore/Default@.
 The class and worker stay together in the module that defines the operation.
 
-Other instances can share the generic worker through a top-level NOINLINE wrapper.
-With NOINLINE on the default method alone, GHC could still copy the worker into each instance.
+The default method uses @GHC.noinline decodeTermInline@ so the off-chain instances can share
+the generic decoder.
 -}
 
-decodeTermWorker
+decodeTermInline
   :: forall name uni fun ann
    . (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
   => TermDecoder name uni fun ann
-decodeTermWorker decodeValue version constantPred builtinPred constrPred = go
+decodeTermInline decodeValue version constantPred builtinPred constrPred = go
   where
     go = handleTerm =<< decodeTermTag
     handleTerm 0 = Var <$> decode <*> decode
@@ -220,13 +227,7 @@ decodeTermWorker decodeValue version constantPred builtinPred constrPred = go
           "'case' is not allowed before version 1.1.0, this program has version: " ++ (show $ pretty version)
       Case <$> decode <*> go <*> (fromList <$> decodeListWith go)
     handleTerm t = fail $ "Unknown term constructor tag: " ++ show t
-{-# INLINE decodeTermWorker #-}
-
-decodeTermWrapper
-  :: (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
-  => TermDecoder name uni fun ann
-decodeTermWrapper = decodeTermWorker
-{-# NOINLINE decodeTermWrapper #-}
+{-# INLINE decodeTermInline #-}
 
 -- See Note [Passing specialized functions in class dictionaries].
 class
@@ -234,13 +235,7 @@ class
   DecodeTerm name uni fun ann
   where
   decodeTerm :: TermDecoder name uni fun ann
-  decodeTerm = decodeTermWrapper
-
--- We use @name@ to tell the instances apart. The ledger uses @FakeNamedDeBruijn@, so these
--- off-chain instances can leave @uni@, @fun@ and @ann@ polymorphic.
-instance (Closed uni, Flat fun, Flat ann) => DecodeTerm Name uni fun ann
-instance (Closed uni, Flat fun, Flat ann) => DecodeTerm DeBruijn uni fun ann
-instance (Closed uni, Flat fun, Flat ann) => DecodeTerm NamedDeBruijn uni fun ann
+  decodeTerm = GHC.noinline decodeTermInline
 
 sizeTerm
   :: forall name uni fun ann
