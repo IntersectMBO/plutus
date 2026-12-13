@@ -125,13 +125,6 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       -------------------
       force (delay M) ⟶ M
 
-  -- TODO: should this rule exist? it cannot be used because
-  -- `BApp (force M) zero zero` cannot be constructed.
-  β-force-builtin :
-      BApp (force M) zero zero
-   →  -----------------------------------
-      (force M) ⟶ reduceBuiltin (force M)
-
   β-case :
       lookup? i Ms ≡ just M
    →  ------------------------------------
