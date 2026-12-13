@@ -633,6 +633,7 @@ newtype RetainedBudgets = RetainedBudgets (DList.DList ExBudget)
   deriving newtype (Semigroup, Monoid)
 
 instance InitBudgeting RetainedBudgets DefaultUni ExtensionFun where
+  -- An 'ExBudgetMode' that retains all the individual budgets in a 'DList.DList'.
   data ExBudgetMode RetainedBudgets DefaultUni ExtensionFun = Retaining
   initBudgeting Retaining = monoidalBudgeting $ const (RetainedBudgets . DList.singleton)
 

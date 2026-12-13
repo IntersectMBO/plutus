@@ -6,7 +6,7 @@ into the evaluation loop. Every call to `runCekDeBruijn` at these types is guara
 to use that optimized loop, even through a polymorphic `RunCek` constraint.
 
 `runCekDeBruijn` is now a method of the `RunCek` class, exported by
-`UntypedPlutusCore.Evaluation.Machine.Cek`.
+`UntypedPlutusCore.Evaluation.Machine.Cek`:
 
 ```haskell
 class InitBudgeting cost uni fun => RunCek cost uni fun where
