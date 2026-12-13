@@ -64,11 +64,11 @@ runUplc
   :: (?opts :: Opts, Typeable a)
   => UPLC.UnrestrictedProgram NamedDeBruijn DefaultUni DefaultFun a -> IO ()
 runUplc (UPLC.UnrestrictedProgram (UPLC.Program _ _ t)) =
-  case UPLC.cekResultToEither result of
-    Left errorWithCause -> do
+  case (\(UPLC.CekReport res cost logs) -> (UPLC.cekResultToEither res, cost, logs)) report of
+    (Left errorWithCause, _, logs) -> do
       for_ logs (printE . unpack)
       failE $ show errorWithCause
-    Right finalTerm -> do
+    (Right finalTerm, finalBudget, logs) -> do
       for_ logs (printE . unpack)
       -- TODO: lift the final term back to the target singleton
       printE "Execution succeeded. Final Term:"
@@ -79,15 +79,13 @@ runUplc (UPLC.UnrestrictedProgram (UPLC.Program _ _ t)) =
           printE $ "Remaining budget: " <> show finalBudget
           printE $ "Used budget: " <> show (startBudget `minusExBudget` finalBudget)
   where
-    UPLC.CekReport result finalBudget logs = case _budget ?opts of
-      Just budgetLimit -> run (restricting (ExRestrictingBudget budgetLimit)) $ \(RestrictingSt b) -> unExRestrictingBudget b
-      Nothing -> run counting $ \(CountingSt b) -> b
+    -- if user provided `--budget` the mode is restricting; otherwise just counting
+    report = case _budget ?opts of
+      Just budgetLimit -> run $ restricting $ ExRestrictingBudget budgetLimit
+      _ -> run counting
 
     run
-      :: RunCek cost DefaultUni DefaultFun
+      :: (RunCek cost DefaultUni DefaultFun, Coercible cost ExBudget)
       => ExBudgetMode cost DefaultUni DefaultFun
-      -> (cost -> ExBudget)
       -> CekReport ExBudget NamedDeBruijn DefaultUni DefaultFun
-    run budgetMode getBudget =
-      let report = UPLC.runCekDeBruijn defaultCekParametersForTesting budgetMode logEmitter t
-       in report {_cekReportCost = getBudget (_cekReportCost report)}
+    run exBudgetMode = coerce $ UPLC.runCekDeBruijn defaultCekParametersForTesting exBudgetMode logEmitter t

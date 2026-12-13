@@ -922,8 +922,6 @@ enterComputeCek
   -> CekValEnv uni fun ann
   -> NTerm uni fun ann
   -> CekM uni fun s (DischargeResult uni fun)
--- Let runCekM expose the concrete spender before simplifying the loop.
-{-# INLINE [1] enterComputeCek #-}
 enterComputeCek = computeCek
   where
     -- \| The computing part of the CEK machine.
@@ -1198,6 +1196,10 @@ enterComputeCek = computeCek
         varEnv
         (coerce varIx)
     {-# INLINE lookupVarName #-}
+-- Delay inlining the loop until phase 1 so GHC can first inline runCekM and initBudgeting.
+-- In the restricting runner this exposes the function bound to ?cekBudgetSpender, so GHC
+-- can inline the CPU and memory budget updates and the exhaustion check into the loop.
+{-# INLINE [1] enterComputeCek #-}
 
 -- | Evaluate a term and report the final budget state and logs.
 type MachineRunner cost uni fun ann =

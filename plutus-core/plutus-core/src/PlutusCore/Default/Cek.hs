@@ -15,9 +15,9 @@ import GHC.Exts qualified as GHC (inline)
 
 instance RunCek RestrictingSt DefaultUni DefaultFun where
   runCekDeBruijn params mode emit term = GHC.inline runCekDeBruijnInline params mode emit term
-  -- Keep one copy of the specialized CEK loop for all callers.
+  -- The CEK loop here is specialized to restricting budgets, DefaultUni and DefaultFun.
+  -- We verify its optimized Core here. Inlining would let GHC optimize it differently at each call site.
   {-# NOINLINE runCekDeBruijn #-}
 
 instance RunCek CountingSt DefaultUni DefaultFun
-
 instance RunCek (TallyingSt DefaultFun) DefaultUni DefaultFun
