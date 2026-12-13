@@ -1,11 +1,32 @@
 ### Changed
 
-The CEK runner specializes on the cost type, universe, and builtin set through
-`RunCek cost uni fun`. The default restricting evaluator inlines budget updates.
-Both CEK machines accept `ExBudgetMode cost uni fun`, now an associated data family of `InitBudgeting`.
+The new `PlutusCore.Default.Cek` module specializes the CEK machine at `restricting`
+for `DefaultUni` and `DefaultFun`, inlining the restricting mode's spend function
+into the evaluation loop. Every call to `runCekDeBruijn` at these types is guaranteed
+to use that optimized loop, even through a polymorphic `RunCek` constraint.
 
-Custom budgeting modes define their configuration and initialize the per-run
-spender and budget readers in their `InitBudgeting cost uni fun` instance.
-`monoidalBudgeting` can be used to implement `initBudgeting` for a monoidal cost.
-A custom builtin set can reuse the generic CEK evaluator with
-`instance InitBudgeting cost DefaultUni MyFun => RunCek cost DefaultUni MyFun`.
+`runCekDeBruijn` is now a method of the `RunCek` class, exported by
+`UntypedPlutusCore.Evaluation.Machine.Cek`.
+
+```haskell
+class InitBudgeting cost uni fun => RunCek cost uni fun where
+  runCekDeBruijn
+    :: MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+    -> ExBudgetMode cost uni fun
+    -> EmitterMode uni fun
+    -> Term NamedDeBruijn uni fun ann
+    -> CekReport cost NamedDeBruijn uni fun
+```
+
+Calling `runCekDeBruijn` with a polymorphic `cost` now requires a
+`RunCek cost uni fun` constraint. For example, this is how the signature of
+`evaluateTerm` changed in `PlutusLedgerApi.Common.Eval`.
+
+```diff
+ evaluateTerm
+-  :: UPLC.ExBudgetMode cost DefaultUni DefaultFun
++  :: UPLC.RunCek cost DefaultUni DefaultFun
++  => UPLC.ExBudgetMode cost DefaultUni DefaultFun
+   -> MajorProtocolVersion
+   -> ...
+```
