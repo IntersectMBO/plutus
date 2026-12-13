@@ -191,8 +191,8 @@ driverThread driverMailbox brickMailbox prog mbudget = do
   where
     -- this gets rid of the CountingSt/RestrictingSt newtype wrappers
     -- See Note [Budgeting implementation for the debugger]
-    withMode mode params emitter slippage =
-      second coerce <$> mkCekTrans params mode emitter slippage
+    withMode exBudgetMode params emitter slippage =
+      second coerce <$> mkCekTrans params exBudgetMode emitter slippage
 
     -- Peels off one Free monad layer
     -- Note to self: for some reason related to implicit params I cannot turn the following

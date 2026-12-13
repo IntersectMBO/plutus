@@ -149,8 +149,8 @@ Now clearly 'computeCek' cannot be inlined in 'runCek' whether it's exported or 
    making use of knowing exactly how 'computeCek' is used, essentially tailoring the definition of
    'computeCek' for a particular invocation in 'runCek'
 
-Hence 'computeCek' stays local to 'enterComputeCek'. We inline the enclosing functions so
-that GHC sees the entire loop when compiling 'runCekDeBruijnInline' at the ledger types.
+Hence 'computeCek' is local to 'enterComputeCek'. We inline the enclosing functions so
+that GHC sees the entire loop when compiling 'runCekDeBruijnInline' at the default types.
 
 Another problem is handling mutual recursion in the 'computeCek'/'returnCek'/'forceEvaluate'/etc
 family. If we keep these functions at the top level, GHC won't be able to pull the constraints out
@@ -1196,9 +1196,8 @@ enterComputeCek = computeCek
         varEnv
         (coerce varIx)
     {-# INLINE lookupVarName #-}
--- Delay inlining the loop until phase 1 so GHC can first inline runCekM and initBudgeting.
--- In the restricting runner this exposes the function bound to ?cekBudgetSpender, so GHC
--- can inline the CPU and memory budget updates and the exhaustion check into the loop.
+-- Wait until phase 1 to inline the loop so GHC can inline runCekM and initBudgeting first.
+-- Then GHC can inline the restricting mode's spend function where the loop calls it.
 {-# INLINE [1] enterComputeCek #-}
 
 -- | Evaluate a term and report the final budget state and logs.
@@ -1209,15 +1208,14 @@ type MachineRunner cost uni fun ann =
   -> NTerm uni fun ann
   -> CekReport cost NamedDeBruijn uni fun
 
-{-| Run the CEK machine for a universe and set of builtins.
+{-| Specialize the CEK machine at a universe and set of built-in functions.
 An empty instance uses the shared generic evaluator. -}
 class InitBudgeting cost uni fun => RunCek cost uni fun where
   -- | Evaluate a de Bruijn term and report the result, final budget state and logs.
   runCekDeBruijn :: MachineRunner cost uni fun ann
   runCekDeBruijn = GHC.noinline runCekDeBruijnInline
 
--- Eta-expand runCekDeBruijn in the restricting instance. Passing all four arguments
--- to this worker lets GHC unbox the machine parameters and budget at that entry point.
+-- See Note [Compilation peculiarities].
 runCekDeBruijnInline :: InitBudgeting cost uni fun => MachineRunner cost uni fun ann
 runCekDeBruijnInline params mode emitMode term =
   runCekM params mode emitMode $ do
