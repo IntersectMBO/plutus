@@ -111,7 +111,7 @@ typeEvalCheckBy eval (TermWith term (x :: a)) =
     let tyExpected = runQuote . normalizeType $ toTypeAst (Proxy @a)
         valExpected = makeKnownOrFail x
     tyActual <- runQuoteT $ modifyError (TypeEvalCheckErrorIllFormed . TypeErrorE) $ do
-      config <- getDefTypeCheckConfig ()
+      config <- defTypeCheckConfig ()
       inferType config term
     if tyExpected == tyActual
       then case splitStructuralOperational $ eval term of

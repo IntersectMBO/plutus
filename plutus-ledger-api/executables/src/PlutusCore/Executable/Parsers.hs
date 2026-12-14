@@ -6,7 +6,7 @@
 module PlutusCore.Executable.Parsers where
 
 import PlutusCore.AstSize (AstSize (..))
-import PlutusCore.Default (BuiltinSemanticsVariant (..), DefaultFun)
+import PlutusCore.Default (BuiltinSemanticsVariant (..), DefaultFun, builtinSemanticsVariantTable)
 import PlutusCore.Executable.Types
 import UntypedPlutusCore qualified as UPLC
 
@@ -584,17 +584,6 @@ exampleSingle = ExampleSingle <$> exampleName
 
 exampleOpts :: Parser ExampleOptions
 exampleOpts = ExampleOptions <$> exampleMode
-
-builtinSemanticsVariantTable :: [(String, BuiltinSemanticsVariant DefaultFun)]
-builtinSemanticsVariantTable =
-  [ ("A", DefaultFunSemanticsVariantA)
-  , ("B", DefaultFunSemanticsVariantB)
-  , ("C", DefaultFunSemanticsVariantC)
-  , ("D", DefaultFunSemanticsVariantD)
-  , ("E", DefaultFunSemanticsVariantE)
-  , ("F", DefaultFunSemanticsVariantF)
-  , ("G", DefaultFunSemanticsVariantG)
-  ]
 
 builtinSemanticsVariantReader :: String -> Maybe (BuiltinSemanticsVariant DefaultFun)
 builtinSemanticsVariantReader = (`lookup` builtinSemanticsVariantTable)

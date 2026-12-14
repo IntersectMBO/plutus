@@ -7,7 +7,7 @@ module PlutusIR.TypeCheck
     BuiltinTypes (..)
   , PirTCConfig (..)
   , tccBuiltinTypes
-  , getDefTypeCheckConfig
+  , defTypeCheckConfig
 
     -- * Type checking, extending the plc typechecker
   , inferType
@@ -59,12 +59,12 @@ compiler pipeline:
 -}
 
 -- | The default 'TypeCheckConfig'.
-getDefTypeCheckConfig
+defTypeCheckConfig
   :: (MonadKindCheck (TypeError term uni fun ann) term uni fun ann m, PLC.Typecheckable uni fun)
   => ann
   -> m (PirTCConfig uni fun)
-getDefTypeCheckConfig ann = do
-  configPlc <- PLC.getDefTypeCheckConfig ann
+defTypeCheckConfig ann = do
+  configPlc <- PLC.defTypeCheckConfig ann
   pure $ PirTCConfig configPlc YesEscape
 
 {-| Infer the type of a term.

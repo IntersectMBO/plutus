@@ -23,6 +23,7 @@ import PlutusCore.Pretty as PLC
 import PlutusCore.Quote
 import PlutusCore.Version qualified as PLC
 import PlutusIR qualified as PIR
+import PlutusIR.Analysis.Builtins qualified as PIR
 import PlutusIR.Compiler qualified as PIR
 import PlutusIR.Compiler.Definitions qualified as PIR
 import PlutusIR.Compiler.Provenance (noProvenance, original)
@@ -635,7 +636,8 @@ compileMarkedExpr _locStr codeTy origE = do
           [l | _posCoverageAll opts, l <- [minBound .. maxBound]]
             ++ [LocationCoverage | _posCoverageLocation opts]
             ++ [BooleanCoverage | _posCoverageBoolean opts]
-  let ctx =
+  let builtinsInfo = set PIR.biSemanticsVariant (_posBuiltinSemanticsVariant opts) def
+      ctx =
         CompileContext
           { ccOpts =
               CompileOptions
@@ -656,10 +658,10 @@ compileMarkedExpr _locStr codeTy origE = do
           , ccBlackholed = mempty
           , ccCurDef = Nothing
           , ccModBreaks = modBreaks
-          , ccBuiltinsInfo = def
+          , ccBuiltinsInfo = builtinsInfo
           , ccBuiltinCostModel = def
           , ccDebugTraceOn = _posDumpCompilationTrace opts
-          , ccRewriteRules = makeRewriteRules opts
+          , ccRewriteRules = makeRewriteRules builtinsInfo opts
           , ccSafeToInline = False
           , ccLogger = logger
           , ccTimingScope = timingScope
@@ -751,9 +753,11 @@ runCompiler packageName moduleName opts expr = do
           <> Text.intercalate ", " (Text.pack . show <$> unsupportedExtensions)
 
   -- Plc configuration
+  builtinsInfo <- asks ccBuiltinsInfo
+  let semanticsVariant = builtinsInfo ^. PIR.biSemanticsVariant
   plcTcConfig <-
     modifyError (NoContext . PIRError . PIR.PLCTypeError) $
-      PLC.getDefTypeCheckConfig PIR.noProvenance
+      PLC.getTypeCheckConfig PLC.defKindCheckConfig semanticsVariant PIR.noProvenance
   datatypeStyle <- asks $ coDatatypeStyle . ccOpts
   let plcVersion = opts ^. posPlcTargetVersion
       hints = UPLC.InlineHints $ \ann _ -> case ann of
@@ -825,12 +829,11 @@ runCompiler packageName moduleName opts expr = do
             (opts ^. posCaseOfCaseConservative)
           & set (PIR.ccOpts . PIR.coPreserveLogging) (opts ^. posPreserveLogging)
           & set (PIR.ccOpts . PIR.coDatatypes . PIR.dcoStyle) datatypeStyle
-          -- TODO: ensure the same as the one used in the plugin
-          & set PIR.ccBuiltinsInfo def
+          & set PIR.ccBuiltinsInfo builtinsInfo
           & set PIR.ccBuiltinCostModel def
           & set PIR.ccRewriteRules rewriteRules
       plcOpts =
-        PLC.defaultCompilationOpts
+        PLC.CompilationOpts UPLC.defaultOptimizeOpts semanticsVariant
           & set
             (PLC.coOptimizeOpts . UPLC.ooMaxSimplifierIterations)
             (opts ^. posMaxSimplifierIterationsUPlc)
@@ -1112,9 +1115,10 @@ makePrimitiveNameInfo names = do
     pure (name, thing)
   pure $ Map.fromList infos
 
-makeRewriteRules :: PluginOptions -> RewriteRules DefaultUni DefaultFun
-makeRewriteRules options =
+makeRewriteRules
+  :: PIR.BuiltinsInfo DefaultUni DefaultFun -> PluginOptions -> RewriteRules DefaultUni DefaultFun
+makeRewriteRules builtinsInfo options =
   fold
     [ mwhen (options ^. posRemoveTrace) rewriteRuleRemoveTrace
-    , defaultUniRewriteRules
+    , mkUniRewriteRules builtinsInfo
     ]

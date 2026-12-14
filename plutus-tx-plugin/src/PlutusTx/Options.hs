@@ -10,6 +10,7 @@
 
 module PlutusTx.Options where
 
+import PlutusCore.Default qualified as PLC
 import PlutusCore.Error as PLC
 import PlutusCore.Parser as PLC
 import PlutusCore.Quote as PLC
@@ -43,6 +44,7 @@ import Type.Reflection
 
 data PluginOptions = PluginOptions
   { _posPlcTargetVersion :: PLC.Version
+  , _posBuiltinSemanticsVariant :: PLC.BuiltinSemanticsVariant PLC.DefaultFun
   , _posDoTypecheck :: Bool
   , _posDeferErrors :: Bool
   , _posConservativeOpts :: Bool
@@ -175,6 +177,9 @@ pluginOptions =
                   (PIR.DatatypeCompilationOpts PIR.ScottEncoding)
               ]
           )
+    , let k = "builtin-semantics-variant"
+          desc = "The builtin semantics variant to compile for: " <> semanticsVariantNames <> "."
+       in (k, PluginOption typeRep (semanticsVariantOption k) posBuiltinSemanticsVariant desc [])
     , let k = "typecheck"
           desc = "Perform type checking during compilation."
        in (k, PluginOption typeRep (setTrue k) posDoTypecheck desc [])
@@ -390,6 +395,21 @@ plcParserOption p k = \case
     Left (e :: PLC.ParserErrorBundle) -> Failure $ CannotParseValue k t (Text.pack (show e))
   Nothing -> Failure $ MissingValue k
 
+semanticsVariantNames :: Text
+semanticsVariantNames = Text.intercalate ", " (Text.pack . fst <$> PLC.builtinSemanticsVariantTable)
+
+semanticsVariantOption
+  :: OptionKey
+  -> Maybe OptionValue
+  -> Validation
+       ParseError
+       (PLC.BuiltinSemanticsVariant PLC.DefaultFun -> PLC.BuiltinSemanticsVariant PLC.DefaultFun)
+semanticsVariantOption k = \case
+  Nothing -> Failure $ MissingValue k
+  Just v -> case lookup (Text.unpack v) PLC.builtinSemanticsVariantTable of
+    Just variant -> Success $ const variant
+    Nothing -> Failure $ CannotParseValue k v ("expected one of: " <> semanticsVariantNames)
+
 readOption :: Read a => OptionKey -> Maybe OptionValue -> Validation ParseError (a -> a)
 readOption k = \case
   Just v
@@ -414,6 +434,7 @@ defaultPluginOptions :: PluginOptions
 defaultPluginOptions =
   PluginOptions
     { _posPlcTargetVersion = PLC.plcVersion120
+    , _posBuiltinSemanticsVariant = PLC.DefaultFunSemanticsVariantG
     , _posDoTypecheck = True
     , _posDeferErrors = False
     , _posConservativeOpts = False

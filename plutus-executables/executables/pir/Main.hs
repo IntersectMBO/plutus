@@ -182,7 +182,7 @@ pPirOptions =
 compileToPlc :: Bool -> PirProg () -> Either (PirError UnitProvenance) (PlcProg ())
 compileToPlc optimise p = do
   plcTcConfig <-
-    modifyError (PIR.PLCError . PLC.TypeErrorE) $ PLC.getDefTypeCheckConfig PIR.noProvenance
+    modifyError (PIR.PLCError . PLC.TypeErrorE) $ PLC.defTypeCheckConfig PIR.noProvenance
   let ctx = getCtx plcTcConfig
   plcProg <- runExcept $ flip runReaderT ctx $ runQuoteT $ PIR.compileProgram p
   pure $ void plcProg
@@ -237,7 +237,7 @@ loadPirAndCompile (CompileOptions language optimise test inp ifmt outp ofmt mode
 doOptimisations :: PirTerm PLC.SrcSpan -> Either (PirError UnitProvenance) (PirTerm UnitProvenance)
 doOptimisations term = do
   plcTcConfig <-
-    modifyError (PIR.PLCError . PLC.TypeErrorE) $ PLC.getDefTypeCheckConfig PIR.noProvenance
+    modifyError (PIR.PLCError . PLC.TypeErrorE) $ PLC.defTypeCheckConfig PIR.noProvenance
   let ctx = getCtx plcTcConfig
   runExcept $
     flip runReaderT ctx $

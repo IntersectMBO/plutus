@@ -56,7 +56,7 @@ test_propLets =
       let
         res :: Either e ()
         res = do
-          plcConfig <- modifyError (PIR.PLCError . PLC.TypeErrorE) $ PLC.getDefTypeCheckConfig (Original ())
+          plcConfig <- modifyError (PIR.PLCError . PLC.TypeErrorE) $ PLC.defTypeCheckConfig (Original ())
           let ctx = PIR.toDefaultCompilationCtx plcConfig
           join $ flip runReader ctx $ PLC.runQuoteT $ runExceptT $ runExceptT v
        in

@@ -93,7 +93,7 @@ safeLiftWith
   -> m (PIR.Term PLC.TyName PLC.Name uni fun (), UPLC.Term UPLC.NamedDeBruijn uni fun ())
 safeLiftWith f g v x = do
   pir <- liftQuote $ runDefT () $ Lift.lift x
-  tcConfig <- modifyError (PLCError . PLC.TypeErrorE) $ PLC.getDefTypeCheckConfig $ Original ()
+  tcConfig <- modifyError (PLCError . PLC.TypeErrorE) $ PLC.defTypeCheckConfig $ Original ()
   let ccConfig =
         toDefaultCompilationCtx tcConfig
           & over ccOpts f
@@ -473,7 +473,7 @@ typeCheckAgainst p (PLC.Program _ v plcTerm) = do
   -- Here we use a 'Default' builtin semantics variant, because the
   -- typechecker needs to be handed a builtin semantics variant (implementation detail).
   -- See Note [Builtin semantics variants]
-  tcConfig <- modifyError (PLCError . PLC.TypeErrorE) $ PLC.getDefTypeCheckConfig (Original ())
+  tcConfig <- modifyError (PLCError . PLC.TypeErrorE) $ PLC.defTypeCheckConfig (Original ())
   -- The PIR compiler *pointfully* needs a builtin semantics variant, but in
   -- this instance of only "lifting" it is safe to default to any builtin
   -- semantics variant, since the 'Lift' is impervious to builtins and will

@@ -153,7 +153,7 @@ handleUError e = case U._ewcError e of
  This property is expected to hold for the CK machine. -}
 prop_typePreservation :: ClosedTypeG -> ClosedTermG -> ExceptT TestFail Quote ()
 prop_typePreservation tyG tmG = do
-  tcConfig <- withExceptT TypeError $ getDefTypeCheckConfig ()
+  tcConfig <- withExceptT TypeError $ defTypeCheckConfig ()
 
   -- Check if the type checker for generated terms is sound:
   ty <- withExceptT GenError $ convertClosedType tynames (Type ()) tyG
@@ -173,7 +173,7 @@ prop_typePreservation tyG tmG = do
  modulo erasure. -}
 prop_agree_termEval :: ClosedTypeG -> ClosedTermG -> ExceptT TestFail Quote ()
 prop_agree_termEval tyG tmG = do
-  tcConfig <- withExceptT TypeError $ getDefTypeCheckConfig ()
+  tcConfig <- withExceptT TypeError $ defTypeCheckConfig ()
 
   -- Check if the type checker for generated terms is sound:
   ty <- withExceptT GenError $ convertClosedType tynames (Type ()) tyG

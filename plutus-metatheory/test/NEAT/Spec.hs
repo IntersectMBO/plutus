@@ -60,7 +60,7 @@ allTests =
 -- one type-level test to rule them all
 prop_Type :: Kind () -> ClosedTypeG -> ExceptT TestFail Quote ()
 prop_Type k tyG = do
-  tcConfig <- withExceptT TypeError $ getDefTypeCheckConfig ()
+  tcConfig <- withExceptT TypeError $ defTypeCheckConfig ()
 
   -- get a production named type:
   ty <- withExceptT GenError $ convertClosedType tynames k tyG

@@ -173,6 +173,8 @@ test-suite plutus-tx-plugin-tests
     List.Spec
     Optimization.Spec
     Options.Spec
+    Options.VariantA
+    Options.VariantG
     Plugin.Basic.Spec
     Plugin.Coverage.Spec
     Plugin.Data.Spec

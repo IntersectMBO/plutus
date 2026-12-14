@@ -2280,6 +2280,21 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
 instance Default (BuiltinSemanticsVariant DefaultFun) where
   def = maxBound
 
+builtinSemanticsVariantTable :: [(String, BuiltinSemanticsVariant DefaultFun)]
+builtinSemanticsVariantTable =
+  [(variantName v, v) | v <- [minBound .. maxBound]]
+  where
+    -- Match every constructor so GHC warns when a new variant needs a CLI name.
+    variantName :: BuiltinSemanticsVariant DefaultFun -> String
+    variantName = \case
+      DefaultFunSemanticsVariantA -> "A"
+      DefaultFunSemanticsVariantB -> "B"
+      DefaultFunSemanticsVariantC -> "C"
+      DefaultFunSemanticsVariantD -> "D"
+      DefaultFunSemanticsVariantE -> "E"
+      DefaultFunSemanticsVariantF -> "F"
+      DefaultFunSemanticsVariantG -> "G"
+
 instance Pretty (BuiltinSemanticsVariant DefaultFun) where
   pretty = viaShow
 
