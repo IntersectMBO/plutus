@@ -21,7 +21,7 @@ For each boolean option, you can add a `no-` prefix to switch it off, such as `n
 |Option|Value Type|Default|Description|
 |-|-|-|-|
 |`apply-to-case`|Bool|True|Run the apply-to-case pass, turning multi-argument applications into case-constr form.|
-|`builtin-semantics-variant`|BuiltinSemanticsVariant DefaultFun|DefaultFunSemanticsVariantG|The builtin semantics variant to compile for (A–G).|
+|`builtin-semantics-variant`|BuiltinSemanticsVariant DefaultFun|DefaultFunSemanticsVariantG|The builtin semantics variant to compile for: A, B, C, D, E, F, G.|
 |`certified-opts-only`|Bool|False|Run only those optimisation passes which are certified to preserve the functional behavior of the original program.|
 |`certify`|Maybe [Char]||Produce Agda certificate projects for compiled programs. This certificate provides evidence that the compiler optimizations have preserved the functional behavior of the original program. Currently, this is only supported for the UPLC compilation pipeline. When used without a value, certificates are placed next to source files. When given a directory path (certify=DIR), all certificates are placed there.|
 |`conservative-optimisation`|Bool|False|When conservative optimisation is used, only the optimisations that never make the program worse (in terms of cost or size) are employed. Implies `no-relaxed-float-in`, `no-inline-constants`, `no-inline-fix`, `no-simplifier-evaluate-builtins`, and `preserve-logging`.|

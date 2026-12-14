@@ -178,7 +178,7 @@ pluginOptions =
               ]
           )
     , let k = "builtin-semantics-variant"
-          desc = "The builtin semantics variant to compile for (A–G)."
+          desc = "The builtin semantics variant to compile for: " <> semanticsVariantNames <> "."
        in (k, PluginOption typeRep (semanticsVariantOption k) posBuiltinSemanticsVariant desc [])
     , let k = "typecheck"
           desc = "Perform type checking during compilation."
@@ -395,6 +395,9 @@ plcParserOption p k = \case
     Left (e :: PLC.ParserErrorBundle) -> Failure $ CannotParseValue k t (Text.pack (show e))
   Nothing -> Failure $ MissingValue k
 
+semanticsVariantNames :: Text
+semanticsVariantNames = Text.intercalate ", " (Text.pack . fst <$> PLC.builtinSemanticsVariantTable)
+
 semanticsVariantOption
   :: OptionKey
   -> Maybe OptionValue
@@ -405,7 +408,7 @@ semanticsVariantOption k = \case
   Nothing -> Failure $ MissingValue k
   Just v -> case lookup (Text.unpack v) PLC.builtinSemanticsVariantTable of
     Just variant -> Success $ const variant
-    Nothing -> Failure $ CannotParseValue k v "expected a builtin semantics variant (A–G)"
+    Nothing -> Failure $ CannotParseValue k v ("expected one of: " <> semanticsVariantNames)
 
 readOption :: Read a => OptionKey -> Maybe OptionValue -> Validation ParseError (a -> a)
 readOption k = \case
