@@ -28,8 +28,9 @@ open import Data.List.Relation.Unary.All using (All; _∷_; [])
 open import Data.List.Relation.Unary.Any using (Any; here; there; map)
 open import Data.List.Relation.Unary.All.Properties
 open import Relation.Unary using (Pred; _⊆_)
-import Relation.Binary.PropositionalEquality as Eq using (subst; trans; sym)
+open import Relation.Binary.PropositionalEquality using (subst; trans; sym)
 open import Relation.Nullary using (yes;no)
+open import Data.Empty using (⊥; ⊥-elim)
 ```
 ## Values
 
@@ -67,8 +68,8 @@ module Values where
       : (b : Builtin)
       → BApp (builtin {n} b) (fv (signature b)) (args♯ (signature b))
     force
-      : BApp M (suc nf) na
-      → BApp (force M) nf na
+      : BApp M (suc nf) (suc na)
+      → BApp (force M) nf (suc na)
     _·_
       : BApp M zero (suc na)
       → Value N
@@ -126,7 +127,8 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       force (delay M) ⟶ M
 
   β-case :
-      lookup? i Ms ≡ just M
+      All Value Vs
+   →  lookup? i Ms ≡ just M
    →  ------------------------------------
       case (constr i Vs) Ms ⟶ iterApp M Vs
 
@@ -202,8 +204,9 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       delay M · N ⟶ error
 
   E-·-constr :
-      -------------------------
-      constr i Ms · N ⟶ error
+      All Value Vs
+   →  -------------------------
+      constr i Vs · N ⟶ error
 
   E-case-ƛ :
 
@@ -253,6 +256,172 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       case error Ms ⟶ error
 ```
 
+## Determinism
+
+```
+open import Data.Maybe.Properties using (just-injective)
+```
+
+A term that can step is not a value.
+
+```
+⟶⇒¬Value : M ⟶ N → Value M → ∀{A : Set} → A
+⟶⇒¬Value = {! !}
+```
+
+A partially applied builtin determines the amount of expected forces and arguments.
+
+```
+BApp-determinism :
+ ∀  {nf na nf' na'}
+ →  BApp M nf na
+ →  BApp M nf' na'
+ →  -------------------
+    nf ≡ nf' × na ≡ na'
+BApp-determinism = {! !}
+```
+
+Determinism states that a term can take at most one step.
+
+```
+determinism :
+    M ⟶ N
+ →  M ⟶ L
+    -----
+ →  N ≡ L
+determinism (β-·-ƛ _)         (β-·-ƛ _)              = refl
+determinism (β-·-ƛ _)         (β-·-builtin (() · _))
+determinism (β-·-ƛ VM)        (ξ-·₂ _ M⟶)            = ⟶⇒¬Value M⟶ VM
+determinism (β-·-ƛ (bApp ())) (E-·₂ _)
+
+determinism (β-·-builtin _)        (β-·-builtin _) = refl
+determinism (β-·-builtin (() · _)) (β-·-ƛ _)
+determinism (β-·-builtin (B · _))  (ξ-·₁ M⟶) = ⟶⇒¬Value M⟶ (bApp B)
+determinism (β-·-builtin (_ · V))  (ξ-·₂ x₁ N⟶) = ⟶⇒¬Value N⟶ V
+determinism (β-·-builtin (B · _))  (E-·-builtin B')
+  with BApp-determinism B B'
+... | () , _
+determinism (β-·-builtin (() · _)) E-·-con
+determinism (β-·-builtin (() · _)) E-·-delay
+determinism (β-·-builtin (() · _)) (E-·-constr _)
+determinism (β-·-builtin (() · _)) E-·₁
+determinism (β-·-builtin (_ · bApp ())) (E-·₂ _)
+
+determinism β-force β-force = refl
+
+determinism (β-case _ lookup?≡) (β-case _ lookup?≡')
+  with just-injective (trans (sym lookup?≡) lookup?≡')
+... | refl = refl
+determinism (β-case Vs M) (ξ-case constr⟶) = ⟶⇒¬Value constr⟶ (constr _ _ Vs)
+determinism (β-case Vs lookup?≡) (E-case lookup?≡')
+  with trans (sym lookup?≡) lookup?≡'
+... | ()
+
+determinism (ξ-·₁ M⟶) (ξ-·₁ M⟶') = cong (_· _) (determinism M⟶ M⟶')
+determinism (ξ-·₁ M⟶) (β-·-builtin (B · _)) = ⟶⇒¬Value M⟶ (bApp B)
+determinism (ξ-·₁ M⟶) (ξ-·₂ VM _) = ⟶⇒¬Value M⟶ VM
+determinism (ξ-·₁ M⟶) (E-·-builtin {n = suc n} B) = ⟶⇒¬Value M⟶ (bApp B)
+determinism (ξ-·₁ M⟶) (E-·-constr Vs) = ⟶⇒¬Value M⟶ (constr _ _ Vs)
+determinism (ξ-·₁ M⟶) (E-·₂ V) = ⟶⇒¬Value M⟶ V
+
+determinism (ξ-·₂ _ M⟶) (ξ-·₂ _ M⟶') = cong (_ ·_) (determinism M⟶ M⟶')
+determinism (ξ-·₂ x s) (β-·-ƛ x₁) = {! !}
+determinism (ξ-·₂ x s) (β-·-builtin x₁) = {! !}
+determinism (ξ-·₂ x s) (ξ-·₁ t) = {! !}
+determinism (ξ-·₂ x s) (E-·-builtin x₁) = {! !}
+determinism (ξ-·₂ x s) E-·-con = {! !}
+determinism (ξ-·₂ x s) E-·-delay = {! !}
+determinism (ξ-·₂ x s) (E-·-constr x₁) = {! !}
+determinism (ξ-·₂ x s) E-·₁ = {! !}
+
+determinism (ξ-force M⟶) (ξ-force M⟶') = cong force (determinism M⟶ M⟶')
+determinism (ξ-force s) E-force-constr = {! !}
+determinism (ξ-force s) (E-force-builtin x) = {! !}
+
+determinism (ξ-case M⟶) (ξ-case M⟶') = cong (λ • → case • _) (determinism M⟶ M⟶')
+determinism (ξ-case s) (β-case x x₁) = {! !}
+determinism (ξ-case s) (E-case x) = {! !}
+determinism (ξ-case s) (E-case-builtin x) = {! !}
+
+determinism (ξ-constr x) (ξ-constr x₁) = refl
+determinism (ξ-constr x) (E-constr x₁) = {! !}
+
+determinism (E-case x) (β-case x₁ x₂) = {! !}
+determinism (E-case x) (ξ-case t) = {! !}
+determinism (E-case x) (E-case x₁) = {! !}
+
+determinism E-force-con E-force-con = refl
+
+determinism E-force-con (ξ-force t) = {! !}
+determinism E-force-con (E-force-builtin x) = {! !}
+
+determinism (E-·-builtin x) (β-·-builtin x₁) = {! !}
+determinism (E-·-builtin x) (ξ-·₁ t) = {! !}
+determinism (E-·-builtin x) (ξ-·₂ x₁ t) = {! !}
+determinism (E-·-builtin x) (E-·-builtin x₁) = {! !}
+determinism (E-·-builtin x) (E-·₂ x₁) = {! !}
+
+determinism (E-force-builtin x) (ξ-force t) = {! !}
+determinism (E-force-builtin x) (E-force-builtin x₁) = {! !}
+
+determinism (E-·-builtin x) (β-·-ƛ x₁) = {! !}
+determinism (E-·-builtin x) E-·-con = {! !}
+determinism (E-·-builtin x) E-·-delay = {! !}
+determinism (E-·-builtin x) (E-·-constr x₁) = {! !}
+determinism (E-·-builtin x) E-·₁ = {! !}
+
+determinism E-·-con (β-·-builtin x) = {! !}
+determinism E-·-con (ξ-·₂ x t) = {! !}
+determinism E-·-con E-·-con = {! !}
+determinism E-·-con (E-·₂ x) = {! !}
+
+determinism E-·-delay (β-·-builtin x) = {! !}
+determinism E-·-delay (ξ-·₂ x t) = {! !}
+determinism E-·-delay E-·-delay = {! !}
+determinism E-·-delay (E-·₂ x) = {! !}
+
+determinism (E-·-constr Vs) (β-·-builtin x) = {! !}
+determinism (E-·-constr Vs) (ξ-·₁ t) = {! !}
+determinism (E-·-constr Vs) (ξ-·₂ x t) = {! !}
+determinism (E-·-constr Vs) (E-·-constr x) = {! !}
+determinism (E-·-constr Vs) (E-·₂ x) = {! !}
+
+determinism E-case-ƛ E-case-ƛ = refl
+
+determinism E-case-delay E-case-delay = refl
+
+determinism E-case-con E-case-con = refl
+
+determinism (E-case-builtin x) (ξ-case t) = {! !}
+determinism (E-case-builtin x) (E-case-builtin x₁) = {! !}
+
+determinism E-·₁ (β-·-builtin x) = {! !}
+determinism E-·₁ (ξ-·₂ x t) = {! !}
+determinism E-·₁ E-·₁ = {! !}
+determinism E-·₁ (E-·₂ x) = {! !}
+
+determinism (E-·₂ x) (β-·-ƛ x₁) = {! !}
+determinism (E-·₂ x) (β-·-builtin x₁) = {! !}
+determinism (E-·₂ x) (ξ-·₁ t) = {! !}
+determinism (E-·₂ x) (E-·-builtin x₁) = {! !}
+determinism (E-·₂ x) E-·-con = {! !}
+determinism (E-·₂ x) E-·-delay = {! !}
+determinism (E-·₂ x) (E-·-constr x₁) = {! !}
+determinism (E-·₂ x) E-·₁ = {! !}
+determinism (E-·₂ x) (E-·₂ x₁) = {! !}
+
+determinism E-force E-force = refl
+
+determinism E-force-constr (ξ-force t) = {! !}
+determinism E-force-constr E-force-constr = {! !}
+
+determinism (E-constr x) (ξ-constr x₁) = {! !}
+determinism (E-constr x) (E-constr x₁) = {! !}
+
+determinism E-case-error E-case-error = refl
+```
+
+
 
 ## Multi-step relation
 
@@ -275,14 +444,14 @@ data _⟶*_ : 0 ⊢ → 0 ⊢ → Set where
 The mult-step relation is transitive.
 
 ```
-trans :
+⟶*-trans :
     M ⟶* L
  →  L ⟶* N
     ------
  →  M ⟶* N
-trans refl M→*N = M→*N
-trans (M→L ⨾ L→*N) refl = M→L ⨾ L→*N
-trans (M→Q ⨾ Q→*L) (L→R ⨾ R→*N) = M→Q ⨾ (trans Q→*L (L→R ⨾ R→*N))
+⟶*-trans refl M→*N = M→*N
+⟶*-trans (M→L ⨾ L→*N) refl = M→L ⨾ L→*N
+⟶*-trans (M→Q ⨾ Q→*L) (L→R ⨾ R→*N) = M→Q ⨾ (⟶*-trans Q→*L (L→R ⨾ R→*N))
 ```
 
 ## Progress
@@ -308,6 +477,8 @@ Progress* for lists of terms means: there is either a term that can step, or all
 are values, or one of the terms is an error.
 
 ```
+-- TODO: step and fail may be both applicable! How to exclude this?
+-- something like: first non-value subterm is error/steppable
 data Progress* : List (0 ⊢) → Set where
   step :
       Any (_⟶ N) Ms
@@ -354,7 +525,7 @@ progress (M · N)
                               | done W     = step (E-·-builtin B)
 ...  | done (ƛ M)             | done W     = step (β-·-ƛ W)
 ...  | done (con c)           | done W     = step E-·-con
-...  | done (constr i Ms Vs)  | done W     = step E-·-constr
+...  | done (constr i Ms Vs)  | done W     = step (E-·-constr Vs)
 ...  | done (delay M)         | done W     = step E-·-delay
 
 progress (force M)
@@ -388,23 +559,12 @@ progress (case M Ms)
 ... | done (bApp B)  = step (E-case-builtin B)
 ... | done (constr i Ns Vs)
   with lookup? i Ms in lookup?≡
-... | just _  = step (β-case lookup?≡)
+... | just _  = step (β-case Vs lookup?≡)
 ... | nothing = step (E-case lookup?≡)
 
 progress (builtin b) = done (bApp (builtin b))
 
 progress error = fail
-```
-
-## Determinism
-
-```
-postulate
-  determinism :
-      M ⟶ N
-   →  M ⟶ L
-      -----
-   →  N ≡ L
 ```
 
 ## Confluence
@@ -459,7 +619,7 @@ trans-~ᵣ :
 trans-~ᵣ (reduce M⟶*R L⟶*R) (reduce L⟶*Q N⟶*Q)
   with confluence L⟶*R L⟶*Q
 ... | P , R⟶*P , Q⟶*P
-  = reduce (trans M⟶*R R⟶*P) (trans N⟶*Q Q⟶*P)
+  = reduce (⟶*-trans M⟶*R R⟶*P) (⟶*-trans N⟶*Q Q⟶*P)
 ```
 
 Single-step and multi-step reduction are contained in reduction equivalence.
