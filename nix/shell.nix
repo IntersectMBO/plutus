@@ -154,6 +154,23 @@ let
 
     withHoogle = true;
 
+    # Hoogle is built as a separate haskell.nix project, so modules for the
+    # plutus project do not reach it. Through warp and crypton-x509 it depends
+    # on a recent crypton (seen in 2.2.8 to 2.3.3), which on macOS includes
+    # <sys/random.h> without first including <Availability.h>. The header in
+    # the Apple 11.3 SDK relies on that for __OSX_AVAILABLE, so
+    # cbits/crypton_sysrandom.c fails to compile. Add the missing include.
+    tools.hoogle.modules = [
+      ({ lib, pkgs, ... }: lib.mkIf pkgs.stdenv.hostPlatform.isDarwin {
+        packages.crypton.postPatch = ''
+          if [ -f cbits/crypton_sysrandom.c ]; then
+            sed -i '/TARGET_OS_OSX/,/#endif/ s|^#include <sys/random.h>|#include <Availability.h>\n#include <sys/random.h>|' \
+              cbits/crypton_sysrandom.c
+          fi
+        '';
+      })
+    ];
+
     shellHook = ''
       ${pre-commit-check.shellHook}
       ${locale-archive-hook}
