@@ -2566,14 +2566,18 @@ instance Default (BuiltinSemanticsVariant DefaultFun) where
 
 builtinSemanticsVariantTable :: [(String, BuiltinSemanticsVariant DefaultFun)]
 builtinSemanticsVariantTable =
-  [ ("A", DefaultFunSemanticsVariantA)
-  , ("B", DefaultFunSemanticsVariantB)
-  , ("C", DefaultFunSemanticsVariantC)
-  , ("D", DefaultFunSemanticsVariantD)
-  , ("E", DefaultFunSemanticsVariantE)
-  , ("F", DefaultFunSemanticsVariantF)
-  , ("G", DefaultFunSemanticsVariantG)
-  ]
+  [(variantName v, v) | v <- [minBound .. maxBound]]
+  where
+    -- Match every constructor so GHC warns when a new variant needs a CLI name.
+    variantName :: BuiltinSemanticsVariant DefaultFun -> String
+    variantName = \case
+      DefaultFunSemanticsVariantA -> "A"
+      DefaultFunSemanticsVariantB -> "B"
+      DefaultFunSemanticsVariantC -> "C"
+      DefaultFunSemanticsVariantD -> "D"
+      DefaultFunSemanticsVariantE -> "E"
+      DefaultFunSemanticsVariantF -> "F"
+      DefaultFunSemanticsVariantG -> "G"
 
 instance Pretty (BuiltinSemanticsVariant DefaultFun) where
   pretty = viaShow
