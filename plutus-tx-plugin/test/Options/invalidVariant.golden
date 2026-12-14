@@ -1,0 +1,2 @@
+PlutusTx.Plugin: failed to parse options:
+Cannot parse value "Z" for option "builtin-semantics-variant": expected a builtin semantics variant (A–G)

@@ -2564,6 +2564,17 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
 instance Default (BuiltinSemanticsVariant DefaultFun) where
   def = maxBound
 
+builtinSemanticsVariantTable :: [(String, BuiltinSemanticsVariant DefaultFun)]
+builtinSemanticsVariantTable =
+  [ ("A", DefaultFunSemanticsVariantA)
+  , ("B", DefaultFunSemanticsVariantB)
+  , ("C", DefaultFunSemanticsVariantC)
+  , ("D", DefaultFunSemanticsVariantD)
+  , ("E", DefaultFunSemanticsVariantE)
+  , ("F", DefaultFunSemanticsVariantF)
+  , ("G", DefaultFunSemanticsVariantG)
+  ]
+
 instance Pretty (BuiltinSemanticsVariant DefaultFun) where
   pretty = viaShow
 

@@ -173,6 +173,8 @@ test-suite plutus-tx-plugin-tests
     List.Spec
     Optimization.Spec
     Options.Spec
+    Options.VariantA
+    Options.VariantG
     Plugin.Basic.Spec
     Plugin.Coverage.Spec
     Plugin.Data.Spec
@@ -245,12 +247,11 @@ test-suite plutus-tx-plugin-tests
 test-suite timing-tests
   import:         lang, ghc-version-support, os-support
   type:           exitcode-stdio-1.0
-  hs-source-dirs:  test-timing src
+  hs-source-dirs: test-timing src
   main-is:        Spec.hs
   other-modules:  PlutusTx.Plugin.Timing
-
   build-depends:
-    , base                   >=4.9 && <5
+    , base         >=4.9 && <5
     , deepseq
     , ghc
     , tasty

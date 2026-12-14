@@ -177,6 +177,9 @@ pluginOptions =
                   (PIR.DatatypeCompilationOpts PIR.ScottEncoding)
               ]
           )
+    , let k = "builtin-semantics-variant"
+          desc = "The builtin semantics variant to compile for (A–G)."
+       in (k, PluginOption typeRep (semanticsVariantOption k) posBuiltinSemanticsVariant desc [])
     , let k = "typecheck"
           desc = "Perform type checking during compilation."
        in (k, PluginOption typeRep (setTrue k) posDoTypecheck desc [])
@@ -391,6 +394,18 @@ plcParserOption p k = \case
     Right v -> Success $ const v
     Left (e :: PLC.ParserErrorBundle) -> Failure $ CannotParseValue k t (Text.pack (show e))
   Nothing -> Failure $ MissingValue k
+
+semanticsVariantOption
+  :: OptionKey
+  -> Maybe OptionValue
+  -> Validation
+       ParseError
+       (PLC.BuiltinSemanticsVariant PLC.DefaultFun -> PLC.BuiltinSemanticsVariant PLC.DefaultFun)
+semanticsVariantOption k = \case
+  Nothing -> Failure $ MissingValue k
+  Just v -> case lookup (Text.unpack v) PLC.builtinSemanticsVariantTable of
+    Just variant -> Success $ const variant
+    Nothing -> Failure $ CannotParseValue k v "expected a builtin semantics variant (A–G)"
 
 readOption :: Read a => OptionKey -> Maybe OptionValue -> Validation ParseError (a -> a)
 readOption k = \case
