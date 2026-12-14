@@ -26,15 +26,9 @@ open import Builtin.Signature using (args♯; fv)
 ## Preliminaries
 
 ```
-variable
+private variable
   n nf na : ℕ
   M N L : n ⊢
-
-NForces : Set
-NForces = ℕ
-
-NArgs : Set
-NArgs = ℕ
 
 ```
 
@@ -45,7 +39,7 @@ arguments, and some builtin applications are themselves values. `BApp` describes
 applications, saturated or not; `Value` picks out the unsaturated ones.
 
 ```
-data BApp : n ⊢ → NForces → NArgs → Set
+data BApp : n ⊢ → (forces : ℕ) → (args : ℕ) → Set
 
 ```
 
@@ -72,7 +66,8 @@ data Value : n ⊢ → Set where
 and that it still expects `nf` more forces and `na` more term arguments.
 
 **Convention: all forces come before any argument.** A builtin must receive every one of
-its forces before its first term argument, so `_·_` requires `nf` to be `zero`.
+its forces before its first term argument, so `force` requires non-zero `na` and `_·_`
+requires `nf` to be `zero`.
 
 ```
 data BApp  where
@@ -80,8 +75,8 @@ data BApp  where
     : (b : Builtin)
     → BApp (builtin {n} b) (fv (signature b)) (args♯ (signature b))
   force
-    : BApp M (suc nf) na
-    → BApp (force M) nf na
+    : BApp M (suc nf) (suc na)
+    → BApp (force M) nf (suc na)
   _·_
     : BApp M zero (suc na)
     → Value N
