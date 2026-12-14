@@ -287,7 +287,7 @@ mkSmallFakeProposal =
 
 It does so by transforming the give constitution config to a Fake Proposal, using this arbitrary method:
 
-- take the LARGEST `minValue` number (integer or rational) for each (sub-)parameter.
+- take the LARGEST `minValue` number (integer or rational) of the first alternative of each (sub-)parameter.
 - if a `minValue` predicate is missing, use a `def`ault 0 (if Integer), 0/1 if Rational.
 
 If this ChangedParams is inputted to a ConstitutionValidator, it will most likely result into a successful execution.
@@ -295,16 +295,20 @@ If this ChangedParams is inputted to a ConstitutionValidator, it will most likel
 mkChangedParamsFromMinValues :: ConstitutionConfig -> [(ParamKey, BuiltinData)]
 mkChangedParamsFromMinValues = Haskell.fmap (Haskell.second getLargestMinValue) . unConstitutionConfig
   where
+    -- the predicates of the first alternative
+    firstAlternative :: Predicates a -> [Predicate a]
+    firstAlternative = List.concat . List.take 1 . unPredicates
+
     getLargestMinValue :: ParamValue -> BuiltinData
     getLargestMinValue = \case
-      ParamInteger preds -> toBuiltinData $ maximum $ fromMaybe [0] $ List.lookup MinValue $ unPredicates preds
+      ParamInteger preds -> toBuiltinData $ maximum $ fromMaybe [0] $ List.lookup MinValue $ firstAlternative preds
       ParamRational preds ->
         toBuiltinData
           $ NonCanonicalRational
           $ maximum
           $ fromMaybe [Tx.unsafeRatio 0 1]
           $ List.lookup MinValue
-          $ unPredicates preds
+          $ firstAlternative preds
       ParamList values -> toBuiltinData $ Haskell.fmap getLargestMinValue values
       -- optional parameter: propose to set the value
       ParamMaybe value -> toBuiltinData $ Just $ getLargestMinValue value

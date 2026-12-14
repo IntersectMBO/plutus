@@ -2,6 +2,7 @@
 module Main where
 
 import Cardano.Constitution.Config.Tests qualified as ConfigTests
+import Cardano.Constitution.Validator.AnyOfTests qualified as AnyOfTests
 import Cardano.Constitution.Validator.Data.GoldenTests qualified as Data.GoldenTests
 import Cardano.Constitution.Validator.Data.PropTests qualified as Data.PropTests
 import Cardano.Constitution.Validator.Data.UnitTests qualified as Data.UnitTests
@@ -52,6 +53,7 @@ main = do
           , Data.GoldenTests.tests
           , Data.UnitTests.singleParamTests
           , OptionalParamTests.tests
+          , AnyOfTests.tests
           , testGroup'
               "Multiple Parameter Changes"
               [ testProperty' "Proposal with all parameters at their current (or default value if new)" $

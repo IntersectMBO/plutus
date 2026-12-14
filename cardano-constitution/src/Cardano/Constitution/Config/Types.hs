@@ -44,8 +44,13 @@ instance Tx.Eq PredKey where
 -- | Polymorphic over the values. In reality, the value v is an Tx.Integer or Tx.Rational
 type Predicate v = (PredKey, [v])
 
--- | newtype so we can overload FromJSON
-newtype Predicates v = Predicates {unPredicates :: [Predicate v]}
+{-| The predicates of a parameter, as alternatives (disjunctive normal form).
+A proposed value is accepted if it satisfies every predicate of at least one
+alternative. In JSON, a plain array of predicates is a single alternative.
+
+An empty list of alternatives rejects every value; the JSON parser never
+produces one. A newtype so that we can overload FromJSON. -}
+newtype Predicates v = Predicates {unPredicates :: [[Predicate v]]}
   deriving stock (TH.Lift)
   deriving newtype (Haskell.Eq, Haskell.Show)
 

@@ -42,21 +42,41 @@ instance Aeson.FromJSONKey PredKey where
   fromJSONKey = genericFromJSONKey (defaultJSONKeyOptions {keyModifier = lowerInitialChar})
 
 instance FromJSON a => FromJSON (Predicates a) where
-  parseJSON =
-    listParser parsePredicate
-      >=> pure
-        . Predicates
-        -- using toAscList here ensures that the inner map is sorted
-        . M.toAscList
-        -- combine the duplicate predicates into a list of predicate values
-        -- entries with same key combine their values with (++)
-        . M.unionsWith (<>)
+  parseJSON = \case
+    -- a plain array is a single alternative
+    val@(Array _) -> Predicates . pure <$> parseAlternative val
+    -- {"anyOf": [alternative, ...]}: at least one alternative must hold in full
+    Object o -> do
+      for_ (Aeson.keys o) $ \key ->
+        unless (key `elem` [anyOfKey, commentKey]) $
+          fail $
+            "Unexpected key in a predicates object: " <> Aeson.toString key
+      alternatives <- o .: anyOfKey
+      when (null alternatives) $ fail "anyOf must list at least one alternative"
+      Predicates <$> traverse parseNonEmptyAlternative alternatives
+    _ -> fail "predicates must be an array, or an object with an anyOf key"
     where
-      parsePredicate = withObject "Predicate" $ \o -> do
-        predicate <- parseJSON @(M.Map PredKey a) (Object $ Aeson.delete commentKey o)
-        when (M.size predicate /= 1) $
-          fail "Only one predicate-key per predicate inside the predicate list"
-        pure $ fmap (: []) predicate
+      parseNonEmptyAlternative val = do
+        alternative <- parseAlternative val
+        when (null alternative) $ fail "An anyOf alternative must not be empty"
+        pure alternative
+
+-- | One alternative: a JSON array of single-key predicate objects, all of which must hold.
+parseAlternative :: forall a. FromJSON a => Value -> Parser [Predicate a]
+parseAlternative =
+  listParser parsePredicate
+    >=> pure
+      -- using toAscList here ensures that the inner map is sorted
+      . M.toAscList
+      -- combine the duplicate predicates into a list of predicate values
+      -- entries with same key combine their values with (++)
+      . M.unionsWith (<>)
+  where
+    parsePredicate = withObject "Predicate" $ \o -> do
+      predicate <- parseJSON @(M.Map PredKey a) (Object $ Aeson.delete commentKey o)
+      when (M.size predicate /= 1) $
+        fail "Only one predicate-key per predicate inside the predicate list"
+      pure $ fmap (: []) predicate
 
 instance FromJSON ConstitutionConfig where
   parseJSON =
@@ -162,8 +182,9 @@ mergeParamValues _ = \case
   -- , which default aeson and json allow
   _ -> fail "this should not happen"
 
-predicatesKey, typeKey, optionalKey, commentKey :: Aeson.Key
+predicatesKey, typeKey, optionalKey, commentKey, anyOfKey :: Aeson.Key
 predicatesKey = "predicates"
 typeKey = "type"
 optionalKey = "optional"
 commentKey = "$comment"
+anyOfKey = "anyOf"

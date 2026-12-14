@@ -106,6 +106,7 @@ test-suite cardano-constitution-test
   main-is:          Driver.hs
   other-modules:
     Cardano.Constitution.Config.Tests
+    Cardano.Constitution.Validator.AnyOfTests
     Cardano.Constitution.Validator.Data.GoldenTests
     Cardano.Constitution.Validator.Data.PropTests
     Cardano.Constitution.Validator.Data.TestsCommon

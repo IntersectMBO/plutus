@@ -63,13 +63,13 @@ optionalConfig = either error id $ Aeson.eitherDecode optionalConfigJSON
 expectedConfig :: ConstitutionConfig
 expectedConfig =
   ConstitutionConfig
-    [ (0, ParamInteger (Predicates [(MinValue, [30]), (MaxValue, [1_000])]))
-    , (53, ParamMaybe (ParamInteger (Predicates [(MinValue, [0]), (MaxValue, [100])])))
+    [ (0, ParamInteger (Predicates [[(MinValue, [30]), (MaxValue, [1_000])]]))
+    , (53, ParamMaybe (ParamInteger (Predicates [[(MinValue, [0]), (MaxValue, [100])]])))
     ,
       ( 54
       , ParamList
-          [ ParamMaybe (ParamInteger (Predicates [(MinValue, [1])]))
-          , ParamRational (Predicates [(MaxValue, [Tx.unsafeRatio 1 2])])
+          [ ParamMaybe (ParamInteger (Predicates [[(MinValue, [1])]]))
+          , ParamRational (Predicates [[(MaxValue, [Tx.unsafeRatio 1 2])]])
           ]
       )
     ]
