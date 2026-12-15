@@ -393,7 +393,10 @@ library
     , vector                      ^>=0.13.2
 
   if flag(with-crypto)
-    build-depends: cardano-crypto-class >=2.3.1.0
+    build-depends:
+      , cardano-binary
+      , cardano-crypto-class  >=2.5.1.0
+
     cpp-options:   -DWITH_CRYPTO
 
   else
@@ -563,6 +566,7 @@ library untyped-plutus-core-testlib
     , base16-bytestring
     , bytestring
     , cardano-base:testlib             >=0.1.5
+    , cardano-binary
     , cardano-crypto-class
     , data-default-class
     , directory
@@ -909,6 +913,7 @@ executable cost-model-budgeting-bench
   build-depends:
     , base                   >=4.9   && <5
     , bytestring
+    , cardano-binary
     , cardano-crypto-class
     , containers
     , criterion

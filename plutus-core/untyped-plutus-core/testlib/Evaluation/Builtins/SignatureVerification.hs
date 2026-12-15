@@ -14,6 +14,7 @@ module Evaluation.Builtins.SignatureVerification
   , schnorrSecp256k1Prop
   ) where
 
+import Cardano.Binary.FixedSizeCodec (rawDecodeFixedSized, rawEncodeFixedSized)
 import Cardano.Crypto.DSIGN.Class
   ( ContextDSIGN
   , DSIGNAlgorithm
@@ -21,10 +22,6 @@ import Cardano.Crypto.DSIGN.Class
   , Signable
   , deriveVerKeyDSIGN
   , genKeyDSIGN
-  , rawDeserialiseSigDSIGN
-  , rawDeserialiseVerKeyDSIGN
-  , rawSerialiseSigDSIGN
-  , rawSerialiseVerKeyDSIGN
   , signDSIGN
   )
 import Cardano.Crypto.DSIGN.EcdsaSecp256k1
@@ -32,8 +29,6 @@ import Cardano.Crypto.DSIGN.EcdsaSecp256k1
   , MessageHash
   , SigDSIGN
   , VerKeyDSIGN
-  , fromMessageHash
-  , toMessageHash
   )
 import Cardano.Crypto.DSIGN.Ed25519 (Ed25519DSIGN)
 import Cardano.Crypto.DSIGN.SchnorrSecp256k1 (SchnorrSecp256k1DSIGN)
@@ -69,7 +64,7 @@ ecdsaSecp256k1Prop = do
     testCase
   cover 4 "mismatch of message and signature" . is (_Shouldn'tError . _WrongSignature) $ testCase
   cover 4 "happy path" . is (_Shouldn'tError . _AllGood) $ testCase
-  runTestDataWith def testCase fromMessageHash VerifyEcdsaSecp256k1Signature
+  runTestDataWith def testCase rawEncodeFixedSized VerifyEcdsaSecp256k1Signature
 
 schnorrSecp256k1Prop :: PropertyT IO ()
 schnorrSecp256k1Prop = do
@@ -256,28 +251,28 @@ getCaseData
   -> (ByteString, ByteString, ByteString)
 getCaseData f = \case
   ShouldError x -> case x of
-    BadVerKey vk message sig -> (vk, f message, rawSerialiseSigDSIGN sig)
+    BadVerKey vk message sig -> (vk, f message, rawEncodeFixedSized sig)
     BadMsg vk message sig ->
-      ( rawSerialiseVerKeyDSIGN vk
+      ( rawEncodeFixedSized vk
       , message
-      , rawSerialiseSigDSIGN sig
+      , rawEncodeFixedSized sig
       )
-    BadSig vk message sig -> (rawSerialiseVerKeyDSIGN vk, f message, sig)
+    BadSig vk message sig -> (rawEncodeFixedSized vk, f message, sig)
   Shouldn'tError x -> case x of
     WrongVerKey vk message sig ->
-      ( rawSerialiseVerKeyDSIGN vk
+      ( rawEncodeFixedSized vk
       , f message
-      , rawSerialiseSigDSIGN sig
+      , rawEncodeFixedSized sig
       )
     WrongSignature vk message sig ->
-      ( rawSerialiseVerKeyDSIGN vk
+      ( rawEncodeFixedSized vk
       , f message
-      , rawSerialiseSigDSIGN sig
+      , rawEncodeFixedSized sig
       )
     AllGood vk message sig ->
-      ( rawSerialiseVerKeyDSIGN vk
+      ( rawEncodeFixedSized vk
       , f message
-      , rawSerialiseSigDSIGN sig
+      , rawEncodeFixedSized sig
       )
 
 -- Generators
@@ -489,11 +484,11 @@ genBadVerKey
    . DSIGNAlgorithm a => Gen ByteString
 genBadVerKey =
   Gen.filter
-    (isNothing . rawDeserialiseVerKeyDSIGN @a)
+    (isNothing . rawDecodeFixedSized @(VerKeyDSIGN a))
     (Gen.bytes . Range.linear 0 $ 64)
 
 genEcdsaMsg :: Gen MessageHash
-genEcdsaMsg = Gen.mapMaybe toMessageHash (Gen.bytes . Range.singleton $ 32)
+genEcdsaMsg = Gen.mapMaybe rawDecodeFixedSized (Gen.bytes . Range.singleton $ 32)
 
 genEcdsaSig :: Gen (SigDSIGN EcdsaSecp256k1DSIGN)
 genEcdsaSig = do
@@ -517,12 +512,12 @@ genVerKey :: forall (a :: Type). DSIGNAlgorithm a => Gen (VerKeyDSIGN a)
 genVerKey = deriveVerKeyDSIGN <$> genSignKey
 
 genBadEcdsaMsg :: Gen ByteString
-genBadEcdsaMsg = Gen.filter (isNothing . toMessageHash) (Gen.bytes . Range.linear 0 $ 64)
+genBadEcdsaMsg = Gen.filter (isNothing . rawDecodeFixedSized @MessageHash) (Gen.bytes . Range.linear 0 $ 64)
 
 genBadSig :: forall (a :: Type). DSIGNAlgorithm a => Gen ByteString
 genBadSig =
   Gen.filter
-    (isNothing . rawDeserialiseSigDSIGN @a)
+    (isNothing . rawDecodeFixedSized @(SigDSIGN a))
     (Gen.bytes . Range.linear 0 $ 64)
 
 genSignKey :: forall (a :: Type). DSIGNAlgorithm a => Gen (SignKeyDSIGN a)

@@ -42,6 +42,8 @@ let
           "0srqvx0b819b5crrbsa9hz2fnr50ahqizvvm0wdmyq2bbpk2rka7";
         "https://github.com/snowleopard/alga"."d4e43fb42db05413459fb2df493361d5a666588a" =
           "0s1mlnl64wj7pkg3iipv5bb4syy3bhxwqzqv93zqlvkyfn64015i";
+        "https://github.com/ican-group/HaskellR"."8f009118573998a206fac558bb2e97ac4bce3968" =
+          "0yx4l6i8zq7c006ifqhh1cqsmv68jgbxjl6nshnvmlvn5qzl64lz";
       };
 
       modules = [

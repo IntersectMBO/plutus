@@ -152,13 +152,12 @@ main sn sa prog = do
           }
 
   let builder = Vty.mkVty Vty.defaultConfig
-  initialVty <- builder
 
   -- TODO: find out if the driver-thread exits when brick exits
   -- or should we wait for driver-thread?
   _dTid <- forkIO $ driverThread driverMailbox brickMailbox progWithDAnn (_budget ?opts)
 
-  void $ B.customMain initialVty builder (Just brickMailbox) app initialState
+  void $ B.customMain (Just builder) (Just brickMailbox) app initialState
 
 {-| The main entrypoint of the driver thread.
 

@@ -54,10 +54,10 @@ Right (AsSize 1,AsSize 96,AsSize 8) -}
 newtype AsSize a = AsSize NumBits deriving (Eq, Ord, Show)
 
 instance Flat a => Flat (AsSize a) where
-  size :: Flat a => AsSize a -> NumBits -> NumBits
+  size :: AsSize a -> NumBits -> NumBits
   size = error "unused"
 
   encode = error "unused"
 
-  decode :: Flat a => Get (AsSize a)
+  decode :: Get (AsSize a)
   decode = AsSize <$> sizeOf (decode :: Get a)
