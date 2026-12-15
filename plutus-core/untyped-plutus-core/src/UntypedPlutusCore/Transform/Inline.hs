@@ -24,6 +24,7 @@ See Note [The problem of inlining destructors] for why this pass exists. -}
 module UntypedPlutusCore.Transform.Inline
   ( inline
   , InlineHints (..)
+  , extractApps
 
     -- * Exported for testing
   , InlineM
