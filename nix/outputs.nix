@@ -47,6 +47,7 @@ let
     plc = project.flake'.packages."plutus-executables:exe:plc";
     pir = project.flake'.packages."plutus-executables:exe:pir";
     plutus = project.flake'.packages."plutus-executables:exe:plutus";
+    generate-conformance-tests = project.flake'.packages."plutus-executables:exe:generate-conformance-tests"; # editorconfig-checker-disable-line
     uplc-evaluator = project.flake'.packages."plutus-benchmark:exe:uplc-evaluator";
     uplc-evaluator-integration-tests = project.flake'.packages."plutus-benchmark:test:uplc-evaluator-integration-tests"; # editorconfig-checker-disable-line
   };

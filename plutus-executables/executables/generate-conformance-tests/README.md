@@ -22,6 +22,22 @@ Before a case is written it is checked against the property it came from; see
 
 ## Usage
 
+Every [Plutus release](https://github.com/IntersectMBO/plutus/releases) ships
+prebuilt executables that need no Nix, Cabal or C libraries installed:
+`generate-conformance-tests-x86_64-linux-ghc96` (statically linked) and
+`generate-conformance-tests-aarch64-darwin-ghc96` (macOS on Apple Silicon).
+
+```console
+$ curl -L -o generate-conformance-tests https://github.com/IntersectMBO/plutus/releases/latest/download/generate-conformance-tests-x86_64-linux-ghc96
+$ chmod +x generate-conformance-tests
+$ ./generate-conformance-tests --output-dir /tmp/cases --num-files 50
+```
+
+From a checkout of this repository (building from source needs libsodium,
+libblst and libsecp256k1, which the Nix shell provides; do not build with
+`plutus-core`'s `-with-crypto` flag, which stubs out the BLS12-381 builtins
+this tool evaluates):
+
 ```console
 $ cabal run generate-conformance-tests -- --output-dir /tmp/cases --num-files 50
 ```

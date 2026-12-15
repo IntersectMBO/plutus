@@ -1,6 +1,6 @@
-# Prebuilt executables for GitHub releases: `uplc`, `plc`, `pir` and `plutus`
-# as single files that run on any machine of the given platform, with no Nix
-# and no other dependencies installed.
+# Prebuilt executables for GitHub releases: `uplc`, `plc`, `pir`, `plutus` and
+# `generate-conformance-tests` as single files that run on any machine of the
+# given platform, with no Nix and no other dependencies installed.
 #
 # - Linux: fully static binaries linked against musl, built with the
 #   haskell.nix `musl64` cross project.
@@ -22,7 +22,7 @@
 { pkgs, lib, project, system }:
 
 let
-  exes = [ "uplc" "plc" "pir" "plutus" ];
+  exes = [ "uplc" "plc" "pir" "plutus" "generate-conformance-tests" ];
 
   ghc = "ghc96";
 
