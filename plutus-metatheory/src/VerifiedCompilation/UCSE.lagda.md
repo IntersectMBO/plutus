@@ -35,7 +35,7 @@ open import Data.Unit using (⊤)
 open import Data.Empty using (⊥)
 open import Data.Product using (∃ ; _,_)
 open import Untyped.Equality using (_≟_)
-
+open import Untyped.Reduction using (iterApp)
 ```
 ## Description
 
@@ -57,7 +57,10 @@ to `Let e In x'` when:
 ```
 
 private variable
-  n : ℕ
+  n m : ℕ
+  M N L : n ⊢
+  Ls : List (n ⊢)
+  σ : Sub m n
 
 data UCSE : Relation where
   cse : {x' : suc n ⊢} {x e : n ⊢}
@@ -109,90 +112,89 @@ This pass differs slightly from CSE in two ways:
 
 ### Application contexts
 
-For describing the nested let structure we need to keep track of an application
-context, represented as a list of terms. We sometimes need to apply a function
-to those arguments.
+The relation keeps track of a substitution, and a list of arguments of the post
+term.
 
 ```
-applyN : ∀ {X} → X ⊢ → List (X ⊢) → X ⊢
-applyN M [] = M
-applyN M (N ∷ Ns) = applyN (M · N) Ns
-```
+∅ : Sub 0 0
+∅ ()
 
-The relation keeps a list of function arguments as extra index, similar to the
-zipper of the inliner relation:
+data HoistPoly : Sub m n → List (n ⊢) → n ⊢ → m ⊢ → Set where
 
-```
-data HoistPoly {X : ℕ} : List (X ⊢) → X ⊢ → X ⊢ → Set where
-  let-·
-    : {Ls : List (X ⊢)}
-    → {M N L : X ⊢}
-    → HoistPoly (L ∷ Ls) M N
-    ------------------------
-    → HoistPoly Ls M (N · L)
+  let-· :
+      HoistPoly ∅ (L ∷ Ls) M N
+   →  ------------------------
+      HoistPoly ∅ Ls M (N · L)
 
-  let-ƛ
-    : {Ls : List (X ⊢)}
-    → {M L : X ⊢}
-    → {N : suc X ⊢}
-    → Pure L
-    → HoistPoly Ls M (N [ L ])
-    ----------------------------
-    → HoistPoly (L ∷ Ls) M (ƛ N)
+  let-ƛ :
+      Pure L
+   →  HoistPoly (extend σ L) Ls M N
+   →  -----------------------------
+      HoistPoly σ (L ∷ Ls) M (ƛ N)
 
-  refl
-    : {Ls : List (X ⊢)}
-    → {M N : X ⊢}
-    → M ≡ applyN N Ls
-    → HoistPoly Ls M N
+  body :
+      --------------------------
+      HoistPoly σ [] (sub σ N) N
 ```
 
 The first two rules traverse the structure of nested lets, by collecting the
 arguments and traversing the corresponding lambdas. At each lambda, we
-substitute the bound term. Once we traversed the lets, we simply require terms
-to be equal.
+extend the substitution. Once we traversed the lets, substituting the bindings
+in `N` should be equal to the pre term.
 
 ### Decision procedure
 
-Termination argument: we traverse a finite amount of lets on the top-level this
-would be easier to prove if we keep a substitution environment in the relation
-instead of directly susbtituting having a rule for the variable case that looks
-in that environment. That way, size(M) + size(N) decreases in every rule.
+Termination argument: we traverse a finite amount of lets on the top-level. This
+would be easier to prove if we keep a substitution environment in the relation,
+instead of directly substituting, and have a rule for the variable case that
+looks in that environment. That way, size(M) + size(N) decreases in every rule.
 
 ```
-{-# TERMINATING #-}
-dec-hoist : {X : ℕ} (Ls : List (X ⊢)) (M N : X ⊢) → Dec (HoistPoly Ls M N)
-dec-hoist Ls M N
-  with (ƛ? ⋯) N ×-dec (⋯ ∷? ⋯) Ls
-dec-hoist _ M _ | yes (ƛ! (match! N) , (match! L) ∷! (match! Ls) )
-  with isPure? L ×-dec dec-hoist Ls M (N [ L ])
-... | yes (pure , hoist) = yes (let-ƛ pure hoist)
-... | no ¬pure-hoist
-  with M ≟ applyN (ƛ N) (L ∷ Ls)
-... | yes refl = yes (refl refl)
-... | no ¬refl = no λ { (let-ƛ pure M~N[L]) → ¬pure-hoist (pure , M~N[L])
-                      ; (refl refl) → ¬refl refl
-                      }
-dec-hoist Ls M N | no ¬ƛ∷ 
-  with (⋯ ·? ⋯) N
-... | yes (match! N ·! match! L)
-  with dec-hoist (L ∷ Ls) M N
-... | yes M~N = yes (let-· M~N)
-... | no ¬M~N
-  with M ≟ applyN (N · L) Ls
-... | yes refl = yes (refl refl)
-... | no ¬refl = no λ { (let-· M~N) → ¬M~N M~N
-                      ; (refl refl) → ¬refl refl}
+-- dec-hoist : (σ : Sub m n) (Ls : List (n ⊢)) (M : n ⊢) (N : m ⊢) → Dec (HoistPoly σ Ls M N)
+-- dec-hoist σ Ls M N
+--   with (⋯ ·? ⋯) N ×
+-- dec-hoist σ Ls M N | yes (match! N₁ ·! match! N₂)
+--   with dec-hoist σ (N₂ ∷ Ls) M N
+-- ... | yes R = ?
+-- ... | no ¬R = ?
+-- dec-hoist σ Ls M N | no ¬·
+--   with (ƛ? ⋯) N ×-dec (⋯ ∷? ⋯) Ls
+-- ... | q = ?
 
-dec-hoist Ls M N | no ¬ƛ∷ | no ¬·
-  with M ≟ (applyN N Ls)
-... | yes refl = yes (refl refl)
-
-... | no ¬refl = no λ { (let-ƛ pure M~N[L]) → ¬ƛ∷ inhabitant
-                      ; (let-· _) → ¬· inhabitant
-                      ; (refl refl) → ¬refl refl
-                      }
-
+-- {-# TERMINATING #-}
+-- dec-hoist : (Ls : List (n ⊢)) (M N : n ⊢) → Dec (HoistPoly Ls M N)
+--
+-- dec-hoist Ls M N
+--   with (ƛ? ⋯) N ×-dec (⋯ ∷? ⋯) Ls
+-- dec-hoist _ M _ | yes (ƛ! (match! N) , (match! L) ∷! (match! Ls) )
+--   with isPure? L ×-dec dec-hoist Ls M (N [ L ])
+-- ... | yes (pure , hoist) = yes (let-ƛ pure hoist)
+-- ... | no ¬pure-hoist
+--   with M ≟ iterApp (ƛ N) (L ∷ Ls)
+-- ... | yes refl = yes refl
+-- ... | no ¬refl = no λ { (let-ƛ pure M~N[L]) → ¬pure-hoist (pure , M~N[L])
+--                       ; refl → ¬refl refl
+--                       }
+-- dec-hoist Ls M N | no ¬ƛ∷
+--   with (⋯ ·? ⋯) N
+-- ... | yes (match! N ·! match! L)
+--   with dec-hoist (L ∷ Ls) M N
+-- ... | yes M~N = yes (let-· M~N)
+-- ... | no ¬M~N
+--   with M ≟ iterApp (N · L) Ls
+-- ... | yes refl = yes refl
+-- ... | no ¬refl = no λ { (let-· M~N) → ¬M~N M~N
+--                       ; refl → ¬refl refl}
+-- 
+-- dec-hoist Ls M N | no ¬ƛ∷ | no ¬·
+--   with M ≟ (iterApp N Ls)
+-- ... | yes refl = yes refl
+-- 
+-- ... | no ¬refl = no λ { (let-ƛ pure M~N[L]) → ¬ƛ∷ inhabitant
+--                       ; (let-· _) → ¬· inhabitant
+--                       ; refl → ¬refl refl
+--                       }
+-- 
 ```
 
 ### Counting optimization sites
@@ -200,10 +202,10 @@ dec-hoist Ls M N | no ¬ƛ∷ | no ¬·
 The amount of expressions that appear hoisted in the post-term:
 
 ```
-polyNumSites : ∀ {X} {Ls : List (X ⊢)} {M N : X ⊢} → HoistPoly Ls M N → ℕ
+polyNumSites : HoistPoly σ Ls M N → ℕ
 polyNumSites (let-· p) = 1 + polyNumSites p
 polyNumSites (let-ƛ x p) = 0
-polyNumSites (refl x) = 0
+polyNumSites body = 0
 ```
 
 ## Tests
@@ -248,39 +250,42 @@ Tests for HoistPoly
 
 ```
 private
-  pre : 2 ⊢
+  pre : 0 ⊢
   pre = force (builtin ifThenElse)
-        · (` (# 0))
+        · error
         · (constr 0 [])
         · (force (builtin trace)
-           · (` (# 1))
+           · error
            · (constr 1 [])
           )
 
-  post : 2 ⊢
+  post : 0 ⊢
   post = let₂
         (force (builtin ifThenElse))
         (force (builtin trace))
         ( ` (# 1) -- ifThenElse
-        · ` (# 2)
+        · error
         · constr 0 []
         · ( ` (# 0) -- trace
-          · ` (# 3)
+          · error
           · constr 1 []
           )
         )
 
   open Pure
-  pure₁ : Pure {2} (force (builtin ifThenElse))
+  pure₁ : Pure {0} (force (builtin ifThenElse))
   pure₁ = unsat-builtin₀₋₁ refl builtin
-  pure₂ : Pure {2} (force (builtin trace))
+  pure₂ : Pure {0} (force (builtin trace))
   pure₂ = unsat-builtin₀₋₁ refl builtin
 
   -- manual derivation
-  pre-post : HoistPoly [] pre post
-  pre-post = let-· (let-· (let-ƛ pure₁ (let-ƛ pure₂ (refl refl))))
+  id : Sub n n
+  id x = ` x
 
-  -- decision procedure
-  pre-post' : HoistPoly [] pre post
-  pre-post' = from-yes (dec-hoist [] pre post)
+  pre-post : HoistPoly ∅ [] pre post
+  pre-post = let-· (let-· (let-ƛ pure₁ (let-ƛ pure₂ body)))
+
+--   -- decision procedure
+--   pre-post' : HoistPoly [] pre post
+--   pre-post' = from-yes (dec-hoist [] pre post)
 ```
