@@ -224,11 +224,15 @@ nav a.active {
   color: var(--academic-gray);
 }
 
-/* The coefficient editor spans both columns: a row of controls per coefficient. */
-.info-panel dd#info-model-coefficients {
-  grid-column: 1 / -1;
-  text-align: left;
-  margin-top: 2px;
+.fit-description {
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+
+#coefficient-editor h4 {
+  margin: 8px 0 4px;
+  color: var(--academic-gray);
+  font-size: 1em;
 }
 
 /* Data sources keep their lines: the title, then one link per line. */
@@ -521,10 +525,12 @@ a:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin: 3px 0;
 }
 .coefficient-name {
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 .coefficient-controls {
   display: inline-flex;
@@ -552,6 +558,8 @@ button.step:hover {
   color: var(--academic-gray);
 }
 #reset-coefficients {
+  display: block;
+  margin: 4px 0 0 auto;
   padding: 2px 10px;
   font-size: 0.8em;
 }

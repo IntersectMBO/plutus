@@ -7,7 +7,6 @@ const ARITY = 2;
 
 // Global state
 let benchmarkData = [];
-let shippedModel = null;
 let costModel = null; // the shipped model, or the coefficients typed into the info panel
 let overhead = 0;
 let zAxisMode = 'zero';
@@ -17,65 +16,13 @@ setupCostModelPage({
   functionName: FUNCTION_NAME,
   costModelName: COST_MODEL_NAME,
   arity: ARITY,
+  argumentLabels: ['Container size (arg1)', 'Contained size (arg2)'],
   render(data) {
     ({ benchmarkData, costModel, overhead } = data);
-    shippedModel = costModel;
-    updateInfoPanel();
     renderPlot();
-    renderCoefficientEditor(shippedModel, model => {
-      costModel = model;
-      updateInfoPanel();
-      renderPlot();
-    });
   },
   setupControls
 });
-
-function updateInfoPanel() {
-  // Calculate stats
-  const stats = calculateStats(benchmarkData);
-
-  // Update data points
-  document.getElementById('info-data-points').textContent = stats.dataPoints;
-
-  // Update ranges for X and Y axes (container and contained sizes)
-  if (benchmarkData.length > 0) {
-    const xValues = benchmarkData.map(d => d.args[0]);
-    const yValues = benchmarkData.map(d => d.args[1]);
-
-    const minX = Math.min(...xValues);
-    const maxX = Math.max(...xValues);
-    const minY = Math.min(...yValues);
-    const maxY = Math.max(...yValues);
-
-    document.getElementById('info-x-range').textContent = `${minX} - ${maxX}`;
-    document.getElementById('info-y-range').textContent = `${minY} - ${maxY}`;
-  }
-
-  document.getElementById('info-time-range').textContent = stats.timeRange;
-
-  renderFitSummary(costModel, shippedModel, benchmarkData, overhead);
-
-  // Update model info
-  if (costModel) {
-    document.getElementById('info-model-type').textContent = costModel.modelType;
-    document.getElementById('info-model-formula').textContent = formatModelFormula(
-      costModel.modelType,
-      costModel.coefficients
-    );
-  } else {
-    document.getElementById('info-model-type').textContent = 'Not available';
-    document.getElementById('info-model-formula').textContent = 'Cost model not found';
-  }
-
-  // Update overhead
-  if (overhead > 0) {
-    document.getElementById('info-overhead').textContent =
-      `${overhead.toFixed(2)} ns (arity ${ARITY})`;
-  } else {
-    document.getElementById('info-overhead').textContent = 'Not calculated';
-  }
-}
 
 function renderPlot() {
   // Prepare benchmark trace (3D scatter)
@@ -135,16 +82,8 @@ function renderPlot() {
     paper_bgcolor: '#FAFAFA'
   };
 
-  // Set Z-axis range based on mode, the model included.
-  const allZ = traces.flatMap(t => t.z.flat()).filter(z => z !== null);
-  if (zAxisMode === 'zero') {
-    layout.scene.zaxis.range = [0, Math.max(...allZ) * 1.1];
-  } else {
-    const minZ = Math.min(...benchmarkZ);
-    const maxZ = Math.max(...benchmarkZ);
-    const padding = (maxZ - minZ) * 0.1;
-    layout.scene.zaxis.range = [minZ - padding, maxZ + padding];
-  }
+  const allZ = traces.flatMap(trace => trace.z.flat());
+  setTimeAxisRange(layout.scene.zaxis, allZ, zAxisMode);
 
   // Config
   const config = {
@@ -153,10 +92,7 @@ function renderPlot() {
     displaylogo: false
   };
 
-  // The first render replaces the loading message; later ones update the plot in place.
-  const container = document.getElementById('plot-container');
-  if (!container.data) container.innerHTML = '';
-  Plotly.react('plot-container', traces, layout, config);
+  plotReact('plot-container', traces, layout, config);
 }
 
 function setupControls() {

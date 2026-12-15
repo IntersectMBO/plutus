@@ -39,6 +39,7 @@ const PER_INDEX_MIN_COUNT = 50;
 let benchmarkData = [];
 let modelPredictions = [];
 let costModel = null;
+let shippedModel = null;
 let overhead = 0;
 let showModel = true;
 let yAxisMode = 'zero';
@@ -49,9 +50,9 @@ setupCostModelPage({
   functionName: FUNCTION_NAME,
   costModelName: COST_MODEL_NAME,
   arity: ARITY,
+  argumentLabels: ['Array size (arg1)', 'Index count (arg2)'],
   render(data) {
-    ({ benchmarkData, costModel, overhead, modelPredictions } = data);
-    updateInfoPanel();
+    ({ benchmarkData, costModel, shippedModel, overhead, modelPredictions } = data);
     renderPlot();
     renderPerIndex();
     renderHistogram();
@@ -59,55 +60,15 @@ setupCostModelPage({
   setupControls
 });
 
-function updateInfoPanel() {
-  // Calculate stats over the index count (second argument)
-  const stats = calculateStats(benchmarkData, 1);
-
-  // Update data points
-  document.getElementById('info-data-points').textContent = stats.dataPoints;
-
-  // Update ranges
-  if (stats.minArg !== undefined) {
-    document.getElementById('info-x-range').textContent = `${stats.minArg} - ${stats.maxArg}`;
-  }
-
-  const arraySizes = benchmarkData.map(d => d.args[0]);
-  document.getElementById('info-array-range').textContent =
-    `${Math.min(...arraySizes)} - ${Math.max(...arraySizes)}`;
-
-  document.getElementById('info-time-range').textContent = stats.timeRange;
-
-  // Update model info
-  if (costModel) {
-    document.getElementById('info-model-type').textContent = costModel.modelType;
-    document.getElementById('info-model-formula').textContent = formatModelFormula(
-      costModel.modelType,
-      costModel.coefficients
-    );
-  } else {
-    document.getElementById('info-model-type').textContent = 'Not available';
-    document.getElementById('info-model-formula').textContent = 'Cost model not found';
-  }
-
-  // Update overhead
-  if (overhead > 0) {
-    document.getElementById('info-overhead').textContent =
-      `${overhead.toFixed(2)} ns (arity ${ARITY}) added to predictions`;
-  } else {
-    document.getElementById('info-overhead').textContent = 'Not calculated';
-  }
-}
-
 // The model evaluated at index count n, in nanoseconds, overhead included.
 function modelAt(n) {
   const evaluate = CostModelEvaluators[costModel.modelType];
   return evaluate(costModel.coefficients, [0, n]) / 1000 + overhead;
 }
 
-// The model's per-call constant, in nanoseconds, without overhead.
+// The loaded model fixes the baseline for the measured points when coefficients are edited.
 function modelConstant() {
-  const evaluate = CostModelEvaluators[costModel.modelType];
-  return evaluate(costModel.coefficients, [0, 0]) / 1000;
+  return modelCharge(shippedModel, [0, 0], 0);
 }
 
 // One scatter trace per array-size bucket, so the legend doubles as a size key
@@ -179,8 +140,6 @@ function renderPlot() {
     });
   }
 
-  const benchmarkTimes = benchmarkData.map(d => d.time);
-
   // Layout configuration
   const layout = {
     title: {
@@ -189,7 +148,8 @@ function renderPlot() {
     },
     xaxis: {
       title: 'Index count',
-      gridcolor: '#E0E0E0'
+      gridcolor: '#E0E0E0',
+      uirevision: FUNCTION_NAME
     },
     yaxis: {
       title: 'Time (nanoseconds)',
@@ -208,15 +168,7 @@ function renderPlot() {
     paper_bgcolor: '#FAFAFA'
   };
 
-  // Set Y-axis range based on mode
-  if (yAxisMode === 'zero') {
-    layout.yaxis.range = [0, Math.max(...benchmarkTimes) * 1.1];
-  } else {
-    const minY = Math.min(...benchmarkTimes);
-    const maxY = Math.max(...benchmarkTimes);
-    const padding = (maxY - minY) * 0.1;
-    layout.yaxis.range = [minY - padding, maxY + padding];
-  }
+  setTimeAxisRange(layout.yaxis, traces.flatMap(trace => trace.y), yAxisMode);
 
   // Config
   const config = {
@@ -226,9 +178,7 @@ function renderPlot() {
   };
 
   // Render
-  const container = document.getElementById('plot-container');
-  container.innerHTML = '';
-  Plotly.newPlot('plot-container', traces, layout, config);
+  plotReact('plot-container', traces, layout, config);
 }
 
 // Per-index cost with the per-call constant subtracted:
@@ -302,8 +252,7 @@ function renderPerIndex() {
     displaylogo: false
   };
 
-  container.innerHTML = '';
-  Plotly.newPlot('perindex-container', traces, layout, config);
+  plotReact('perindex-container', traces, layout, config);
 }
 
 function renderHistogram() {
@@ -319,6 +268,7 @@ function renderHistogram() {
   // (the same quantity as the per-index panel above).
   const points = benchmarkData.filter(d => d.args[1] >= histThreshold);
   if (points.length === 0) {
+    if (container.data) Plotly.purge(container);
     container.innerHTML = `<div class="error"><p>No benchmarks with index count ≥ ${histThreshold}</p></div>`;
     return;
   }
@@ -360,7 +310,7 @@ function renderHistogram() {
   // Mark the model's net time per index at the histogram threshold on the
   // distribution.  The model is not linear in the index count, so this is the
   // average over the indices of one call rather than a single slope.
-  if (histThreshold > 0) {
+  if (showModel && histThreshold > 0) {
     const perIndexNs = (modelAt(histThreshold) - overhead - c0) / histThreshold;
     layout.shapes.push({
       type: 'line',
@@ -386,8 +336,7 @@ function renderHistogram() {
     displaylogo: false
   };
 
-  container.innerHTML = '';
-  Plotly.newPlot('hist-container', [histTrace], layout, config);
+  plotReact('hist-container', [histTrace], layout, config);
 }
 
 function setupControls() {
@@ -397,6 +346,7 @@ function setupControls() {
     showModel = e.target.checked;
     renderPlot();
     renderPerIndex();
+    renderHistogram();
   });
 
   // Y-axis mode selector
