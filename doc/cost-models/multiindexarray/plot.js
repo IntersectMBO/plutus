@@ -168,7 +168,9 @@ function renderPlot() {
     paper_bgcolor: '#FAFAFA'
   };
 
-  setTimeAxisRange(layout.yaxis, traces.flatMap(trace => trace.y), yAxisMode);
+  layout.yaxis.autorange = true;
+  layout.yaxis.rangemode = yAxisMode === 'zero' ? 'tozero' : 'normal';
+  layout.yaxis.uirevision = yAxisMode;
 
   // Config
   const config = {
@@ -190,6 +192,7 @@ function renderPerIndex() {
   const container = document.getElementById('perindex-container');
 
   if (!(costModel && CostModelEvaluators[costModel.modelType])) {
+    if (container.data) Plotly.purge(container);
     container.innerHTML =
       '<div class="error"><p>Per-index view needs an evaluable cost model</p></div>';
     return;
@@ -259,6 +262,7 @@ function renderHistogram() {
   const container = document.getElementById('hist-container');
 
   if (!(costModel && CostModelEvaluators[costModel.modelType])) {
+    if (container.data) Plotly.purge(container);
     container.innerHTML =
       '<div class="error"><p>Histogram needs an evaluable cost model</p></div>';
     return;

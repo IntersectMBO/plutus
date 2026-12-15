@@ -430,7 +430,11 @@ function renderFitSummary(model, shipped, points, overhead, terms) {
     : formatModelFormula(model.modelType, c, false);
   const total = points.length;
   const count = xs => `${xs.length} &middot; ${total ? Math.round(100 * xs.length / total) : 0}%`;
-  const factor = (xs, pick) => xs.length ? `${pick(xs).toFixed(2)}x` : '&mdash;';
+  const factor = (xs, pick) => {
+    if (!xs.length) return '&mdash;';
+    const value = pick(xs);
+    return Number.isFinite(value) ? `${value.toFixed(2)}x` : '&infin;';
+  };
   element.innerHTML = `
     <p><strong>${name}</strong></p>
     <dl>
@@ -491,14 +495,20 @@ function renderCoefficientEditor(shipped, onChange) {
     const input = row.querySelector('input');
     const [lower, raise] = row.querySelectorAll('button');
     input.value = value;
+    if (value >= 0) input.min = 0;
     input.setAttribute('aria-label', label);
+
+    function validInput() {
+      return Number.isSafeInteger(input.valueAsNumber) && input.validity.valid;
+    }
     controls.appendChild(row);
 
     function bump(direction, event) {
-      const current = Number.isSafeInteger(input.valueAsNumber) ? input.valueAsNumber : value;
+      const current = validInput() ? input.valueAsNumber : value;
       const share = event.shiftKey ? 0.1 : event.altKey ? 0.001 : 0.01;
       const delta = Math.max(1, Math.round(Math.abs(current) * share));
-      const next = current + direction * delta;
+      const stepped = current + direction * delta;
+      const next = input.min ? Math.max(Number(input.min), stepped) : stepped;
       if (!Number.isSafeInteger(next)) return;
       input.value = next;
       update();
@@ -516,7 +526,7 @@ function renderCoefficientEditor(shipped, onChange) {
       bump(event.key === 'ArrowUp' ? 1 : -1, event);
     });
     input.addEventListener('blur', () => {
-      if (!Number.isSafeInteger(input.valueAsNumber)) input.value = value;
+      if (!validInput()) input.value = value;
     });
     return input;
   });
@@ -526,7 +536,7 @@ function renderCoefficientEditor(shipped, onChange) {
     let changed = false;
     fields.forEach(({ path, value }, i) => {
       const edited = inputs[i].valueAsNumber;
-      if (!Number.isSafeInteger(edited) || edited === value) return;
+      if (!inputs[i].validity.valid || !Number.isSafeInteger(edited) || edited === value) return;
       const parent = path.slice(0, -1).reduce((object, key) => object[key], coefficients);
       parent[path.at(-1)] = edited;
       changed = true;
@@ -647,7 +657,13 @@ function setupTwoDimensionalPage({ slug, functionName, costModelName, arity, xAr
     const layout = {
       title: { text: `${functionName} - Benchmark vs Model`, font: { size: 20 } },
       xaxis: { title: xLabel, gridcolor: '#E0E0E0', uirevision: functionName },
-      yaxis: { title: 'Time (nanoseconds)', gridcolor: '#E0E0E0' },
+      yaxis: {
+        title: 'Time (nanoseconds)',
+        gridcolor: '#E0E0E0',
+        autorange: true,
+        rangemode: yAxisMode === 'zero' ? 'tozero' : 'normal',
+        uirevision: yAxisMode
+      },
       hovermode: 'closest',
       legend: {
         x: 0.02,
@@ -659,7 +675,6 @@ function setupTwoDimensionalPage({ slug, functionName, costModelName, arity, xAr
       plot_bgcolor: '#FAFAFA',
       paper_bgcolor: '#FAFAFA'
     };
-    setTimeAxisRange(layout.yaxis, traces.flatMap(trace => trace.y), yAxisMode);
     plotReact('plot-container', traces, layout);
   }
 
@@ -1181,11 +1196,16 @@ function renderDataSources() {
  * @param {Function} page.setupControls Called once to wire plot-specific controls
  */
 function setupCostModelPage(page) {
+  const { argumentLabels = [] } = page;
+  let loadId = 0;
+
   async function loadAndRenderData() {
+    const id = ++loadId;
     const container = document.getElementById('plot-container');
     if (container.data) Plotly.purge(container);
     container.innerHTML = '<div class="loading">Loading data and generating plot...</div>';
-    renderCoefficientEditor(null);
+    mountInfoPanel(argumentLabels);
+    renderDataSources();
 
     try {
       const csvUrl = document.getElementById('csv-url').value.trim();
@@ -1197,6 +1217,7 @@ function setupCostModelPage(page) {
       }
 
       const { parsedData, costModelJson, overheadMap } = await loadData(csvUrl, jsonUrl);
+      if (id !== loadId) return;
 
       const benchmarkData = filterByFunction(parsedData, page.functionName);
       if (benchmarkData.length === 0) {
@@ -1206,7 +1227,7 @@ function setupCostModelPage(page) {
 
       const shipped = extractCostModel(costModelJson, page.costModelName);
       const overhead = overheadMap[page.arity] || 0;
-      updateBenchmarkInfo(benchmarkData, overhead, page.arity, page.argumentLabels);
+      updateBenchmarkInfo(benchmarkData, overhead, page.arity, argumentLabels);
 
       function render(costModel) {
         document.getElementById('info-model-type').textContent = costModel?.modelType ?? 'Not available';
@@ -1221,6 +1242,7 @@ function setupCostModelPage(page) {
       render(shipped);
       renderCoefficientEditor(shipped, render);
     } catch (error) {
+      if (id !== loadId) return;
       console.error('Error loading data:', error);
       showError(`Failed to load data. Check console for details. Error: ${error.message}`);
     }
@@ -1229,8 +1251,6 @@ function setupCostModelPage(page) {
   async function init() {
     renderNav(page.slug);
     renderFooter();
-    mountInfoPanel(page.argumentLabels);
-    renderDataSources();
 
     const settings = loadSettings();
 
