@@ -74,6 +74,10 @@ pattern Let_In_ rhs body = ƛ body · rhs
 infix 2 Let_In_
 
 pattern let' rhs body = ƛ body · rhs
+
+iterApp : ∀ {n} → n ⊢ → L.List (n ⊢) → n ⊢
+iterApp x L.[] = x
+iterApp x (v L.∷ vs) = iterApp (x · v) vs
 ```
 
 ```

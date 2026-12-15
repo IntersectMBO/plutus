@@ -18,8 +18,7 @@ module VerifiedCompilation.UApplyToCase where
 ## Imports
 
 ```
-open import Untyped using (_⊢; case; constr)
-open import Untyped.Reduction using (iterApp)
+open import Untyped using (_⊢; case; constr; iterApp)
 open import VerifiedCompilation.Certificate using (ProofOrCE; ce; proof; ApplyToCaseT)
 open import VerifiedCompilation.UntypedViews
 open import VerifiedCompilation.UntypedTranslation using (Translation; translation?; Relation)

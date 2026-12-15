@@ -51,7 +51,6 @@ open import Builtin.Constant.AtomicType
 open import RawU using (tag2TyTag; tmCon; Tag)
 
 open import Untyped.Equality
-open import Untyped.Reduction using (iterApp)
 open import Untyped.Relation.Binary
 open import Untyped.Relation.Binary.Modular
 open import Untyped.Relation.Binary.Modular.Patterns
