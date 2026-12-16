@@ -125,7 +125,7 @@ if impl (ghc >= 9.14)
 
 source-repository-package
   type: git
-  location: https://github.com/ican-group/HaskellR
+  location: https://github.com/tweag/HaskellR
   tag: 8f009118573998a206fac558bb2e97ac4bce3968
   subdir:
     inline-r
