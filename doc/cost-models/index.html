@@ -7,10 +7,13 @@
   <link rel="stylesheet" href="shared/styles.css">
 </head>
 <body>
-  <nav></nav>
-
   <div class="container">
     <h1>Plutus Cost Model Visualization</h1>
+
+    <section>
+      <h2>Available Visualizations</h2>
+      <div id="function-picker"></div>
+    </section>
 
     <section>
       <h2>Overview</h2>
@@ -34,12 +37,6 @@
         <li><strong>Toggle Controls:</strong> Show/hide model predictions and adjust axis ranges</li>
         <li><strong>Live Data:</strong> Loads latest benchmark data from the Plutus repository</li>
       </ul>
-    </section>
-
-    <section>
-      <h2>Available Visualizations</h2>
-
-      <ul class="function-list"></ul>
     </section>
 
     <section>
@@ -95,7 +92,7 @@
         <li>
           <strong>Add an entry to <code>PAGES</code> in <code>shared/utils.js</code>:</strong>
           <pre><code>['myfunction', 'MyFunction', 'What it does. (2D visualization: ...)']</code></pre>
-          This is what puts the page in the navigation bar and in the list above.
+          The entry appears in the Switch builtin menu and the list above.
         </li>
 
         <li>
@@ -112,14 +109,6 @@
           <strong>Test locally:</strong>
           <pre><code>python -m http.server 8000
 # Visit http://localhost:8000/myfunction/</code></pre>
-        </li>
-
-        <li>
-          <strong>Add to navigation:</strong>
-          <ul>
-            <li>Update <code>index.html</code> to include your function in the list</li>
-            <li>Add navigation link to all other function pages</li>
-          </ul>
         </li>
 
         <li>
@@ -217,8 +206,7 @@ const benchmarkZ = benchmarkData.map(d => d.time);     // Time (always Z)</code>
   <script src="shared/utils.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
-      renderNav(null, '.');
-      renderFunctionList();
+      renderFunctionPicker(document.getElementById('function-picker'), '.');
     });
   </script>
 </body>
