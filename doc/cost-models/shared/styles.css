@@ -143,6 +143,10 @@ nav a.active {
   min-height: 600px;
 }
 
+#main-plot {
+  min-height: 600px;
+}
+
 /* Info panel. Property and value share a line so the whole panel, editable coefficients
    included, fits beside the plot without scrolling. */
 .info-panel {
