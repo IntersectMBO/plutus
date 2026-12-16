@@ -172,15 +172,7 @@ function renderPlot() {
   layout.yaxis.rangemode = yAxisMode === 'zero' ? 'tozero' : 'normal';
   layout.yaxis.uirevision = yAxisMode;
 
-  // Config
-  const config = {
-    responsive: true,
-    displayModeBar: true,
-    displaylogo: false
-  };
-
-  // Render
-  renderMainPlot(traces, layout, config);
+  renderMainPlot(traces, layout);
 }
 
 // Per-index cost with the per-call constant subtracted:
@@ -249,13 +241,7 @@ function renderPerIndex() {
     paper_bgcolor: '#FAFAFA'
   };
 
-  const config = {
-    responsive: true,
-    displayModeBar: true,
-    displaylogo: false
-  };
-
-  plotReact('perindex-container', traces, layout, config);
+  plotReact('perindex-container', traces, layout);
 }
 
 function renderHistogram() {
@@ -334,13 +320,7 @@ function renderHistogram() {
     });
   }
 
-  const config = {
-    responsive: true,
-    displayModeBar: true,
-    displaylogo: false
-  };
-
-  plotReact('hist-container', [histTrace], layout, config);
+  plotReact('hist-container', [histTrace], layout);
 }
 
 function setupControls() {

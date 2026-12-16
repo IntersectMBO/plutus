@@ -614,12 +614,17 @@ function setTimeAxisRange(axis, times, mode) {
   axis.range = mode === 'zero' ? [0, Math.max(1, max * 1.1)] : [min - padding, max + padding];
 }
 
-const PLOT_CONFIG = { responsive: true, displayModeBar: true, displaylogo: false };
+const PLOT_CONFIG = {
+  responsive: true,
+  displayModeBar: true,
+  displaylogo: false,
+  modeBarButtonsToRemove: ['lasso2d', 'select2d']
+};
 
-function plotReact(id, traces, layout, config = PLOT_CONFIG) {
+function plotReact(id, traces, layout) {
   const container = document.getElementById(id);
   if (!container.data) container.replaceChildren();
-  Plotly.react(container, traces, layout, config);
+  Plotly.react(container, traces, layout, PLOT_CONFIG);
 }
 
 function setupTwoDimensionalPage({ slug, functionName, costModelName, arity, xArg, xLabel, modelLines }) {
@@ -698,13 +703,13 @@ function setupTwoDimensionalPage({ slug, functionName, costModelName, arity, xAr
 }
 
 // Keep Plotly's sizing element inside the frame's border and padding.
-function renderMainPlot(traces, layout, config) {
+function renderMainPlot(traces, layout) {
   if (!document.getElementById('main-plot')) {
     const plot = document.createElement('div');
     plot.id = 'main-plot';
     document.getElementById('plot-container').replaceChildren(plot);
   }
-  plotReact('main-plot', traces, layout, config);
+  plotReact('main-plot', traces, layout);
 }
 
 /**
@@ -719,7 +724,6 @@ function renderMainPlot(traces, layout, config) {
  */
 function setupPolicyFilterPage({ slug, functionName, costModelName }) {
   const arity = 2;
-  const plotConfig = { responsive: true, displayModeBar: true, displaylogo: false };
 
   let benchmarkData = [];
   let costModel = null;
@@ -771,7 +775,7 @@ function setupPolicyFilterPage({ slug, functionName, costModelName }) {
       },
       margin: { t: 60, b: 10, l: 10, r: 10 },
       paper_bgcolor: '#FAFAFA'
-    }, plotConfig);
+    });
   }
 
   function setupControls() {
@@ -988,9 +992,7 @@ const BENCH_CSV_FILE = 'benching-conway.csv';
 const COST_MODEL_FILE = 'builtinCostModelE.json';
 const COST_MODEL_NOTE = '(PlutusV3 from PV 11 / vanRossem)';
 
-// One entry per builtin page, in navigation order: [slug, label, description].  Both the
-// nav bar and the landing page's function list are generated from this, so adding a page
-// means adding one entry here and nothing else.
+// The home list and the chart menu share one entry per builtin page: [slug, label, description].
 const PAGES = [
   ['valuedata', 'ValueData',
    'Converts a Plutus <code>Value</code> to <code>Data</code> representation. ' +
@@ -1044,7 +1046,7 @@ const PAGES = [
    'Retrieves a byte at a given index from a ByteString in O(1) time. Performs a bounds ' +
    'check and returns the byte value (Word8). ' +
    '(2D visualization: ByteString Size vs Time - constant cost)']
-];
+].sort(([, left], [, right]) => left.localeCompare(right, 'en'));
 
 // LocalStorage keys
 const STORAGE_KEYS = {
@@ -1134,29 +1136,103 @@ function dataSourceQuery() {
   return query ? `?${query}` : '';
 }
 
-// Fill <nav> with the standard page list; `active` is the page's slug and
-// `prefix` the relative path to the site root ('..' from a page, '.' from
-// the home page).
-function renderNav(active, prefix = '..') {
+function renderNav(active) {
   const nav = document.querySelector('nav');
   if (!nav) return;
-  const query = dataSourceQuery();
-  const items = [[`${prefix}/index.html${query}`, 'Home', active === null]].concat(
-    PAGES.map(([slug, name]) => [`${prefix}/${slug}/index.html${query}`, name, slug === active]));
-  nav.innerHTML = '<ul>' + items.map(([href, name, isActive]) =>
-    `<li><a href="${href}"${isActive ? ' class="active"' : ''}>${name}</a></li>`).join('') + '</ul>';
+  nav.innerHTML = `
+    <a class="nav-home" href="../index.html${dataSourceQuery()}">Home</a>
+    <details class="nav-picker">
+      <summary aria-keyshortcuts="S">Switch builtin <kbd aria-hidden="true">S</kbd></summary>
+      <div class="nav-picker-panel"></div>
+    </details>
+  `;
+  const menu = nav.querySelector('details');
+  const summary = menu.querySelector('summary');
+  const panel = menu.querySelector('.nav-picker-panel');
+  renderFunctionPicker(panel, '..', active);
+  const search = panel.querySelector('input');
+
+  function resetSearch() {
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    panel.scrollTop = 0;
+  }
+
+  menu.addEventListener('toggle', () => {
+    if (!menu.open || document.activeElement === search) return;
+    resetSearch();
+    if (!window.matchMedia('(pointer: coarse)').matches) search.focus();
+  });
+  menu.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !menu.open) return;
+    event.preventDefault();
+    menu.open = false;
+    summary.focus();
+  });
+  menu.addEventListener('focusout', event => {
+    if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+  });
+  document.addEventListener('click', event => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    const key = event.key?.toLowerCase();
+    const opensSearch = key === 's' || (key === 'ы' && event.code === 'KeyS');
+    if (!opensSearch || event.defaultPrevented || event.isComposing ||
+        event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.target.isContentEditable || event.target.closest?.('input, textarea, select')) return;
+    event.preventDefault();
+    if (!menu.open) {
+      menu.open = true;
+      resetSearch();
+    }
+    search.focus();
+  });
 }
 
-// Fill the landing page's function list from the standard page list.  The descriptions
-// carry markup, so they go in as HTML; unlike `showError` below, nothing here comes from
-// a user-editable field.
-function renderFunctionList() {
-  const list = document.querySelector('ul.function-list');
-  if (!list) return;
-  const query = dataSourceQuery();
-  list.innerHTML = PAGES.map(([slug, name, description]) =>
-    `<li><a href="${slug}/index.html${query}">${name}</a>` +
-    `<p class="description">${description}</p></li>`).join('');
+function renderFunctionPicker(container, prefix, active = null) {
+  container.innerHTML = `
+    <form class="function-search" role="search">
+      <label for="function-search">Find a builtin</label>
+      <input id="function-search" type="search" autocomplete="off" spellcheck="false">
+    </form>
+    <p class="function-search-status" role="status"></p>
+    <ul class="function-list" role="list"></ul>
+  `;
+  const form = container.querySelector('form');
+  const input = form.querySelector('input');
+  const status = container.querySelector('[role="status"]');
+  const list = container.querySelector('ul');
+  const sourceQuery = dataSourceQuery();
+
+  function showMatches() {
+    const query = input.value.trim().toLowerCase();
+    const starts = [];
+    const contains = [];
+    for (const page of PAGES) {
+      const name = page[1].toLowerCase();
+      if (name.startsWith(query)) starts.push(page);
+      else if (name.includes(query)) contains.push(page);
+    }
+
+    const matches = [...starts, ...contains];
+    // The descriptions contain HTML from PAGES. The search text only filters the entries.
+    list.innerHTML = matches.map(([slug, name, description]) => `
+      <li><a href="${prefix}/${slug}/index.html${sourceQuery}"${slug === active ? ' aria-current="page"' : ''}>
+        <strong>${name}</strong>
+        ${active === null ? `<span class="description">${description}</span>` : ''}
+      </a></li>
+    `).join('');
+    status.textContent = matches.length === 0 ? 'No matching builtins.'
+      : query ? `${matches.length} ${matches.length === 1 ? 'match' : 'matches'}` : '';
+  }
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (input.value.trim()) list.querySelector('a')?.click();
+  });
+  input.addEventListener('input', showMatches);
+  showMatches();
 }
 
 function renderFooter() {

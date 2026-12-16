@@ -85,14 +85,7 @@ function renderPlot() {
   const allZ = traces.flatMap(trace => trace.z.flat());
   setTimeAxisRange(layout.scene.zaxis, allZ, zAxisMode);
 
-  // Config
-  const config = {
-    responsive: true,
-    displayModeBar: true,
-    displaylogo: false
-  };
-
-  renderMainPlot(traces, layout, config);
+  renderMainPlot(traces, layout);
 }
 
 function setupControls() {
