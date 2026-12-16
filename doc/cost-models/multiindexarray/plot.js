@@ -180,7 +180,7 @@ function renderPlot() {
   };
 
   // Render
-  plotReact('plot-container', traces, layout, config);
+  renderMainPlot(traces, layout, config);
 }
 
 // Per-index cost with the per-call constant subtracted:

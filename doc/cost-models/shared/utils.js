@@ -675,7 +675,7 @@ function setupTwoDimensionalPage({ slug, functionName, costModelName, arity, xAr
       plot_bgcolor: '#FAFAFA',
       paper_bgcolor: '#FAFAFA'
     };
-    plotReact('plot-container', traces, layout);
+    renderMainPlot(traces, layout);
   }
 
   setupCostModelPage({
@@ -697,14 +697,14 @@ function setupTwoDimensionalPage({ slug, functionName, costModelName, arity, xAr
   });
 }
 
-// The shared loader overwrites `#plot-container`, so the plot div is the page's to create.
-function ensurePlotPanel(id) {
-  if (document.getElementById(id)) return;
-  const container = document.getElementById('plot-container');
-  container.innerHTML = '';
-  const panel = document.createElement('div');
-  panel.id = id;
-  container.appendChild(panel);
+// Keep Plotly's sizing element inside the frame's border and padding.
+function renderMainPlot(traces, layout, config) {
+  if (!document.getElementById('main-plot')) {
+    const plot = document.createElement('div');
+    plot.id = 'main-plot';
+    document.getElementById('plot-container').replaceChildren(plot);
+  }
+  plotReact('main-plot', traces, layout, config);
 }
 
 /**
@@ -749,10 +749,9 @@ function setupPolicyFilterPage({ slug, functionName, costModelName }) {
   }
 
   function renderPlot() {
-    ensurePlotPanel('plot-3d');
     const scaled = axisScale;
     const suffix = axisScale === 'log' ? ', log' : '';
-    Plotly.react('plot-3d', plotTraces(), {
+    renderMainPlot(plotTraces(), {
       // A constant `uirevision` keeps the camera the reader has rotated to across re-renders.
       uirevision: functionName,
       title: { text: `${functionName} - Benchmark vs Model (3D)`, font: { size: 20 } },
@@ -1202,7 +1201,8 @@ function setupCostModelPage(page) {
   async function loadAndRenderData() {
     const id = ++loadId;
     const container = document.getElementById('plot-container');
-    if (container.data) Plotly.purge(container);
+    const plot = document.getElementById('main-plot');
+    if (plot?.data) Plotly.purge(plot);
     container.innerHTML = '<div class="loading">Loading data and generating plot...</div>';
     mountInfoPanel(argumentLabels);
     renderDataSources();

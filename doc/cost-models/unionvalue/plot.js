@@ -92,7 +92,7 @@ function renderPlot() {
     displaylogo: false
   };
 
-  plotReact('plot-container', traces, layout, config);
+  renderMainPlot(traces, layout, config);
 }
 
 function setupControls() {

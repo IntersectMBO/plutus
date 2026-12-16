@@ -130,7 +130,7 @@ nav a.active {
 /* Plot container */
 .plot-wrapper {
   display: grid;
-  grid-template-columns: 1fr 350px;
+  grid-template-columns: minmax(0, 1fr) 350px;
   gap: 30px;
   margin: 30px 0;
 }
@@ -511,7 +511,7 @@ a:hover {
 /* Responsive adjustments (minimal, desktop-focused) */
 @media (max-width: 1200px) {
   .plot-wrapper {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .info-panel {
