@@ -26,6 +26,11 @@ flag force-build
   manual:      True
   default:     False
 
+flag config-properties
+  description: Build the opt-in config-driven guardrail property suite
+  manual:      True
+  default:     False
+
 common lang
   default-language:   Haskell2010
   default-extensions:
@@ -111,6 +116,7 @@ test-suite cardano-constitution-test
     Cardano.Constitution.Validator.Data.PropTests
     Cardano.Constitution.Validator.Data.TestsCommon
     Cardano.Constitution.Validator.Data.UnitTests
+    Cardano.Constitution.Validator.DijkstraGuardrailTests
     Cardano.Constitution.Validator.GoldenTests
     Cardano.Constitution.Validator.OptionalParamTests
     Cardano.Constitution.Validator.PropTests
@@ -145,6 +151,35 @@ test-suite cardano-constitution-test
     , tasty-golden
     , tasty-hunit
     , tasty-json
+    , tasty-quickcheck
+
+test-suite config-properties
+  import:         lang, ghc-version-support, os-support
+
+  if !flag(config-properties)
+    buildable: False
+
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test/config-properties test
+  main-is:        Main.hs
+  other-modules:
+    Cardano.Constitution.Validator.TestsCommon
+    Oracle
+    PlutusLedgerApi.V3.ArbitraryContexts
+
+  ghc-options:    -threaded -rtsopts
+  build-depends:
+    , aeson
+    , base                             >=4.9   && <5
+    , bytestring
+    , cardano-constitution
+    , containers
+    , plutus-core                      ^>=1.73
+    , plutus-core:plutus-core-testlib
+    , plutus-ledger-api                ^>=1.73
+    , plutus-tx                        ^>=1.73
+    , serialise
+    , tasty
     , tasty-quickcheck
 
 executable create-json-envelope
