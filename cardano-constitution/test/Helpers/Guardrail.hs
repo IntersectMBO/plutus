@@ -37,6 +37,22 @@ module Helpers.Guardrail
   , govActionLifetime
   , committeeMaxTermLength
   , committeeMinSize
+  , maxRefScriptSizePerBlock
+  , maxRefScriptSizePerTx
+  , refScriptCostStride
+  , refScriptCostMultiplier
+  , maxPledgeLeverage
+  , minPoolMargin
+  , leiosAnnouncementPeriodLength
+  , leiosVotePeriodLength
+  , leiosDiffusionPeriodLength
+  , leiosCommitteeSize
+  , leiosQuorumStakeThreshold
+  , maxEndorserBlockReferencesSize
+  , maxEndorserBlockTxsSize
+  , maxEndorserBlockExecutionUnits
+  , maxRefScriptSizePerEndorserBlock
+  , WhenSet (..)
   , ignoreTestBecauseIf
   , getGuardrailTestGroup
   , getCombinedConstraintTest
@@ -687,6 +703,242 @@ committeeMinSize =
     ]
     `WithinDomain` (-10, 50)
 
+--------------------------------------------------------------------------------
+-- Dijkstra parameters (tags 34-48), from the (y) guardrails of CAP-12.
+-- Default values are valid settings for the tests, not proposed settings.
+
+maxRefScriptSizePerBlock :: Guardrail (Param (Scalar Integer))
+maxRefScriptSizePerBlock =
+  Param @Integer
+    34
+    "maxRefScriptSizePerBlock"
+    1_048_576
+    [ ("MRSB-01", "maxRefScriptSizePerBlock must not be negative") `MustNotBe` NL 0
+    , ("MRSB-02", "maxRefScriptSizePerBlock must not be zero") `MustNotBe` NEQ 0
+    , ("MRSB-03", "maxRefScriptSizePerBlock must not exceed 1,572,864 bytes") `MustNotBe` NG 1_572_864
+    , ("MRSB-04", "maxRefScriptSizePerBlock must not be lower than 409,600 bytes") `MustNotBe` NL 409_600
+    ]
+    `WithinDomain` (-5_000, 2_000_000)
+
+maxRefScriptSizePerTx :: Guardrail (Param (Scalar Integer))
+maxRefScriptSizePerTx =
+  Param @Integer
+    35
+    "maxRefScriptSizePerTx"
+    204_800
+    [ ("MRST-01", "maxRefScriptSizePerTx must not be negative") `MustNotBe` NL 0
+    , ("MRST-02", "maxRefScriptSizePerTx must not be zero") `MustNotBe` NEQ 0
+    , ("MRST-03", "maxRefScriptSizePerTx must not exceed 307,200 bytes") `MustNotBe` NG 307_200
+    , ("MRST-04", "maxRefScriptSizePerTx must not be lower than 204,800 bytes") `MustNotBe` NL 204_800
+    ]
+    `WithinDomain` (-5_000, 400_000)
+
+refScriptCostStride :: Guardrail (Param (Scalar Integer))
+refScriptCostStride =
+  Param @Integer
+    36
+    "refScriptCostStride"
+    25_600
+    [ ("RSCS-01", "refScriptCostStride must not be zero") `MustNotBe` NEQ 0
+    , ("RSCS-02", "refScriptCostStride must not be negative") `MustNotBe` NL 0
+    , ("RSCS-03", "refScriptCostStride must not exceed 28,160 bytes") `MustNotBe` NG 28_160
+    , ("RSCS-04", "refScriptCostStride must not be lower than 23,040 bytes") `MustNotBe` NL 23_040
+    ]
+    `WithinDomain` (-5_000, 40_000)
+
+refScriptCostMultiplier :: Guardrail (Param (Scalar Rational))
+refScriptCostMultiplier =
+  Param @Rational
+    37
+    "refScriptCostMultiplier"
+    (12 % 10)
+    [ ("RSCM-01", "refScriptCostMultiplier must not be negative") `MustNotBe` NL 0
+    , ("RSCM-02", "refScriptCostMultiplier must not be lower than 1.2") `MustNotBe` NL (12 % 10)
+    , ("RSCM-03", "refScriptCostMultiplier must not exceed 1.5") `MustNotBe` NG (15 % 10)
+    , ("RSCM-06", "refScriptCostMultiplier must not be zero") `MustNotBe` NEQ 0
+    ]
+    `WithinDomain` (-1.0, 3.0)
+
+{-| MPL-03 lets maxPledgeLeverage be unset; 'OptionalParamTests' covers that. These guardrails
+apply when a value is set, so the model proposes set values ('WhenSet'). -}
+maxPledgeLeverage :: Guardrail (Param (Scalar (WhenSet Rational)))
+maxPledgeLeverage =
+  Param @(WhenSet Rational)
+    38
+    "maxPledgeLeverage"
+    100
+    [ ("MPL-01", "maxPledgeLeverage, when set, must not be lower than 1") `MustNotBe` NL 1
+    , ("MPL-02", "maxPledgeLeverage, when set, must not exceed 10,000") `MustNotBe` NG 10_000
+    , ("MPL-07", "maxPledgeLeverage, when set, must not be negative") `MustNotBe` NL 0
+    ]
+    `WithinDomain` (-5_000, 20_000)
+
+minPoolMargin :: Guardrail (Param (Scalar Rational))
+minPoolMargin =
+  Param @Rational
+    39
+    "minPoolMargin"
+    0
+    [ ("MPM-01", "minPoolMargin must not be negative") `MustNotBe` NL 0
+    , ("MPM-02", "minPoolMargin must not exceed 0.5 (50%)") `MustNotBe` NG (1 % 2)
+    ]
+    `WithinDomain` (-1.0, 1.0)
+
+leiosAnnouncementPeriodLength :: Guardrail (Param (Scalar Integer))
+leiosAnnouncementPeriodLength =
+  Param @Integer
+    40
+    "leiosAnnouncementPeriodLength"
+    1_000
+    [ ("LAPL-01", "leiosAnnouncementPeriodLength must not be lower than 500 milliseconds")
+        `MustNotBe` NL 500
+    , ("LAPL-02", "leiosAnnouncementPeriodLength must not exceed 2,000 milliseconds")
+        `MustNotBe` NG 2_000
+    , ("LAPL-03", "leiosAnnouncementPeriodLength must not be negative") `MustNotBe` NL 0
+    , ("LAPL-06", "leiosAnnouncementPeriodLength must not be zero") `MustNotBe` NEQ 0
+    ]
+    `WithinDomain` (-5_000, 10_000)
+
+leiosVotePeriodLength :: Guardrail (Param (Scalar Integer))
+leiosVotePeriodLength =
+  Param @Integer
+    41
+    "leiosVotePeriodLength"
+    4_000
+    [ ("LVPL-01", "leiosVotePeriodLength must not be lower than 2,000 milliseconds") `MustNotBe` NL 2_000
+    , ("LVPL-02", "leiosVotePeriodLength must not exceed 6,000 milliseconds") `MustNotBe` NG 6_000
+    , ("LVPL-03", "leiosVotePeriodLength must not be negative") `MustNotBe` NL 0
+    , ("LVPL-06", "leiosVotePeriodLength must not be zero") `MustNotBe` NEQ 0
+    ]
+    `WithinDomain` (-5_000, 20_000)
+
+leiosDiffusionPeriodLength :: Guardrail (Param (Scalar Integer))
+leiosDiffusionPeriodLength =
+  Param @Integer
+    42
+    "leiosDiffusionPeriodLength"
+    7_000
+    [ ("LDPL-01", "leiosDiffusionPeriodLength must not be lower than 4,000 milliseconds")
+        `MustNotBe` NL 4_000
+    , ("LDPL-02", "leiosDiffusionPeriodLength must not exceed 10,000 milliseconds")
+        `MustNotBe` NG 10_000
+    , ("LDPL-03", "leiosDiffusionPeriodLength must not be negative") `MustNotBe` NL 0
+    , ("LDPL-06", "leiosDiffusionPeriodLength must not be zero") `MustNotBe` NEQ 0
+    ]
+    `WithinDomain` (-5_000, 20_000)
+
+leiosCommitteeSize :: Guardrail (Param (Scalar Integer))
+leiosCommitteeSize =
+  Param @Integer
+    43
+    "leiosCommitteeSize"
+    600
+    [ ("LCS-01", "leiosCommitteeSize must not be negative") `MustNotBe` NL 0
+    , ("LCS-02", "leiosCommitteeSize must not be zero") `MustNotBe` NEQ 0
+    , ("LCS-03", "leiosCommitteeSize must not be lower than 250 (seats)") `MustNotBe` NL 250
+    , ("LCS-09", "leiosCommitteeSize must not exceed 2,000 (seats)") `MustNotBe` NG 2_000
+    ]
+    `WithinDomain` (-5_000, 10_000)
+
+leiosQuorumStakeThreshold :: Guardrail (Param (Scalar Rational))
+leiosQuorumStakeThreshold =
+  Param @Rational
+    44
+    "leiosQuorumStakeThreshold"
+    (3 % 4)
+    [ ("LQST-03", "leiosQuorumStakeThreshold must not be lower than 0.68 (68%)")
+        `MustNotBe` NL (68 % 100)
+    , ("LQST-04", "leiosQuorumStakeThreshold must not exceed 0.9 (90%)") `MustNotBe` NG (9 % 10)
+    ]
+    `WithinDomain` (-1.0, 2.0)
+
+maxEndorserBlockReferencesSize :: Guardrail (Param (Scalar Integer))
+maxEndorserBlockReferencesSize =
+  Param @Integer
+    45
+    "maxEndorserBlockReferencesSize"
+    40_000
+    [ ("MEBRS-01", "maxEndorserBlockReferencesSize must not be negative") `MustNotBe` NL 0
+    , ("MEBRS-02", "maxEndorserBlockReferencesSize must not be lower than 15,000 bytes")
+        `MustNotBe` NL 15_000
+    , ("MEBRS-03", "maxEndorserBlockReferencesSize must not exceed 600,000 bytes")
+        `MustNotBe` NG 600_000
+    , ("MEBRS-07", "maxEndorserBlockReferencesSize must not be zero") `MustNotBe` NEQ 0
+    ]
+    `WithinDomain` (-5_000, 1_000_000)
+
+{-| Zero switches Leios off (MEBTS-10). MEBTS-02 and MEBTS-04 compare with the current
+maxBlockBodySize and maxTxSize, which the script cannot read, so they are not modelled. -}
+maxEndorserBlockTxsSize :: Guardrail (Param (Scalar Integer))
+maxEndorserBlockTxsSize =
+  Param @Integer
+    46
+    "maxEndorserBlockTxsSize"
+    260_000
+    [ ("MEBTS-01", "maxEndorserBlockTxsSize must not be negative") `MustNotBe` NL 0
+    , ("MEBTS-03", "maxEndorserBlockTxsSize must not exceed 12,000,000 bytes") `MustNotBe` NG 12_000_000
+    ]
+    `WithinDomain` (-5_000, 20_000_000)
+
+{-| MEBEU-M-02 and MEBEU-S-02 compare with the current maxBlockExecutionUnits, which the script
+cannot read, so they are not modelled. -}
+maxEndorserBlockExecutionUnits :: Guardrail (Param (Collection Integer))
+maxEndorserBlockExecutionUnits =
+  ParamList @Integer
+    47
+    "maxEndorserBlockExecutionUnits"
+    [ Param
+        0
+        "memory"
+        3_500_000_000
+        [ ("MEBEU-M-01", "maxEndorserBlockExecutionUnits[memory] must not be negative") `MustNotBe` NL 0
+        , ("MEBEU-M-03", "maxEndorserBlockExecutionUnits[memory] must not exceed 7,000,000,000 units")
+            `MustNotBe` NG 7_000_000_000
+        , ("MEBEU-M-08", "maxEndorserBlockExecutionUnits[memory] must not be zero") `MustNotBe` NEQ 0
+        ]
+        `WithinDomain` (-100, 10_000_000_000)
+    , Param
+        1
+        "steps"
+        1_000_000_000_000
+        [ ("MEBEU-S-01", "maxEndorserBlockExecutionUnits[steps] must not be negative") `MustNotBe` NL 0
+        , ( "MEBEU-S-03"
+          , "maxEndorserBlockExecutionUnits[steps] must not exceed 2,000,000,000,000 units"
+          )
+            `MustNotBe` NG 2_000_000_000_000
+        , ("MEBEU-S-08", "maxEndorserBlockExecutionUnits[steps] must not be zero") `MustNotBe` NEQ 0
+        ]
+        `WithinDomain` (-100, 3_000_000_000_000)
+    ]
+
+maxRefScriptSizePerEndorserBlock :: Guardrail (Param (Scalar Integer))
+maxRefScriptSizePerEndorserBlock =
+  Param @Integer
+    48
+    "maxRefScriptSizePerEndorserBlock"
+    12_582_912
+    [ ("MRSEB-01", "maxRefScriptSizePerEndorserBlock must not be negative") `MustNotBe` NL 0
+    , ("MRSEB-02", "maxRefScriptSizePerEndorserBlock must not be zero") `MustNotBe` NEQ 0
+    , ("MRSEB-03", "maxRefScriptSizePerEndorserBlock must not exceed 30,000,000 bytes")
+        `MustNotBe` NG 30_000_000
+    , ("MRSEB-09", "maxRefScriptSizePerEndorserBlock must not be lower than 1,048,576 bytes")
+        `MustNotBe` NL 1_048_576
+    ]
+    `WithinDomain` (-5_000, 40_000_000)
+
+-- | A value proposed for an optional parameter, encoded as @Just v@ as the ledger does.
+newtype WhenSet a = WhenSet a
+  deriving newtype (Eq, Ord, Num, Show, ToJSON, HasRange, HasDomain)
+
+instance ToData a => ToData (WhenSet a) where
+  toBuiltinData (WhenSet a) = toBuiltinData (Just a)
+
+instance IntervalEnum a => IntervalEnum (WhenSet a) where
+  boundaryPred (Closed (WhenSet a)) = WhenSet (boundaryPred (Closed a))
+  boundaryPred (Open (WhenSet a)) = WhenSet (boundaryPred (Open a))
+  boundarySucc (Closed (WhenSet a)) = WhenSet (boundarySucc (Closed a))
+  boundarySucc (Open (WhenSet a)) = WhenSet (boundarySucc (Open a))
+
 gStr :: [Char] -> [Char] -> [Char]
 gStr g str = g ++ ": " ++ str
 
@@ -1094,6 +1346,21 @@ allParams =
   , MkGenericParam executionUnitPrices
   , MkGenericParam maxBlockExecutionUnits
   , MkGenericParam maxTxExecutionUnits
+  , MkGenericParam maxRefScriptSizePerBlock
+  , MkGenericParam maxRefScriptSizePerTx
+  , MkGenericParam refScriptCostStride
+  , MkGenericParam refScriptCostMultiplier
+  , MkGenericParam maxPledgeLeverage
+  , MkGenericParam minPoolMargin
+  , MkGenericParam leiosAnnouncementPeriodLength
+  , MkGenericParam leiosVotePeriodLength
+  , MkGenericParam leiosDiffusionPeriodLength
+  , MkGenericParam leiosCommitteeSize
+  , MkGenericParam leiosQuorumStakeThreshold
+  , MkGenericParam maxEndorserBlockReferencesSize
+  , MkGenericParam maxEndorserBlockTxsSize
+  , MkGenericParam maxEndorserBlockExecutionUnits
+  , MkGenericParam maxRefScriptSizePerEndorserBlock
   ]
 
 makeChangedParams
@@ -1115,40 +1382,4 @@ getMaxValue' (ParamList _ _ xs) = toBuiltinData $ map getMaxValue' xs
 {-| The worst-case proposal: every configured parameter at once, each just below its upper bound.
 Used for the large budget goldens and the proposal-size check. -}
 getFakeLargeParamsChange :: [(ParamKey, BuiltinData)]
-getFakeLargeParamsChange =
-  sortOn fst $
-    modelled
-      ++ filter ((`notElem` map fst modelled) . fst) dijkstraLargeParamsChange
-  where
-    modelled = makeChangedParams getMaxValue' allParams
-
-{-| Dijkstra parameters (tags 34-48) that 'allParams' does not model yet.
-Each value is one step below its draft v11 upper bound, as 'getMaxValue'' picks values for the
-modelled parameters. Tag 38 is set rather than unset, so its predicates run. A tag that is later added to 'allParams' takes the model's value instead.
-Every value must stay valid: 'runForBudget' fails on a rejected proposal. -}
-dijkstraLargeParamsChange :: [(ParamKey, BuiltinData)]
-dijkstraLargeParamsChange =
-  [ (34, integer 1_572_864) -- maxRefScriptSizePerBlock (MRSB-03)
-  , (35, integer 307_200) -- maxRefScriptSizePerTx (MRST-03)
-  , (36, integer 28_160) -- refScriptCostStride (RSCS-03)
-  , (37, rational (3 % 2)) -- refScriptCostMultiplier (RSCM-03)
-  , (38, toBuiltinData (Just (justBelow (10_000 % 1)))) -- maxPledgeLeverage (MPL-02)
-  , (39, rational (1 % 2)) -- minPoolMargin (MPM-02)
-  , (40, integer 2_000) -- leiosAnnouncementPeriodLength (LAPL-02)
-  , (41, integer 6_000) -- leiosVotePeriodLength (LVPL-02)
-  , (42, integer 10_000) -- leiosDiffusionPeriodLength (LDPL-02)
-  , (43, integer 2_000) -- leiosCommitteeSize (LCS-09)
-  , (44, rational (9 % 10)) -- leiosQuorumStakeThreshold (LQST-04)
-  , (45, integer 600_000) -- maxEndorserBlockReferencesSize (MEBRS-03)
-  , (46, integer 12_000_000) -- maxEndorserBlockTxsSize (MEBTS-03)
-  , -- maxEndorserBlockExecutionUnits[memory, steps] (MEBEU-M-03, MEBEU-S-03)
-    (47, toBuiltinData [justBelow 7_000_000_000, justBelow (2_000_000_000_000 :: Integer)])
-  , (48, integer 30_000_000) -- maxRefScriptSizePerEndorserBlock (MRSEB-03)
-  ]
-  where
-    integer :: Integer -> BuiltinData
-    integer = toBuiltinData . justBelow
-    rational :: Rational -> BuiltinData
-    rational = toBuiltinData . justBelow
-    justBelow :: IntervalEnum a => a -> a
-    justBelow = boundaryPred . Closed
+getFakeLargeParamsChange = makeChangedParams getMaxValue' allParams
