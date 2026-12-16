@@ -623,6 +623,11 @@ tests =
     [ testProperty
         "packUnpackRoundtrip"
         prop_packUnpackRoundtrip
+    , testProperty "native Data size counts policies and assets" $ \v ->
+        let policies = V.unpack v
+            assets = sum (Map.size <$> Map.elems policies)
+            actual = fromSatInt $ sumCostStream $ flattenCostRose $ memoryUsage (V v)
+         in actual === toInteger (4 + 12 * Map.size policies + 14 * assets)
     , testProperty
         "valueOuterDepthIsBitLength"
         prop_valueOuterDepthIsBitLength

@@ -1,13 +1,22 @@
+{-# LANGUAGE LambdaCase #-}
+
 module Main (main) where
 
 import Codec.Serialise (deserialiseOrFail, serialise)
 import Control.DeepSeq (force)
 import Control.Exception (evaluate)
 import Criterion.Main (Benchmark, bench, bgroup, defaultMain, env, nf)
+import Data.Bifunctor (first)
 import Data.ByteString qualified as BS
 import Data.ByteString.Lazy qualified as BSL
 import Data.Word (Word8)
-import PlutusCore.Data (Data (..))
+import GHC.Stats
+import PlutusCore.Builtin (BuiltinResult (..))
+import PlutusCore.Data (Data (..), DataWithValues (..))
+import PlutusCore.Value qualified as Value
+import System.CPUTime (getCPUTime)
+import System.Environment (getArgs)
+import System.Mem (performGC)
 import Prelude
 
 nestedMap :: Word8 -> Word8 -> Data
@@ -17,11 +26,8 @@ nestedMap policies assets =
     | policy <- [1 .. policies]
     ]
 
-decode :: BSL.ByteString -> Maybe Data
-decode = either (const Nothing) Just . deserialiseOrFail
-
-decodeBench :: String -> Data -> Benchmark
-decodeBench name datum = env prepare $ \ ~(valid, truncated) ->
+decodeBench :: (BSL.ByteString -> Maybe Data) -> String -> Data -> Benchmark
+decodeBench decode name datum = env prepare $ \ ~(valid, truncated) ->
   bgroup name [bench "success" $ nf decode valid, bench "truncated" $ nf decode truncated]
   where
     prepare = do
@@ -31,10 +37,50 @@ decodeBench name datum = env prepare $ \ ~(valid, truncated) ->
         then pure inputs
         else fail "unexpected decode result for benchmark fixture"
 
+-- Run one decode per process with +RTS -T -A16k -G1 for GC-sampled residency.
+-- Read and force the input before collecting the baseline.
+measureFile :: (BSL.ByteString -> Either String Data) -> FilePath -> IO ()
+measureFile decode path = do
+  bytes <- BSL.fromStrict <$> BS.readFile path
+  _ <- evaluate (force bytes)
+  performGC
+  before <- getRTSStats
+  start <- getCPUTime
+  result <- evaluate (force (decode bytes))
+  end <- getCPUTime
+  performGC
+  after <- getRTSStats
+  putStrLn $
+    unwords
+      [ either id (const "success") result
+      , "bytes=" ++ show (BSL.length bytes)
+      , "cpu_ps=" ++ show (end - start)
+      , "allocated_bytes=" ++ show (allocated_bytes after - allocated_bytes before)
+      , "baseline_live_bytes=" ++ show (gcdetails_live_bytes (gc before))
+      , "process_peak_live_bytes=" ++ show (max_live_bytes after)
+      ]
+
 main :: IO ()
 main =
-  defaultMain
-    [ decodeBench "empty" (nestedMap 0 0)
-    , decodeBench "one-policy" (nestedMap 1 64)
-    , decodeBench "many-policies" (nestedMap 64 1)
-    ]
+  getArgs >>= \case
+    ["--decode-legacy", path] -> measureFile (first show . deserialiseOrFail) path
+    ["--decode-native", path] ->
+      measureFile (fmap unDataWithValues . first show . deserialiseOrFail) path
+    _ -> benchmarks
+
+benchmarks :: IO ()
+benchmarks = defaultMain $ map fixtures [("empty", 0, 0), ("one-policy", 1, 64), ("many-policies", 64, 1)]
+  where
+    legacy = either (const Nothing) Just . deserialiseOrFail
+    native = either (const Nothing) (Just . unDataWithValues) . deserialiseOrFail
+    fixtures (name, policies, assets) =
+      let datum = nestedMap policies assets
+       in case Value.unValueData datum of
+            BuiltinSuccess v ->
+              bgroup
+                name
+                [ decodeBench legacy "legacy-map" datum
+                , decodeBench native "map" datum
+                , decodeBench native "value" (V v)
+                ]
+            _ -> error "invalid benchmark value"

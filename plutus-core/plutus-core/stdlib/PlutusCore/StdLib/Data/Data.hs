@@ -7,9 +7,10 @@
 module PlutusCore.StdLib.Data.Data
   ( dataTy
   , matchData
+  , matchDataFor
   ) where
 
-import Prelude hiding (uncurry)
+import Prelude hiding (error, uncurry)
 
 import PlutusCore.Core
 import PlutusCore.Data
@@ -47,7 +48,13 @@ dataTy = mkTyBuiltin @_ @Data ()
 >               (\(u : unit) -> fB (unBB d))
 >               unitval -}
 matchData :: TermLike term TyName Name DefaultUni DefaultFun => term ()
-matchData = runQuote $ do
+matchData = matchDataFor DefaultFunSemanticsVariantG
+
+-- | Match the five original constructors. A native Value takes the error branch.
+matchDataFor
+  :: TermLike term TyName Name DefaultUni DefaultFun
+  => BuiltinSemanticsVariant DefaultFun -> term ()
+matchDataFor variant = runQuote $ do
   r <- freshTyName "r"
   fConstr <- freshName "fConstr"
   fMap <- freshName "fMap"
@@ -69,7 +76,7 @@ matchData = runQuote $ do
     . lamAbs () fB (TyFun () bytestring $ TyVar () r)
     $ mkIterAppNoAnn
       (tyInst () (builtin () ChooseData) . TyFun () unit $ TyVar () r)
-      [ var () d
+    $ [ var () d
       , lamAbs () u unit $
           mkIterAppNoAnn
             (mkIterInstNoAnn uncurry [integer, listData, TyVar () r])
@@ -92,5 +99,6 @@ matchData = runQuote $ do
           . apply () (var () fB)
           . apply () (builtin () UnBData)
           $ var () d
-      , unitval
       ]
+      ++ [lamAbs () u unit (error () (TyVar () r)) | variant == DefaultFunSemanticsVariantH]
+      ++ [unitval]

@@ -34,8 +34,6 @@ plcHelpText = helpText "Typed Plutus Core"
 plcInfoCommand :: ParserInfo Command
 plcInfoCommand = plutus plcHelpText
 
-data TypecheckOptions = TypecheckOptions Input Format Output PrintMode NameFormat
-
 data EvalOptions
   = EvalOptions
       Input
@@ -51,7 +49,7 @@ data EraseOptions = EraseOptions Input Format Output Format PrintMode
 data Command
   = Apply ApplyOptions
   | ApplyToData ApplyOptions
-  | Typecheck TypecheckOptions
+  | Typecheck EvalOptions
   | forall name a. Optimise (OptimiseOptions name a)
   | Convert ConvertOptions
   | Print PrintOptions
@@ -62,9 +60,6 @@ data Command
   | PrintBuiltinSignatures
 
 ---------------- Option parsers ----------------
-
-typecheckOpts :: Parser TypecheckOptions
-typecheckOpts = uncurry TypecheckOptions <$> plcInputWithFormat <*> output <*> printmode <*> nameformat
 
 eraseOpts :: Parser EraseOptions
 eraseOpts =
@@ -165,7 +160,7 @@ plutusOpts =
       <> command
         "typecheck"
         ( info
-            (Typecheck <$> typecheckOpts)
+            (Typecheck <$> evalOpts)
             (progDesc "Typecheck a typed Plutus Core program.")
         )
       <> command
@@ -242,11 +237,11 @@ runApplyToData (ApplyOptions inputfiles outp ofmt mode) = do
 
 ---------------- Typechecking ----------------
 
-runTypecheck :: TypecheckOptions -> IO ()
-runTypecheck (TypecheckOptions inp fmt outp printMode nameFormat) = do
+runTypecheck :: EvalOptions -> IO ()
+runTypecheck (EvalOptions inp fmt outp printMode nameFormat variant) = do
   prog <- readProgram fmt inp
   case PLC.runQuoteT $ modifyError PLC.TypeErrorE $ do
-    tcConfig <- PLC.defTypeCheckConfig ()
+    tcConfig <- PLC.getTypeCheckConfig PLC.defKindCheckConfig variant ()
     PLC.inferTypeOfProgram tcConfig (void prog) of
     Left (e :: PLC.Error PLC.DefaultUni PLC.DefaultFun ()) ->
       errorWithoutStackTrace $ PP.displayPlc e

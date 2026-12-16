@@ -499,6 +499,7 @@ DATA-constr? P? Q? (ConstrDATA i xs)
 DATA-constr? P? Q? (MapDATA x) = no λ ()
 DATA-constr? P? Q? (ListDATA x) = no λ ()
 DATA-constr? P? Q? (iDATA x) = no λ ()
+DATA-constr? P? Q? (vDATA x) = no λ ()
 DATA-constr? P? Q? (bDATA x) = no λ ()
 
 tmCon-list? : {P : ∀ t → Pr (⟦ list t ⟧tag)} → (∀ t → Decidable (P t)) → Decidable (tmCon-listᵖ P)

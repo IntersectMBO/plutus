@@ -961,7 +961,7 @@ test_MatchData :: TestNested
 test_MatchData = testNestedM "MatchData" $ do
   let actualExp =
         mkIterAppNoAnn
-          (tyInst () (apply () matchData $ cons $ I 3) bool)
+          (tyInst () (apply () (matchDataFor def) $ cons $ I 3) bool)
           [ -- constr
             runQuote $ do
               a1 <- freshName "a1"
@@ -1879,6 +1879,9 @@ test_ConsByteString =
           @=? typecheckEvaluateCekNoEmit semVar defaultBuiltinCostModelForTesting expr1
       semVar@DefaultFunSemanticsVariantF ->
         Right (EvaluationSuccess $ cons @ByteString "!hello world")
+          @=? typecheckEvaluateCekNoEmit semVar defaultBuiltinCostModelForTesting expr1
+      semVar@DefaultFunSemanticsVariantH ->
+        Right EvaluationFailure
           @=? typecheckEvaluateCekNoEmit semVar defaultBuiltinCostModelForTesting expr1
       semVar@DefaultFunSemanticsVariantG ->
         Right EvaluationFailure

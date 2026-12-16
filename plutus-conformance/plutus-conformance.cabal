@@ -90,6 +90,18 @@ test-suite haskell-conformance
     , plutus-conformance
     , plutus-core         ^>=1.73
 
+test-suite haskell-native-value-conformance
+  import:         lang, os-support
+  type:           exitcode-stdio-1.0
+  main-is:        Spec.hs
+  ghc-options:    -threaded -rtsopts -with-rtsopts=-N
+  hs-source-dirs: haskell-native-value
+  other-modules:
+  build-depends:
+    , base                >=4.9   && <5
+    , plutus-conformance
+    , plutus-core         ^>=1.73
+
 test-suite haskell-steppable-conformance
   import:         lang, os-support
   type:           exitcode-stdio-1.0

@@ -38,7 +38,7 @@ mkCase path name = do
       pure $
         Tx.goldenEvalCekCatchBudget
           name
-          (Tx.DeserializedCode parsed' Nothing mempty)
+          (Tx.DeserializedCode parsed' Nothing mempty Tx.UnknownSemantics)
 
 allTests :: IO TestTree
 allTests = do
