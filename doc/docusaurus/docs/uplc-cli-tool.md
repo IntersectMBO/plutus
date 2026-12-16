@@ -197,6 +197,16 @@ uplc evaluate -i program.uplc --tallying
 
 To capture `trace` output emitted by the program, use `--trace-mode`, e.g. `--trace-mode Logs`.
 
+## Timing scripts
+
+`uplc time` runs a script on the CEK machine repeatedly and reports how long each run took:
+
+```bash
+uplc time -i program.uplc --repeat 5
+```
+
+By default it performs 100 runs. With more than one run it also prints the average, while `--raw` prints just the individual run times in nanoseconds, one per line, for use in scripts.
+
 ## Applying a script to arguments
 
 A validator becomes a runnable program only once its arguments (datum, redeemer, script context, …) have been supplied.

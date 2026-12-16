@@ -5,13 +5,14 @@ module Main (main) where
 import PlutusCore.Executable.Help (Example, eg, examplesDoc)
 
 import Data.List (isInfixOf, isPrefixOf)
-import Data.Maybe (isNothing)
+import Data.Maybe (isJust, isNothing)
 import Prettyprinter (defaultLayoutOptions, layoutPretty)
 import Prettyprinter.Render.String (renderString)
 import System.Exit (ExitCode (..))
 import System.Process (readProcessWithExitCode)
 import Test.Tasty
 import Test.Tasty.HUnit
+import Text.Read (readMaybe)
 
 runOk :: String -> [String] -> IO String
 runOk prog args = runOkIn prog args ""
@@ -127,6 +128,28 @@ runnableExampleTests =
         assertInfix "succInteger" out
     ]
 
+timingTests :: TestTree
+timingTests =
+  testGroup
+    "time reports individual runs"
+    [ testCase "--raw prints one time per run" $ do
+        out <- runOkIn "uplc" ["time", "--repeat", "3", "--raw"] timingProgram
+        let ls = lines out
+        assertEqual "expected one time per run" 3 (length ls)
+        mapM_
+          ( \l ->
+              assertBool
+                ("expected an integer number of nanoseconds, got " <> show l)
+                (isJust (readMaybe l :: Maybe Integer))
+          )
+          ls
+    , testCase "human-readable output shows each run and the average" $ do
+        out <- runOkIn "uplc" ["time", "--repeat", "3"] timingProgram
+        mapM_ (`assertInfix` out) ["Run 1:", "Run 2:", "Run 3:", "Average evaluation time (3 runs):"]
+    ]
+  where
+    timingProgram = "(program 1.1.0 (con integer 42))"
+
 constantCaseTests :: TestTree
 constantCaseTests =
   testGroup
@@ -191,5 +214,6 @@ main =
       , completionScriptTests
       , completionQueryTests
       , runnableExampleTests
+      , timingTests
       , constantCaseTests
       ]

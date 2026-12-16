@@ -47,7 +47,10 @@ import Control.Monad.Except
   ( runExcept
   , tryError
   )
-import Control.Monad.Extra (whenJust)
+import Control.Monad.Extra
+  ( when
+  , whenJust
+  )
 import Control.Monad.IO.Class (liftIO)
 import Control.Monad.ST (RealWorld)
 import Criterion
@@ -237,11 +240,12 @@ timeOpts =
           <> metavar "N"
           <> value 100
           <> showDefault
-          <> help "Number of times to evaluate the script (average time is reported for N > 1)."
+          <> help
+            "Number of times to evaluate the script (the time of each run and the average are reported for N > 1)."
       )
     <*> switch
       ( long "raw"
-          <> help "Print the average time in nanoseconds with no units."
+          <> help "Print the time of each run in nanoseconds with no units (one per line)."
       )
 
 dbgOpts :: Parser DbgOptions
@@ -884,7 +888,6 @@ runTimeEval (TimeEvalOptions inp ifmt semvar n raw) = do
     evaluate . force $
       UPLC.termMapNames (\(PLC.NamedDeBruijn _ i) -> PLC.NamedDeBruijn "" i) dbTerm
   let !evalCtx = mkDefaultEvalCtx semvar
-  performGC
   -- Store the term in an IORef so GHC cannot CSE/share the result of
   -- evaluateCekLikeInProd across iterations.
   termRef <- newIORef anonTerm
@@ -896,24 +899,35 @@ runTimeEval (TimeEvalOptions inp ifmt semvar n raw) = do
   -- would otherwise be charged to whichever evaluation happened to be in
   -- progress, inflating the reported time (especially for inputs that take
   -- longer to parse and so keep the process alive longer).
-  let loop 0 !total = pure total
-      loop k !total = do
+  let loop 0 !total _ = pure total
+      loop k !total i = do
+        -- Each evaluation allocates enough state that the RTS periodically
+        -- runs a minor GC.  Do it explicitly before starting the timer so the
+        -- collection cost isn't charged to whichever run happens to trigger it.
+        performGC
         term' <- readIORef termRef
         t0 <- getCPUTime
         r <- evaluate (evaluateCekLikeInProd evalCtx (prog ^. UPLC.progVer) term')
         t1 <- getCPUTime
         case r of
-          Right _ -> loop (k - 1) (total + t1 - t0)
+          Right _ -> do
+            let elapsedPs = t1 - t0
+                elapsedNs = elapsedPs `div` 1000
+            -- With a single non-raw run the summary below already reports that
+            -- run's time; printing it twice would be redundant.
+            when (raw || count > 1) $
+              if raw
+                then print elapsedNs
+                else putStrLn $ "Run " ++ show i ++ ": " ++ formatNs elapsedNs
+            loop (k - 1) (total + elapsedPs) (i + 1)
           Left e -> putStrLn (show e) >> exitFailure
-  totalPs <- loop count 0
   -- getCPUTime returns picoseconds; convert the total to nanoseconds.
+  totalPs <- loop count 0 (1 :: Int)
   let avgNs = totalPs `div` (1000 * fromIntegral count)
-  putStrLn $
-    if raw
-      then show avgNs
-      else
-        (if count > 1 then "Average evaluation time (" ++ show count ++ " runs): " else "Evaluation time: ")
-          ++ formatNs avgNs
+  when (not raw) $
+    putStrLn $
+      (if count > 1 then "Average evaluation time (" ++ show count ++ " runs): " else "Evaluation time: ")
+        ++ formatNs avgNs
 
 ---------------- Debugging ----------------
 
