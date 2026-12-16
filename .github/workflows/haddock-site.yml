@@ -94,8 +94,12 @@ jobs:
 
       # The build tree is several GB and nothing after this step uses it (the
       # next run's checkout wipes it anyway). Remove it now so the self-hosted
-      # runner has room to deploy.
+      # runner has room to deploy. Run it even if the build fails or is
+      # cancelled: the runner's work dir is a small tmpfs, and a leftover tree
+      # leaves no room for the next job to download its actions, so the next
+      # checkout never gets the chance to wipe it.
       - name: Free Disk Space
+        if: always()
         run: |
           chmod -R u+w dist-newstyle 2>/dev/null || true
           rm -rf dist-newstyle
