@@ -130,17 +130,25 @@ nav a.active {
 /* Plot container */
 .plot-wrapper {
   display: grid;
-  grid-template-columns: 1fr 350px;
+  grid-template-columns: minmax(0, 1fr) 350px;
   gap: 30px;
   margin: 30px 0;
 }
 
 #plot-container {
+  --frame-padding: 20px;
+  --frame-border: 2px;
+  position: relative;
   background-color: var(--plot-background);
-  border: 2px solid var(--border-gray);
+  border: var(--frame-border) solid var(--border-gray);
   border-radius: 8px;
-  padding: 20px;
-  min-height: 600px;
+  padding: var(--frame-padding);
+  min-height: calc(var(--plot-min-height, 600px) + 2 * (var(--frame-padding) + var(--frame-border)));
+}
+
+#main-plot {
+  position: absolute;
+  inset: var(--frame-padding);
 }
 
 /* Info panel. Property and value share a line so the whole panel, editable coefficients
@@ -173,7 +181,7 @@ nav a.active {
 /* Property on the left, value flush right, one row per pair. */
 .info-panel dl {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: fit-content(60%) minmax(0, 1fr);
   column-gap: 10px;
   row-gap: 3px;
   align-items: baseline;
@@ -224,11 +232,15 @@ nav a.active {
   color: var(--academic-gray);
 }
 
-/* The coefficient editor spans both columns: a row of controls per coefficient. */
-.info-panel dd#info-model-coefficients {
-  grid-column: 1 / -1;
-  text-align: left;
-  margin-top: 2px;
+.fit-description {
+  color: var(--text-secondary);
+  font-size: 0.9em;
+}
+
+#coefficient-editor h4 {
+  margin: 8px 0 4px;
+  color: var(--academic-gray);
+  font-size: 1em;
 }
 
 /* Data sources keep their lines: the title, then one link per line. */
@@ -507,7 +519,7 @@ a:hover {
 /* Responsive adjustments (minimal, desktop-focused) */
 @media (max-width: 1200px) {
   .plot-wrapper {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .info-panel {
@@ -521,10 +533,12 @@ a:hover {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   margin: 3px 0;
 }
 .coefficient-name {
   color: var(--text-secondary);
+  overflow-wrap: anywhere;
 }
 .coefficient-controls {
   display: inline-flex;
@@ -552,6 +566,8 @@ button.step:hover {
   color: var(--academic-gray);
 }
 #reset-coefficients {
+  display: block;
+  margin: 4px 0 0 auto;
   padding: 2px 10px;
   font-size: 0.8em;
 }

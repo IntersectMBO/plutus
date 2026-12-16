@@ -75,62 +75,15 @@
         <div class="loading">Loading data and generating plot...</div>
       </div>
 
-      <div class="info-panel">
-        <h3>Plot Information</h3>
-
-        <div class="info-section">
-          <dl>
-            <dt>X-axis:</dt>
-            <dd id="info-x-axis">Index count (length of the index list)</dd>
-
-            <dt>Y-axis:</dt>
-            <dd id="info-y-axis">Time (nanoseconds)</dd>
-
-            <dt>Description:</dt>
-            <dd id="info-description">Each point is one benchmark, coloured by array size. The model
-              depends on the index count alone, so points of every colour follow the same line.</dd>
-          </dl>
-        </div>
-
-        <div class="info-section">
-          <dt>Cost Model Type:</dt>
-          <dd id="info-model-type">Loading...</dd>
-
-          <dt>Model Formula (net):</dt>
-          <dd class="formula" id="info-model-formula">Loading...</dd>
-
-          <dt>Overhead:</dt>
-          <dd id="info-overhead">Loading...</dd>
-        </div>
-
-        <div class="info-section">
-          <dl>
-            <dt>Data points:</dt>
-            <dd id="info-data-points">-</dd>
-
-            <dt>Index count range:</dt>
-            <dd id="info-x-range">-</dd>
-
-            <dt>Array size range:</dt>
-            <dd id="info-array-range">-</dd>
-
-            <dt>Time range:</dt>
-            <dd id="info-time-range">-</dd>
-          </dl>
-        </div>
-
-        <div class="info-section">
-          <dl id="info-data-sources"></dl>
-        </div>
-      </div>
+      <aside class="info-panel"></aside>
     </div>
 
     <h2>Per-index cost across the range</h2>
     <p>
-      Net time per index with the model's per-call constant subtracted,
+      Net time per index with the loaded model's per-call constant subtracted,
       <code>(t &minus; overhead &minus; c0) / indexCount</code>. In the total time the constant swamps the
-      per-index cost, so its rise across the range is only visible here; the model's charge per index is
-      <code>c1 + c2 &middot; indexCount</code>, a straight line. Small index counts are omitted: there the
+      per-index cost, so its rise across the range is only visible here; the shipped charge per index is
+      <code>c1 + c2 &middot; indexCount</code>. Small index counts are omitted: there the
       constant dominates the total, and dividing the small remainder by the count amplifies noise.
     </p>
     <div id="perindex-container">

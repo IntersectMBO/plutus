@@ -395,7 +395,8 @@ function modelCharge(model, args, overhead) {
 function median(values) {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)];
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
 }
 
 /**
@@ -403,30 +404,42 @@ function median(values) {
  * undercharges, with the median and worst factor on each side. An overcharge is charged /
  * measured, an undercharge measured / charged.
  */
-function fitSummary(name, model, points, overhead, terms) {
-  if (!model) return `<p>${name}: not available</p>`;
-  const c = model.coefficients;
-  const over = [];   // charged / measured, for the points charged at least what they cost
-  const under = [];  // measured / charged, for the points charged less than they cost
-  for (const d of points) {
-    const predicted = modelCharge(model, d.args, overhead);
-    if (predicted === null) return `<p>${name}: not evaluable (${model.modelType})</p>`;
-    if (predicted >= d.time) over.push(predicted / d.time);
-    else under.push(d.time / predicted);
+function renderFitSummary(model, shipped, points, overhead, terms) {
+  const element = document.getElementById('fit-comparison');
+  if (!model) {
+    element.textContent = 'Cost model not available';
+    return;
   }
-  const fmt = v => v.toLocaleString('en-US', { maximumFractionDigits: 0 });
-  const oneSlope = terms && Object.keys(c).sort().join() === 'intercept,slope';
-  const charge = oneSlope
-    ? `${fmt(c.intercept)} + ${fmt(c.slope)}&middot;${terms.join('&middot;')}`
-    : formatModelFormula(model.modelType, c);
+
+  const name = model === shipped ? 'Shipped model' : 'Edited coefficients';
+  const c = model.coefficients;
+  const over = [];
+  const under = [];
+  for (const point of points) {
+    const predicted = modelCharge(model, point.args, overhead);
+    if (!Number.isFinite(predicted)) {
+      element.textContent = 'Cost model cannot be evaluated';
+      return;
+    }
+    if (predicted >= point.time) over.push(predicted / point.time);
+    else under.push(predicted > 0 ? point.time / predicted : Infinity);
+  }
+  const fmt = value => value.toLocaleString('en-US', { maximumFractionDigits: 0 });
+  const charge = terms && model.modelType === 'multiplied_sizes'
+    ? `${fmt(c.intercept)} + ${fmt(c.slope)}·${terms.join('·')}`
+    : formatModelFormula(model.modelType, c, false);
   const total = points.length;
   const count = xs => `${xs.length} &middot; ${total ? Math.round(100 * xs.length / total) : 0}%`;
-  const factor = (xs, pick) => xs.length ? `${pick(xs).toFixed(2)}x` : '&mdash;';
-  return `
+  const factor = (xs, pick) => {
+    if (!xs.length) return '&mdash;';
+    const value = pick(xs);
+    return Number.isFinite(value) ? `${value.toFixed(2)}x` : '&infin;';
+  };
+  element.innerHTML = `
     <p><strong>${name}</strong></p>
     <dl>
       <dt>Charge (ps):</dt>
-      <dd>${charge}</dd>
+      <dd class="fit-charge"></dd>
     </dl>
     <table class="fit-table">
       <thead>
@@ -442,94 +455,256 @@ function fitSummary(name, model, points, overhead, terms) {
         <tr><th>Worst</th><td>${factor(over, xs => Math.max(...xs))}</td><td>${factor(under, xs => Math.max(...xs))}</td></tr>
       </tbody>
     </table>`;
+  element.querySelector('.fit-charge').textContent = charge;
 }
 
-// The fit summary of `model` against `points`, written into `#fit-comparison`.
-function renderFitSummary(model, shipped, points, overhead, terms) {
-  let el = document.getElementById('fit-comparison');
-  if (!el) {
-    const type = document.getElementById('info-model-type');
-    if (!type) return;
-    const section = document.createElement('div');
-    section.className = 'info-section';
-    section.innerHTML = '<h3>Model against the benchmark</h3><div id="fit-comparison"></div>';
-    type.closest('.info-section').insertAdjacentElement('beforebegin', section);
-    el = document.getElementById('fit-comparison');
-  }
-  const same = shipped && model &&
-    JSON.stringify(model.coefficients) === JSON.stringify(shipped.coefficients);
-  const name = same ? 'Shipped model' : 'Edited coefficients';
-  el.innerHTML = fitSummary(name, model, points, overhead, terms);
+
+// Nested models, such as ValueContains, keep their type and structure when edited.
+function coefficientFields(coefficients, prefix = []) {
+  return Object.entries(coefficients).flatMap(([key, value]) => {
+    const path = [...prefix, key];
+    if (typeof value === 'number') return [{ path, value }];
+    if (value && typeof value === 'object') return coefficientFields(value, path);
+    return [];
+  });
 }
 
-/**
- * One number input per coefficient of the shipped model, plus a button that puts the
- * shipped values back. Editing a value calls `onChange` with a copy of the model carrying
- * the edited coefficients; nothing is written anywhere.
- */
 function renderCoefficientEditor(shipped, onChange) {
-  const formula = document.getElementById('info-model-formula');
-  if (!formula || !shipped) return;
-  let dd = document.getElementById('info-model-coefficients');
-  if (!dd) {
-    formula.insertAdjacentHTML('afterend',
-      '<dt>Coefficients (editable):</dt><dd id="info-model-coefficients"></dd>');
-    dd = document.getElementById('info-model-coefficients');
-  }
-  const keys = Object.keys(shipped.coefficients);
-  const stepTitle = 'by 1% of the current value; Shift: 10%, Alt: 0.1%';
-  dd.innerHTML = keys.map(k =>
-    `<div class="coefficient-row"><span class="coefficient-name">${k}</span>` +
-    `<span class="coefficient-controls">` +
-    `<button type="button" class="step" data-for="${k}" data-direction="-1" title="Lower ${stepTitle}">&minus;%</button>` +
-    `<input type="number" step="1" data-coefficient="${k}" value="${shipped.coefficients[k]}" aria-label="${k}">` +
-    `<button type="button" class="step" data-for="${k}" data-direction="1" title="Raise ${stepTitle}">+%</button>` +
-    `</span></div>`).join('') +
-    '<div class="coefficient-row"><span></span>' +
-    '<button type="button" class="secondary" id="reset-coefficients">Reset to shipped</button></div>';
-  const current = () => {
-    const c = {};
-    dd.querySelectorAll('input[data-coefficient]').forEach(i => {
-      const v = Number(i.value);
-      c[i.dataset.coefficient] = Number.isFinite(v) ? v : shipped.coefficients[i.dataset.coefficient];
+  const editor = document.getElementById('coefficient-editor');
+  const controls = document.getElementById('info-model-coefficients');
+  controls.replaceChildren();
+  editor.hidden = !shipped;
+  if (!shipped) return;
+
+  const fields = coefficientFields(shipped.coefficients);
+  editor.hidden = fields.length === 0;
+  if (editor.hidden) return;
+
+  const inputs = fields.map(({ path, value }) => {
+    const label = path.filter(key => key !== 'arguments').join('.');
+    const row = document.createElement('div');
+    row.className = 'coefficient-row';
+    row.innerHTML = `
+      <span class="coefficient-name"></span>
+      <span class="coefficient-controls">
+        <button type="button" class="step">&minus;%</button>
+        <input type="number" step="1">
+        <button type="button" class="step">+%</button>
+      </span>`;
+    row.querySelector('.coefficient-name').textContent = label;
+    const input = row.querySelector('input');
+    const [lower, raise] = row.querySelectorAll('button');
+    input.value = value;
+    if (value >= 0) input.min = 0;
+    input.setAttribute('aria-label', label);
+
+    function validInput() {
+      return Number.isSafeInteger(input.valueAsNumber) && input.validity.valid;
+    }
+    controls.appendChild(row);
+
+    function bump(direction, event) {
+      const current = validInput() ? input.valueAsNumber : value;
+      const share = event.shiftKey ? 0.1 : event.altKey ? 0.001 : 0.01;
+      const delta = Math.max(1, Math.round(Math.abs(current) * share));
+      const stepped = current + direction * delta;
+      const next = input.min ? Math.max(Number(input.min), stepped) : stepped;
+      if (!Number.isSafeInteger(next)) return;
+      input.value = next;
+      update();
+    }
+
+    const stepTitle = 'by 1% (at least 1 ps; Shift: 10%, Alt: 0.1%)';
+    lower.title = `Lower ${label} ${stepTitle}`;
+    raise.title = `Raise ${label} ${stepTitle}`;
+    lower.addEventListener('click', event => bump(-1, event));
+    raise.addEventListener('click', event => bump(1, event));
+    input.addEventListener('input', update);
+    input.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      bump(event.key === 'ArrowUp' ? 1 : -1, event);
     });
-    return { ...shipped, coefficients: c };
-  };
-  // The buttons and the arrow keys move by a share of the current value, rounded to a
-  // whole picosecond and never below one.
-  const bump = (input, direction, event) => {
-    const share = event.shiftKey ? 0.1 : event.altKey ? 0.001 : 0.01;
-    const v = Number(input.value);
-    const base = Number.isFinite(v) ? v : shipped.coefficients[input.dataset.coefficient];
-    const delta = Math.max(1, Math.round(Math.abs(base) * share));
-    input.value = Math.max(0, base + direction * delta);
-    onChange(current());
-  };
-  dd.querySelectorAll('input').forEach(i => {
-    i.addEventListener('input', () => onChange(current()));
-    i.addEventListener('keydown', e => {
-      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-      e.preventDefault();
-      bump(i, e.key === 'ArrowUp' ? 1 : -1, e);
+    input.addEventListener('blur', () => {
+      if (!validInput()) input.value = value;
     });
+    return input;
   });
-  dd.querySelectorAll('button.step').forEach(b => b.addEventListener('click', e => {
-    bump(dd.querySelector(`input[data-coefficient="${b.dataset.for}"]`), Number(b.dataset.direction), e);
-  }));
-  dd.querySelector('#reset-coefficients').addEventListener('click', () => {
-    keys.forEach(k => { dd.querySelector(`input[data-coefficient="${k}"]`).value = shipped.coefficients[k]; });
-    onChange(current());
+
+  function update() {
+    const coefficients = structuredClone(shipped.coefficients);
+    let changed = false;
+    fields.forEach(({ path, value }, i) => {
+      const edited = inputs[i].valueAsNumber;
+      if (!inputs[i].validity.valid || !Number.isSafeInteger(edited) || edited === value) return;
+      const parent = path.slice(0, -1).reduce((object, key) => object[key], coefficients);
+      parent[path.at(-1)] = edited;
+      changed = true;
+    });
+    onChange(changed ? { ...shipped, coefficients } : shipped);
+  }
+
+  document.getElementById('reset-coefficients').onclick = () => {
+    fields.forEach(({ value }, i) => { inputs[i].value = value; });
+    onChange(shipped);
+  };
+}
+
+function mountInfoPanel(argumentLabels) {
+  document.querySelector('.info-panel').innerHTML = `
+    <h3>Plot Information</h3>
+
+    <div class="info-section">
+      <dl>
+        <dt>Data points:</dt><dd id="info-data-points">-</dd>
+        ${argumentLabels.map((label, i) => label
+          ? `<dt>${label}:</dt><dd id="info-argument-${i}">-</dd>` : '').join('')}
+        <dt>Time range:</dt><dd id="info-time-range">-</dd>
+        <dt>Overhead:</dt><dd id="info-overhead">-</dd>
+      </dl>
+    </div>
+
+    <div class="info-section">
+      <h3>Model against the benchmark</h3>
+      <div id="fit-comparison">-</div>
+      <p class="fit-description">
+        The graph and fit table add the overhead to the model charge before comparing it with measurements.
+      </p>
+    </div>
+
+    <div class="info-section">
+      <dl>
+        <dt>Model type:</dt><dd id="info-model-type">-</dd>
+        <dt>Model formula:</dt><dd id="info-model-formula">-</dd>
+      </dl>
+      <div id="coefficient-editor" hidden>
+        <h4>Coefficients (editable)</h4>
+        <div id="info-model-coefficients"></div>
+        <button type="button" class="secondary" id="reset-coefficients">Reset to shipped</button>
+      </div>
+    </div>
+
+    <div class="info-section">
+      <dl id="info-data-sources"></dl>
+    </div>`;
+}
+
+function updateBenchmarkInfo(benchmarkData, overhead, arity, argumentLabels) {
+  const { dataPoints, timeRange } = calculateStats(benchmarkData);
+  document.getElementById('info-data-points').textContent = dataPoints;
+  document.getElementById('info-time-range').textContent = timeRange;
+  document.getElementById('info-overhead').textContent = overhead > 0
+    ? `${overhead.toFixed(2)} ns (arity ${arity})`
+    : 'Not calculated';
+  argumentLabels.forEach((label, i) => {
+    if (!label) return;
+    const sizes = benchmarkData.map(point => point.args[i]).filter(Number.isFinite);
+    document.getElementById(`info-argument-${i}`).textContent = sizes.length
+      ? `${Math.min(...sizes)} - ${Math.max(...sizes)}`
+      : 'Not available';
   });
 }
 
-// The shared loader overwrites `#plot-container`, so the plot div is the page's to create.
-function ensurePlotPanel(id) {
-  if (document.getElementById(id)) return;
-  const container = document.getElementById('plot-container');
-  container.innerHTML = '';
-  const panel = document.createElement('div');
-  panel.id = id;
-  container.appendChild(panel);
+function setTimeAxisRange(axis, times, mode) {
+  const finite = times.filter(Number.isFinite);
+  if (!finite.length) return;
+  const max = Math.max(...finite);
+  const min = Math.min(...finite);
+  const padding = Math.max(1, (max - min) * 0.1);
+  axis.range = mode === 'zero' ? [0, Math.max(1, max * 1.1)] : [min - padding, max + padding];
+}
+
+const PLOT_CONFIG = { responsive: true, displayModeBar: true, displaylogo: false };
+
+function plotReact(id, traces, layout, config = PLOT_CONFIG) {
+  const container = document.getElementById(id);
+  if (!container.data) container.replaceChildren();
+  Plotly.react(container, traces, layout, config);
+}
+
+function setupTwoDimensionalPage({ slug, functionName, costModelName, arity, xArg, xLabel, modelLines }) {
+  const argumentLabels = [];
+  argumentLabels[xArg] = `${xLabel} range`;
+  let data;
+  let showModel = true;
+  let yAxisMode = 'zero';
+
+  function renderPlot() {
+    if (!data) return;
+    const { benchmarkData, modelPredictions } = data;
+    const traces = [{
+      x: benchmarkData.map(point => point.args[xArg]),
+      y: benchmarkData.map(point => point.time),
+      type: 'scatter',
+      mode: 'markers',
+      name: 'Benchmark Data',
+      marker: { size: 6, color: '#0033AD', opacity: 0.7 }
+    }];
+    if (showModel && modelPredictions.length) {
+      const points = modelLines
+        ? [...modelPredictions].sort((a, b) => a.args[xArg] - b.args[xArg])
+        : modelPredictions;
+      traces.push({
+        x: points.map(point => point.args[xArg]),
+        y: points.map(point => point.predictedTime),
+        type: 'scatter',
+        mode: modelLines ? 'lines+markers' : 'markers',
+        name: 'Model Predictions',
+        line: { color: '#E53E3E', width: 2 },
+        marker: { size: 6, color: '#E53E3E', opacity: 0.4, symbol: 'x' }
+      });
+    }
+    const layout = {
+      title: { text: `${functionName} - Benchmark vs Model`, font: { size: 20 } },
+      xaxis: { title: xLabel, gridcolor: '#E0E0E0', uirevision: functionName },
+      yaxis: {
+        title: 'Time (nanoseconds)',
+        gridcolor: '#E0E0E0',
+        autorange: true,
+        rangemode: yAxisMode === 'zero' ? 'tozero' : 'normal',
+        uirevision: yAxisMode
+      },
+      hovermode: 'closest',
+      legend: {
+        x: 0.02,
+        y: 0.98,
+        bgcolor: 'rgba(255, 255, 255, 0.8)',
+        bordercolor: '#BDC3C7',
+        borderwidth: 1
+      },
+      plot_bgcolor: '#FAFAFA',
+      paper_bgcolor: '#FAFAFA'
+    };
+    renderMainPlot(traces, layout);
+  }
+
+  setupCostModelPage({
+    slug, functionName, costModelName, arity, argumentLabels,
+    render(loadedData) {
+      data = loadedData;
+      renderPlot();
+    },
+    setupControls() {
+      document.getElementById('show-model').addEventListener('change', event => {
+        showModel = event.target.checked;
+        renderPlot();
+      });
+      document.getElementById('y-axis-mode').addEventListener('change', event => {
+        yAxisMode = event.target.value;
+        renderPlot();
+      });
+    }
+  });
+}
+
+// Keep Plotly's sizing element inside the frame's border and padding.
+function renderMainPlot(traces, layout, config) {
+  if (!document.getElementById('main-plot')) {
+    const plot = document.createElement('div');
+    plot.id = 'main-plot';
+    document.getElementById('plot-container').replaceChildren(plot);
+  }
+  plotReact('main-plot', traces, layout, config);
 }
 
 /**
@@ -547,38 +722,9 @@ function setupPolicyFilterPage({ slug, functionName, costModelName }) {
   const plotConfig = { responsive: true, displayModeBar: true, displaylogo: false };
 
   let benchmarkData = [];
-  let shippedModel = null;
-  let costModel = null; // the shipped model, or the coefficients typed into the info panel
+  let costModel = null;
   let overhead = 0;
   let axisScale = 'linear';
-
-  function updateInfoPanel() {
-    const stats = calculateStats(benchmarkData);
-    document.getElementById('info-data-points').textContent = stats.dataPoints;
-
-    const xs = benchmarkData.map(d => d.args[0]);
-    const ys = benchmarkData.map(d => d.args[1]);
-    document.getElementById('info-x-range').textContent =
-      `${Math.min(...xs)} - ${Math.max(...xs)}`;
-    document.getElementById('info-y-range').textContent =
-      `${Math.min(...ys)} - ${Math.max(...ys)}`;
-    document.getElementById('info-time-range').textContent = stats.timeRange;
-    document.getElementById('info-overhead').textContent = overhead > 0
-      ? `${overhead.toFixed(2)} ns (arity ${arity})`
-      : 'Not calculated';
-
-    // Every point is in the fit.
-    renderFitSummary(costModel, shippedModel, benchmarkData, overhead, ['p', 'L']);
-
-    if (costModel) {
-      document.getElementById('info-model-type').textContent = costModel.modelType;
-      document.getElementById('info-model-formula').textContent =
-        formatModelFormula(costModel.modelType, costModel.coefficients);
-    } else {
-      document.getElementById('info-model-type').textContent = 'Not available';
-      document.getElementById('info-model-formula').textContent = 'Cost model not found';
-    }
-  }
 
   /* Sizes on the horizontal axes, time on the vertical one; measured and charged at each
   point. */
@@ -603,10 +749,9 @@ function setupPolicyFilterPage({ slug, functionName, costModelName }) {
   }
 
   function renderPlot() {
-    ensurePlotPanel('plot-3d');
     const scaled = axisScale;
     const suffix = axisScale === 'log' ? ', log' : '';
-    Plotly.react('plot-3d', plotTraces(), {
+    renderMainPlot(plotTraces(), {
       // A constant `uirevision` keeps the camera the reader has rotated to across re-renders.
       uirevision: functionName,
       title: { text: `${functionName} - Benchmark vs Model (3D)`, font: { size: 20 } },
@@ -625,7 +770,6 @@ function setupPolicyFilterPage({ slug, functionName, costModelName }) {
         borderwidth: 1
       },
       margin: { t: 60, b: 10, l: 10, r: 10 },
-      height: 700,
       paper_bgcolor: '#FAFAFA'
     }, plotConfig);
   }
@@ -644,16 +788,12 @@ function setupPolicyFilterPage({ slug, functionName, costModelName }) {
     functionName,
     costModelName,
     arity,
+    argumentLabels: ['Policy list length (arg1)', 'Outer map depth (arg2)'],
+    minimumPlotHeight: 700,
+    terms: ['p', 'L'],
     render(data) {
       ({ benchmarkData, costModel, overhead } = data);
-      shippedModel = costModel;
-      updateInfoPanel();
       renderPlot();
-      renderCoefficientEditor(shippedModel, model => {
-        costModel = model;
-        updateInfoPanel();
-        renderPlot();
-      });
     },
     setupControls
   });
@@ -662,7 +802,8 @@ function setupPolicyFilterPage({ slug, functionName, costModelName }) {
 /**
  * Format model formula as human-readable string
  */
-function formatModelFormula(modelType, coefficients) {
+function formatModelFormula(modelType, coefficients, includeUnits = true) {
+  const units = includeUnits ? ' picoseconds' : '';
   const formatCoeff = (val) => {
     if (val >= 1000) {
       return val.toLocaleString('en-US', { maximumFractionDigits: 0 });
@@ -677,69 +818,69 @@ function formatModelFormula(modelType, coefficients) {
 
   switch (modelType) {
     case 'constant_cost':
-      return `${formatCoeff(c0)} picoseconds`;
+      return `${formatCoeff(c0)}${units}`;
 
     case 'linear_in_x':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1)${units}`;
 
     case 'linear_in_y':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg2) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg2)${units}`;
 
     case 'linear_in_z':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg3) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg3)${units}`;
 
     case 'quadratic_in_x':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1) + ${formatCoeff(c2)} × (arg1)² picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1) + ${formatCoeff(c2)} × (arg1)²${units}`;
 
     case 'quadratic_in_y':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg2) + ${formatCoeff(c2)} × (arg2)² picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg2) + ${formatCoeff(c2)} × (arg2)²${units}`;
 
     case 'quadratic_in_z':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg3) + ${formatCoeff(c2)} × (arg3)² picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg3) + ${formatCoeff(c2)} × (arg3)²${units}`;
 
     case 'linear_in_xy':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1) + ${formatCoeff(c2)} × (arg2) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1) + ${formatCoeff(c2)} × (arg2)${units}`;
 
     case 'linear_in_xz':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1) + ${formatCoeff(c2)} × (arg3) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1) + ${formatCoeff(c2)} × (arg3)${units}`;
 
     case 'linear_in_yz':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg2) + ${formatCoeff(c2)} × (arg3) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg2) + ${formatCoeff(c2)} × (arg3)${units}`;
 
     case 'added_sizes':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (sum of args) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (sum of args)${units}`;
 
     case 'multiplied_sizes':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (product of args) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (product of args)${units}`;
 
     case 'min_size':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (min of args) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (min of args)${units}`;
 
     case 'max_size':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (max of args) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (max of args)${units}`;
 
     case 'linear_in_max_yz':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1) + ${formatCoeff(c2)} × max(arg2, arg3) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg1) + ${formatCoeff(c2)} × max(arg2, arg3)${units}`;
 
     case 'linear_in_x_and_y': {
       const intercept = coefficients.intercept || coefficients.c0 || 0;
       const slope1 = coefficients.slope1 || coefficients.c1 || 0;
       const slope2 = coefficients.slope2 || coefficients.c2 || 0;
-      return `${formatCoeff(intercept)} + ${formatCoeff(slope1)} × (arg1) + ${formatCoeff(slope2)} × (arg2) picoseconds`;
+      return `${formatCoeff(intercept)} + ${formatCoeff(slope1)} × (arg1) + ${formatCoeff(slope2)} × (arg2)${units}`;
     }
 
     case 'const_above_diagonal': {
       const constant = coefficients.constant || 0;
       const innerModel = coefficients.model;
-      const innerFormula = innerModel ? formatModelFormula(innerModel.type, innerModel.arguments) : 'unknown';
-      return `if arg1 < arg2: ${formatCoeff(constant)} picoseconds, else: ${innerFormula}`;
+      const innerFormula = innerModel ? formatModelFormula(innerModel.type, innerModel.arguments, includeUnits) : 'unknown';
+      return `if arg1 < arg2: ${formatCoeff(constant)}${units}, else: ${innerFormula}`;
     }
 
     case 'const_below_diagonal': {
       const constant = coefficients.constant || 0;
       const innerModel = coefficients.model;
-      const innerFormula = innerModel ? formatModelFormula(innerModel.type, innerModel.arguments) : 'unknown';
-      return `if arg1 > arg2: ${formatCoeff(constant)} picoseconds, else: ${innerFormula}`;
+      const innerFormula = innerModel ? formatModelFormula(innerModel.type, innerModel.arguments, includeUnits) : 'unknown';
+      return `if arg1 > arg2: ${formatCoeff(constant)}${units}, else: ${innerFormula}`;
     }
 
     case 'with_interaction_in_x_and_y': {
@@ -747,11 +888,11 @@ function formatModelFormula(modelType, coefficients) {
       const c10 = coefficients.c10 ?? 0;
       const c01 = coefficients.c01 ?? 0;
       const c11 = coefficients.c11 ?? 0;
-      return `${formatCoeff(c00)} + ${formatCoeff(c10)} × (arg1) + ${formatCoeff(c01)} × (arg2) + ${formatCoeff(c11)} × (arg1×arg2) picoseconds`;
+      return `${formatCoeff(c00)} + ${formatCoeff(c10)} × (arg1) + ${formatCoeff(c01)} × (arg2) + ${formatCoeff(c11)} × (arg1×arg2)${units}`;
     }
 
     case 'linear_in_u':
-      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg4) picoseconds`;
+      return `${formatCoeff(c0)} + ${formatCoeff(c1)} × (arg4)${units}`;
 
     default:
       return `${modelType} (formula not yet implemented)`;
@@ -897,9 +1038,8 @@ const PAGES = [
    'Retrieves an element at a given index from a Plutus array in O(1) time. ' +
    '(2D visualization: Array Size vs Time - constant cost)'],
   ['multiindexarray', 'MultiIndexArray',
-   'Looks up a list of indices in a Plutus array; linear in the number of indices, ' +
-   'independent of the array size. (3D visualization: Haystack Size \u00d7 Needles Size ' +
-   'vs Time, plus per-index time distribution histogram)'],
+   'Looks up a list of indices in a Plutus array. The CPU model is quadratic in the ' +
+   'index count. (2D visualization: Index Count vs Time, plus per-index plots)'],
   ['indexbytestring', 'IndexByteString',
    'Retrieves a byte at a given index from a ByteString in O(1) time. Performs a bounds ' +
    'check and returns the byte value (Word8). ' +
@@ -1049,14 +1189,24 @@ function renderDataSources() {
  * @param {string} page.functionName    Benchmark name (PascalCase, as in the CSV)
  * @param {string} page.costModelName   Cost model key (camelCase, as in the JSON)
  * @param {number} page.arity           Number of arguments, for the Nop overhead
- * @param {Function} page.render        Called with {benchmarkData, costModel,
- *                                      overhead, modelPredictions} after each load
+ * @param {string[]} page.argumentLabels Labels indexed by benchmark argument
+ * @param {number} [page.minimumPlotHeight] Minimum height of the plot area in pixels
+ * @param {Function} page.render        Called with {benchmarkData, costModel, shippedModel,
+ *                                      overhead, modelPredictions} on load and edit
  * @param {Function} page.setupControls Called once to wire plot-specific controls
  */
 function setupCostModelPage(page) {
+  const { argumentLabels = [] } = page;
+  let loadId = 0;
+
   async function loadAndRenderData() {
+    const id = ++loadId;
     const container = document.getElementById('plot-container');
+    const plot = document.getElementById('main-plot');
+    if (plot?.data) Plotly.purge(plot);
     container.innerHTML = '<div class="loading">Loading data and generating plot...</div>';
+    mountInfoPanel(argumentLabels);
+    renderDataSources();
 
     try {
       const csvUrl = document.getElementById('csv-url').value.trim();
@@ -1068,6 +1218,7 @@ function setupCostModelPage(page) {
       }
 
       const { parsedData, costModelJson, overheadMap } = await loadData(csvUrl, jsonUrl);
+      if (id !== loadId) return;
 
       const benchmarkData = filterByFunction(parsedData, page.functionName);
       if (benchmarkData.length === 0) {
@@ -1075,13 +1226,24 @@ function setupCostModelPage(page) {
         return;
       }
 
-      const costModel = extractCostModel(costModelJson, page.costModelName);
+      const shipped = extractCostModel(costModelJson, page.costModelName);
       const overhead = overheadMap[page.arity] || 0;
-      const modelPredictions =
-        costModel ? generateModelPredictions(benchmarkData, costModel, overhead) : [];
+      updateBenchmarkInfo(benchmarkData, overhead, page.arity, argumentLabels);
 
-      page.render({ benchmarkData, costModel, overhead, modelPredictions });
+      function render(costModel) {
+        document.getElementById('info-model-type').textContent = costModel?.modelType ?? 'Not available';
+        document.getElementById('info-model-formula').textContent = costModel
+          ? formatModelFormula(costModel.modelType, costModel.coefficients)
+          : 'Cost model not found';
+        renderFitSummary(costModel, shipped, benchmarkData, overhead, page.terms);
+        const modelPredictions = generateModelPredictions(benchmarkData, costModel, overhead);
+        page.render({ benchmarkData, costModel, shippedModel: shipped, overhead, modelPredictions });
+      }
+
+      render(shipped);
+      renderCoefficientEditor(shipped, render);
     } catch (error) {
+      if (id !== loadId) return;
       console.error('Error loading data:', error);
       showError(`Failed to load data. Check console for details. Error: ${error.message}`);
     }
@@ -1090,7 +1252,20 @@ function setupCostModelPage(page) {
   async function init() {
     renderNav(page.slug);
     renderFooter();
-    renderDataSources();
+
+    const frame = document.getElementById('plot-container');
+    if (page.minimumPlotHeight) {
+      frame.style.setProperty('--plot-min-height', `${page.minimumPlotHeight}px`);
+    }
+
+    // The sidebar can resize the plot frame without a window resize.
+    const resizeObserver = new ResizeObserver(() => {
+      const plot = document.getElementById('main-plot');
+      if (plot?.data && plot.offsetWidth && plot.offsetHeight) {
+        Plotly.Plots.resize(plot);
+      }
+    });
+    resizeObserver.observe(frame);
 
     const settings = loadSettings();
 

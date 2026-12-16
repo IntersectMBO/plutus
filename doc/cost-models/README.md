@@ -46,7 +46,8 @@ doc/cost-models/
 - **Interactive Plots**: 2D and 3D scatter plots with zoom, pan, and rotation
 - **Model Overlay**: Compare benchmark data with fitted cost model predictions
 - **Toggle Controls**: Show/hide model predictions and adjust axis ranges
-- **Detailed Information**: View model formulas, parameters, overhead, and data ranges
+- **Fit Comparison**: See how often and by how much the model overcharges or undercharges benchmark points
+- **Coefficient Editor**: Edit CPU coefficients to update the model overlay and fit comparison, then reset to the loaded model
 - **Live Data**: Loads latest benchmark data from GitHub
 
 ## Data Sources
@@ -70,13 +71,13 @@ Data is loaded dynamically from the Plutus repository using the browser's `fetch
    one-sentence description). The navigation bar on every page and the landing
    page pick it up from there, so the pages that already exist stay untouched.
 
-3. Edit `myfunction/plot.js`: the constants at the top (`FUNCTION_NAME` as it
-   appears in the CSV, `COST_MODEL_NAME` as the key in the JSON, `ARITY`), the
-   `slug` in the `setupCostModelPage` call, and the rendering functions.
-   Loading, URL handling and navigation come from `setupCostModelPage`.
+3. Edit `myfunction/plot.js`. Set the page slug, the builtin name as it appears
+   in the CSV, the cost model key as it appears in the JSON, and the argument
+   count. Use `setupTwoDimensionalPage` for a scatter plot or
+   `setupCostModelPage` with a custom renderer for other views.
 
-4. Edit `myfunction/index.html`: page title, heading, description, and the
-   info panel labels.
+4. Edit `myfunction/index.html`: page title, heading, description and plot controls.
+   The sidebar uses the argument labels supplied in `plot.js`.
 
 5. If the function's cost model type has no entry in `CostModelEvaluators` in
    `shared/utils.js`, add one there and a matching case in
@@ -88,7 +89,7 @@ Data is loaded dynamically from the Plutus repository using the browser's `fetch
 
    ```bash
    python -m http.server 8000
-   # Visit http://localhost:8000/myfunction/
+   # Visit http://localhost:8000/doc/cost-models/myfunction/
    ```
 
 ### Page Skeleton
@@ -103,9 +104,10 @@ setupCostModelPage({
   functionName: FUNCTION_NAME,
   costModelName: COST_MODEL_NAME,
   arity: ARITY,
+  argumentLabels: ['First input size', 'Second input size'],
   render(data) {
     // Draw the plots from data.benchmarkData, data.costModel,
-    // data.overhead, data.modelPredictions.
+    // data.overhead, data.modelPredictions. This runs on load and on edits.
   },
   setupControls() {
     // Wire page-specific controls (checkboxes, selectors).
