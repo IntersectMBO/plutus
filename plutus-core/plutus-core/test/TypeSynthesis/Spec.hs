@@ -139,28 +139,30 @@ test_typecheckIllTyped =
 
 test_typecheckAllFun
   :: forall fun
-   . (ToBuiltinMeaning DefaultUni fun, Show fun, Show (BuiltinSemanticsVariant fun))
+   . (ToBuiltinMeaning DefaultUni fun, Show (BuiltinSemanticsVariant fun))
   => String
+  -> (BuiltinSemanticsVariant fun -> fun -> String)
   -> BuiltinSemanticsVariant fun
   -> TestNested
-test_typecheckAllFun name semVar =
+test_typecheckAllFun name goldenName semVar =
   testNestedNamed name (show semVar)
     . map testFun
     $ enumerate @fun
   where
     testFun fun =
-      nestedGoldenVsErrorOrThing (show fun) . kindcheck $ typeOfBuiltinFunction semVar fun
+      nestedGoldenVsErrorOrThing (goldenName semVar fun) . kindcheck $ typeOfBuiltinFunction semVar fun
 
 test_typecheckDefaultFuns :: TestTree
 test_typecheckDefaultFuns =
-  -- This checks that for each set of builtins the Plutus type of every builtin is the same
-  -- regardless of versioning.
   testGroup "builtins" . pure $
     runTestNested ["plutus-core", "test", "TypeSynthesis", "Golden"] $
       concat
-        [ map (test_typecheckAllFun @DefaultFun "DefaultFun") enumerate
-        , map (test_typecheckAllFun @ExtensionFun "ExtensionFun") enumerate
+        [ map (test_typecheckAllFun @DefaultFun "DefaultFun" defaultName) enumerate
+        , map (test_typecheckAllFun @ExtensionFun "ExtensionFun" (const show)) enumerate
         ]
+  where
+    defaultName DefaultFunSemanticsVariantH ChooseData = "ChooseData_H"
+    defaultName _ fun = show fun
 
 {-| A value type to use in instantiated built-in signatures. We could use 'Term' or 'CekValue',
 but those have type parameters and look unwieldy in type signatures, so we define a dedicated
@@ -242,7 +244,10 @@ test_dumpTypeRepDefaultFuns =
       concat
         [ let semVarChanges =
                 -- Keep the inner lists sorted.
-                [
+                [ (ChooseData, [DefaultFunSemanticsVariantH])
+                , (ValueData, [DefaultFunSemanticsVariantH])
+                , (UnValueData, [DefaultFunSemanticsVariantH])
+                ,
                   ( AppendString
                   , [DefaultFunSemanticsVariantD]
                   )
@@ -271,6 +276,7 @@ test_dumpTypeRepDefaultFuns =
                 ]
            in [ test_dumpTypeRepAllFun @DefaultFun "DefaultFun" semVarChanges DefaultFunSemanticsVariantF
               , test_dumpTypeRepAllFun @DefaultFun "DefaultFun" semVarChanges DefaultFunSemanticsVariantG
+              , test_dumpTypeRepAllFun @DefaultFun "DefaultFun" semVarChanges DefaultFunSemanticsVariantH
               ]
         , let semVarChanges =
                 -- Keep the inner lists sorted.

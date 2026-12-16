@@ -6,6 +6,7 @@ module Spec.Versions (tests) where
 
 import PlutusCore as PLC
 import PlutusCore.MkPlc as PLC
+import PlutusCore.Value qualified as Value
 import PlutusCore.Version as PLC
 import PlutusLedgerApi.Common
 import PlutusPrelude
@@ -17,12 +18,14 @@ import PlutusLedgerApi.V1 qualified as V1
 import PlutusLedgerApi.V2 qualified as V2
 import PlutusLedgerApi.V3 qualified as V3
 import PlutusLedgerApi.V4 qualified as V4
+import PlutusLedgerApi.V5 qualified as V5
 
 import Data.ByteString.Short qualified as BSS
 import Data.Either
 import Data.List ((\\))
 import Data.Map qualified as Map
 import Data.Set qualified as Set
+import Data.Vector.Strict qualified as Vector
 import Test.Tasty
 import Test.Tasty.HUnit
 import Test.Tasty.QuickCheck
@@ -32,11 +35,26 @@ tests =
   testGroup
     "versions"
     [ testLedgerLanguages
+    , testGroup "embedded native Data requires activated V5" $
+        [ ("Data", PLC.someValue native)
+        , ("list", PLC.someValue [native])
+        , ("pair", PLC.someValue ((), native))
+        , ("array", PLC.someValue (Vector.singleton native))
+        ]
+          <&> \(name, literal) -> testCase name $ do
+            let script = serialiseUPLC (UPLC.Program () PLC.plcVersion110 (UPLC.Constant () literal))
+                readScript ll pv = deserialiseScript ll pv script :: Either ScriptDecodeError ScriptForEvaluation
+            for_ [PlutusV1 .. PlutusV4] $ \ll ->
+              assertBool (show ll ++ " accepted native Data") $ isLeft (readScript ll futurePV)
+            assertBool "V5 accepted before activation" $ isLeft (readScript PlutusV5 newestPV)
+            assertBool "V5 rejected at activation" $ isRight (readScript PlutusV5 futurePV)
     , testLanguageVersions
     , testPermittedBuiltins
     , testBuiltinAvailabilityCompatibility
     , testRmdr
     ]
+  where
+    native = List [V Value.empty]
 
 allPVs :: [MajorProtocolVersion]
 allPVs = [shelleyPV .. newestPV]
@@ -110,6 +128,8 @@ testLedgerLanguages =
     , testProperty "PlutusV3 not before but after" $ prop_notBeforeButAfter V3.deserialiseScript changPV
     , testProperty "PlutusV4 not before but after" $
         prop_notBeforeButAfter V4.deserialiseScript dijkstraPV
+    , testProperty "PlutusV5 activation" $
+        prop_notBeforeButAfter V5.deserialiseScript futurePV
     , testProperty "protocol-versions can add but not remove ledger languages" $
         \pvA pvB -> pvA < pvB ==> ledgerLanguagesAvailableIn pvA `Set.isSubsetOf` ledgerLanguagesAvailableIn pvB
     ]

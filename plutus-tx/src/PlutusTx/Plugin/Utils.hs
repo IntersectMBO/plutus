@@ -26,7 +26,12 @@ a Proxy to avoid this.
 -- If we inline this then we won't be able to find it later!
 
 plinthc :: forall a. a -> CompiledCode a
-plinthc _ = SerializedCode (mustBeReplaced "plc") (mustBeReplaced "pir") (mustBeReplaced "covidx")
+plinthc _ =
+  SerializedCode
+    (mustBeReplaced "plc")
+    (mustBeReplaced "pir")
+    (mustBeReplaced "covidx")
+    UnknownSemantics
 {-# OPAQUE plinthc #-}
 
 {-| This function is used in `typeCheckResultAction` to mark the given expression

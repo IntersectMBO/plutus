@@ -29,16 +29,19 @@ machineParametersFor ledgerLang majorPV plcVersion =
           -- 'PlutusV4' doesn't exist before the Dijkstra HF, which comes after
           -- van Rossem, so this case is vacuous.
           PlutusV4 -> DefaultFunSemanticsVariantE
+          PlutusV5 -> DefaultFunSemanticsVariantH
       | majorPV < dijkstraPV = case ledgerLang of
           PlutusV1 -> DefaultFunSemanticsVariantD
           PlutusV2 -> DefaultFunSemanticsVariantD
           PlutusV3 -> DefaultFunSemanticsVariantE
           PlutusV4 -> DefaultFunSemanticsVariantE
+          PlutusV5 -> DefaultFunSemanticsVariantH
       | otherwise = case ledgerLang of
           PlutusV1 -> DefaultFunSemanticsVariantF
           PlutusV2 -> DefaultFunSemanticsVariantF
           PlutusV3 -> DefaultFunSemanticsVariantG
           PlutusV4 -> DefaultFunSemanticsVariantG
+          PlutusV5 -> DefaultFunSemanticsVariantH
     conwayDependentVariant =
       if majorPV < changPV
         then DefaultFunSemanticsVariantA

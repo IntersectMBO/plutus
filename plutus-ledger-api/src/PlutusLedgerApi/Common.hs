@@ -6,6 +6,7 @@ module PlutusLedgerApi.Common
   , SerialisedScript.serialisedScript
   , SerialisedScript.deserialisedScript
   , SerialisedScript.serialiseCompiledCode
+  , SerialisedScript.serialiseCompiledCodeForVersion
   , SerialisedScript.serialiseUPLC
   , SerialisedScript.deserialiseScript
   , SerialisedScript.uncheckedDeserialiseUPLC

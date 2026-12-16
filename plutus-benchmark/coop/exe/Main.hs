@@ -42,7 +42,7 @@ createIfNotExists name term = do
       () <$ UPLC.Program ann ver (UPLC.termMapNames UPLC.unNameDeBruijn t)
   termAsBS <-
     case term of
-      SerializedCode bs _ _ ->
+      SerializedCode bs _ _ _ ->
         let
           parsed =
             UPLC.unUnrestrictedProgram
@@ -59,7 +59,7 @@ createIfNotExists name term = do
             Left err -> error $ "failed to parse UPLC flat from compiled code" <> show err
             Right parsed' ->
               pure $ BSL.fromStrict $ flat $ UPLC.UnrestrictedProgram $ eraseName parsed'
-      DeserializedCode uplc _ _ ->
+      DeserializedCode uplc _ _ _ ->
         pure $ BSL.fromStrict $ flat $ UPLC.UnrestrictedProgram $ eraseName uplc
 
   exists <- doesFileExist fullName

@@ -40,6 +40,7 @@ import PlutusTx.AsData.Internal qualified
 import PlutusTx.Bool qualified
 import PlutusTx.Builtins qualified as Builtins
 import PlutusTx.Builtins.Internal qualified as BI
+import PlutusTx.Builtins.V5 qualified as V5
 import PlutusTx.Compiler.Binders
 import PlutusTx.Compiler.Builtins
 import PlutusTx.Compiler.Compat (maybeGetClassOpId)
@@ -72,6 +73,7 @@ import PlutusIR.Purity qualified as PIR
 
 import PlutusCore qualified as PLC
 import PlutusCore.Data (Data)
+import PlutusCore.Default qualified as PLC
 import PlutusCore.MkPlc qualified as PLC
 import PlutusCore.StdLib.Data.Function qualified
 import PlutusCore.Subst qualified as PLC
@@ -1325,6 +1327,18 @@ compileExpr mloc e = do
 
           hoistExpr n rhs
         GHC.Var n -> do
+          let nativeValues = _biSemanticsVariant binfo == PLC.DefaultFunSemanticsVariantH
+              incompatible =
+                if nativeValues
+                  then ['BI.chooseData, 'BI.mkValue, 'BI.unsafeDataAsValue]
+                  else ['V5.mkValue, 'V5.unsafeDataAsValue]
+          forbidden <- traverse lookupGhcName incompatible
+          when (GHC.getName n `elem` forbidden) $
+            throwSd UnsupportedError $
+              GHC.ppr n
+                GHC.<+> if nativeValues
+                  then "requires legacy semantics. Use PlutusTx.Builtins.V5."
+                  else "requires builtin-semantics-variant=H."
           -- Defined names, including builtin names
           let lexName = LexName $ GHC.getName n
           modifyCurDeps (\d -> Set.insert lexName d)

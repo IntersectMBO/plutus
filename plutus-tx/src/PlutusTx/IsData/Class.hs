@@ -26,6 +26,7 @@ import PlutusTx.Base
 import PlutusTx.Builtins as Builtins
 import PlutusTx.Builtins.Internal (BuiltinData (..))
 import PlutusTx.Builtins.Internal qualified as BI
+import PlutusTx.IsData.Match (matchDataMaybe)
 import PlutusTx.Maybe (Maybe (..))
 
 import PlutusTx.Applicative
@@ -92,7 +93,7 @@ instance ToData Integer where
 instance FromData Integer where
   {-# INLINEABLE fromBuiltinData #-}
   fromBuiltinData d =
-    matchData' d (\_ _ -> Nothing) (\_ -> Nothing) (\_ -> Nothing) Just (\_ -> Nothing)
+    matchDataMaybe d (\_ _ -> Nothing) (\_ -> Nothing) (\_ -> Nothing) Just (\_ -> Nothing)
 instance UnsafeFromData Integer where
   {-# INLINEABLE unsafeFromBuiltinData #-}
   unsafeFromBuiltinData = BI.unsafeDataAsI
@@ -103,7 +104,7 @@ instance ToData Builtins.BuiltinByteString where
 instance FromData Builtins.BuiltinByteString where
   {-# INLINEABLE fromBuiltinData #-}
   fromBuiltinData d =
-    matchData' d (\_ _ -> Nothing) (\_ -> Nothing) (\_ -> Nothing) (\_ -> Nothing) Just
+    matchDataMaybe d (\_ _ -> Nothing) (\_ -> Nothing) (\_ -> Nothing) (\_ -> Nothing) Just
 instance UnsafeFromData Builtins.BuiltinByteString where
   {-# INLINEABLE unsafeFromBuiltinData #-}
   unsafeFromBuiltinData = BI.unsafeDataAsB
@@ -122,7 +123,7 @@ instance ToData a => ToData [a] where
 instance FromData a => FromData [a] where
   {-# INLINEABLE fromBuiltinData #-}
   fromBuiltinData d =
-    matchData'
+    matchDataMaybe
       d
       (\_ _ -> Nothing)
       (\_ -> Nothing)

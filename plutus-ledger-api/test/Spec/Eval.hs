@@ -20,6 +20,7 @@ import PlutusLedgerApi.V1 qualified as V1
 import PlutusLedgerApi.V2 qualified as V2
 import PlutusLedgerApi.V3 qualified as V3
 import PlutusLedgerApi.V4 qualified as V4
+import PlutusLedgerApi.V5 qualified as V5
 import PlutusPrelude
 import UntypedPlutusCore as UPLC
 import UntypedPlutusCore.Test.DeBruijn.Bad
@@ -98,10 +99,11 @@ dataCaseRequiresCore120 =
                             decoded
                             []
                     )
-      evalCase PLC.plcVersion110 dijkstraPV unitCaseTerm @?= (True, True)
-      evalCase PLC.plcVersion110 dijkstraPV dataCaseTerm @?= (False, False)
-      evalCase PLC.plcVersion120 dijkstraPV dataCaseTerm @?= (True, True)
-      when (ll /= PlutusV4) $ do
+      let activePV = if ll == PlutusV5 then futurePV else dijkstraPV
+      evalCase PLC.plcVersion110 activePV unitCaseTerm @?= (True, True)
+      evalCase PLC.plcVersion110 activePV dataCaseTerm @?= (False, False)
+      evalCase PLC.plcVersion120 activePV dataCaseTerm @?= (True, True)
+      when (ll < PlutusV4) $ do
         evalCase PLC.plcVersion110 vanRossemPV unitCaseTerm @?= (True, True)
         evalCase PLC.plcVersion110 vanRossemPV dataCaseTerm @?= (False, False)
         evalCase PLC.plcVersion120 vanRossemPV dataCaseTerm @?= (False, False)
@@ -146,6 +148,7 @@ lengthParamNamesV PlutusV1 = length $ enumerate @V1.ParamName
 lengthParamNamesV PlutusV2 = length $ enumerate @V2.ParamName
 lengthParamNamesV PlutusV3 = length $ enumerate @V3.ParamName
 lengthParamNamesV PlutusV4 = length $ enumerate @V4.ParamName
+lengthParamNamesV PlutusV5 = length $ enumerate @V4.ParamName
 
 mkEvaluationContextV :: PlutusLedgerLanguage -> IO EvaluationContext
 mkEvaluationContextV ll =
@@ -155,6 +158,7 @@ mkEvaluationContextV ll =
       PlutusV2 -> V2.mkEvaluationContext
       PlutusV3 -> V3.mkEvaluationContext
       PlutusV4 -> V4.mkEvaluationContext
+      PlutusV5 -> V5.mkEvaluationContext
 
 -- | Ensure that 'toMachineParameters' never throws for all language and protocol versions.
 evaluationContextCacheIsComplete :: TestTree

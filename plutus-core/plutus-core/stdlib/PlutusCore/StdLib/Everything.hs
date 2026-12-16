@@ -83,7 +83,7 @@ stdLib =
             , treeFolderContents
                 "Data"
                 [ plcTypeFile "Data" dataTy
-                , plcTermFile "matchDataUseChoose" matchData
+                , plcTermFile "matchDataUseChoose" (matchDataFor def)
                 ]
             , treeFolderContents
                 "ScottList"

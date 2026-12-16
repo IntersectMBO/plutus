@@ -308,6 +308,26 @@ postulate Array : Set → Set
 postulate
   mkArray : {A : Set} → List A → Array A
 ```
+## Value
+
+The Value type is currently postulated, but should eventually be implemented,
+for example as nested maps.
+
+```
+-- FIXME (https://github.com/IntersectMBO/plutus-private/issues/1872)
+postulate Value : Set
+{-# FOREIGN GHC import qualified PlutusCore.Value as V #-}
+{-# COMPILE GHC Value = type V.Value #-}
+```
+
+```
+-- Agda implementation should only be used as part of deciding builtin equality.
+-- See "Decidable Equality of Builtins" in "Untyped.Equality".
+eqValue : Value → Value → Bool
+eqValue _ _ = Bool.true
+{-# COMPILE GHC eqValue = (==) #-}
+```
+
 ## DATA
 ```
 
@@ -317,9 +337,10 @@ data DATA : Set where
   ListDATA : List DATA → DATA
   iDATA : I.ℤ → DATA
   bDATA : ByteString → DATA
+  vDATA : Value → DATA
 
 {-# FOREIGN GHC import PlutusCore.Data as D #-}
-{-# COMPILE GHC DATA = data Data (D.Constr | D.Map | D.List | D.I | D.B)   #-}
+{-# COMPILE GHC DATA = data Data (D.Constr | D.Map | D.List | D.I | D.B | D.V)   #-}
 
 -- Agda implementation should only be used as part of deciding builtin equality.
 -- See "Decidable Equality of Builtins" in "VerifiedCompilation.Equality".
@@ -361,6 +382,9 @@ eqDATA (bDATA x) (iDATA x₁) = Bool.false
 -- Warning: eqByteString is always trivially true at the Agda level.
 -- See "Decidable Equality of Builtins" in "VerifiedCompilation.Equality".
 eqDATA (bDATA b₁) (bDATA b₂) = eqByteString b₁ b₂
+eqDATA (vDATA x) (vDATA y) = eqValue x y
+eqDATA (vDATA _) _ = Bool.false
+eqDATA _ (vDATA _) = Bool.false
 {-# COMPILE GHC eqDATA = (==) #-}
 
 postulate Bls12-381-G1-Element : Set
@@ -392,26 +416,6 @@ postulate Bls12-381-MlResult : Set
 eqBls12-381-MlResult : Bls12-381-MlResult → Bls12-381-MlResult → Bool
 eqBls12-381-MlResult _ _ = Bool.true
 {-# COMPILE GHC eqBls12-381-MlResult = (==) #-}
-```
-
-## Value
-
-The Value type is currently postulated, but should eventually be implemented,
-for example as nested maps. 
-
-```
--- FIXME (https://github.com/IntersectMBO/plutus-private/issues/1872)
-postulate Value : Set
-{-# FOREIGN GHC import qualified PlutusCore.Value as V #-}
-{-# COMPILE GHC Value = type V.Value #-}
-```
-
-```
--- Agda implementation should only be used as part of deciding builtin equality.
--- See "Decidable Equality of Builtins" in "Untyped.Equality".
-eqValue : Value → Value → Bool
-eqValue _ _ = Bool.true
-{-# COMPILE GHC eqValue = (==) #-}
 ```
 
 ### Constructing constants of type Value

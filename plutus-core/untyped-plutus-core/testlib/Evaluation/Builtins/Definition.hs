@@ -961,7 +961,7 @@ test_MatchData :: TestNested
 test_MatchData = testNestedM "MatchData" $ do
   let actualExp =
         mkIterAppNoAnn
-          (tyInst () (apply () matchData $ cons $ I 3) bool)
+          (tyInst () (apply () (matchDataFor def) $ cons $ I 3) bool)
           [ -- constr
             runQuote $ do
               a1 <- freshName "a1"
@@ -1880,9 +1880,32 @@ test_ConsByteString =
       semVar@DefaultFunSemanticsVariantF ->
         Right (EvaluationSuccess $ cons @ByteString "!hello world")
           @=? typecheckEvaluateCekNoEmit semVar defaultBuiltinCostModelForTesting expr1
+      semVar@DefaultFunSemanticsVariantH ->
+        Right EvaluationFailure
+          @=? typecheckEvaluateCekNoEmit semVar defaultBuiltinCostModelForTesting expr1
       semVar@DefaultFunSemanticsVariantG ->
         Right EvaluationFailure
           @=? typecheckEvaluateCekNoEmit semVar defaultBuiltinCostModelForTesting expr1
+
+{-| Check that only semantics variant H accepts the 'V' constructor of 'Data' and that the
+builtins fail on it under every other variant. See Note [Builtin semantics variants] -}
+test_NativeValueData :: TestTree
+test_NativeValueData =
+  testCase "NativeValueData" $ do
+    let native = cons @Data (V Value.empty)
+        unwrapNative = apply () (builtin () UnValueData) native
+        chooseNative branchCount =
+          mkIterAppNoAnn
+            (tyInst () (builtin () ChooseData) integer)
+            (native : map (cons @Integer) [1 .. branchCount])
+        eval semVar = typecheckEvaluateCekNoEmit semVar defaultBuiltinCostModelForTesting
+    for_ enumerate $ \case
+      semVar@DefaultFunSemanticsVariantH -> do
+        Right (EvaluationSuccess $ cons @Integer 6) @=? eval semVar (chooseNative 6)
+        Right (EvaluationSuccess $ cons Value.empty) @=? eval semVar unwrapNative
+      semVar -> do
+        Right EvaluationFailure @=? eval semVar (chooseNative 5)
+        Right EvaluationFailure @=? eval semVar unwrapNative
 
 -- shorthand
 cons :: (DefaultUni `HasTermLevel` a, TermLike term tyname name DefaultUni fun) => a -> term ()
@@ -2478,6 +2501,7 @@ test_definition =
     , test_Other
     , test_Version
     , test_ConsByteString
+    , test_NativeValueData
     , test_Conversion
     , test_Bitwise_CIP0122
     , test_Bitwise_CIP0123

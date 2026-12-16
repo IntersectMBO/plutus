@@ -223,7 +223,7 @@ constantProblems (Some (ValueOf uni0 x0)) = go uni0 x0
     go DefaultUniBool _ = []
     go DefaultUniUnit _ = []
     go DefaultUniString _ = []
-    go DefaultUniData d = [Postulated "bytestring inside a `data` constant" | dataHasBytes d]
+    go DefaultUniData d = Postulated <$> dataPostulates d
     go (DefaultUniList t) xs = concatMap (go t) xs
     go (DefaultUniPair a b) (x, y) = go a x ++ go b y
     go (DefaultUniArray t) xs = Postulated "array constant" : concatMap (go t) (toList xs)
@@ -234,13 +234,14 @@ constantProblems (Some (ValueOf uni0 x0)) = go uni0 x0
     go DefaultUniBLS12_381_MlResult _ = [Unprintable "bls12_381_mlresult constant"]
     go (DefaultUniApply _ _) _ = [Unprintable "constant of an unknown type"]
 
-    dataHasBytes :: Data -> Bool
-    dataHasBytes = \case
-      Constr _ ds -> any dataHasBytes ds
-      Map kvs -> any (\(k, v) -> dataHasBytes k || dataHasBytes v) kvs
-      List ds -> any dataHasBytes ds
-      I _ -> False
-      B _ -> True
+    dataPostulates :: Data -> [String]
+    dataPostulates = \case
+      Constr _ ds -> concatMap dataPostulates ds
+      Map kvs -> concatMap (\(k, v) -> dataPostulates k ++ dataPostulates v) kvs
+      List ds -> concatMap dataPostulates ds
+      I _ -> []
+      B _ -> ["bytestring inside a `data` constant"]
+      V _ -> ["value inside a `data` constant"]
 
 -- * Term traversal
 

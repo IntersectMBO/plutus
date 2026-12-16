@@ -516,7 +516,10 @@ runUplcEvalTests
   {-^ A function that takes a test name and returns
   whether it should labelled as `ExpectedBudgetFailure`. -}
   -> IO ()
-runUplcEvalTests eval expectedFailTests expectedBudgetFailTests = do
+runUplcEvalTests = runUplcEvalTestsAt "test-cases/uplc/evaluation"
+
+runUplcEvalTestsAt :: FilePath -> UplcEvaluator -> (FilePath -> Bool) -> (FilePath -> Bool) -> IO ()
+runUplcEvalTestsAt root eval expectedFailTests expectedBudgetFailTests = do
   let params = fromJust defaultCostModelParamsForTesting
       ingredients = includingOptions [Option (Proxy :: Proxy Format)] : defaultIngredients
   {- Parse the command-line options (in particular `--format`) up front, since the
@@ -538,7 +541,7 @@ runUplcEvalTests eval expectedFailTests expectedBudgetFailTests = do
       params
       expectedFailTests
       expectedBudgetFailTests
-      "test-cases/uplc/evaluation"
+      root
   defaultMainWithIngredients ingredients $ testGroup "UPLC evaluation tests" [tests]
 
 -- Flat/UPLC decoding conformance tests

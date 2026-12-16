@@ -1089,6 +1089,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
     | DefaultFunSemanticsVariantE
     | DefaultFunSemanticsVariantF
     | DefaultFunSemanticsVariantG
+    | DefaultFunSemanticsVariantH
     deriving stock (Eq, Ord, Enum, Bounded, Show, Generic)
     deriving anyclass (NFData, NoThunks)
 
@@ -1292,6 +1293,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           DefaultFunSemanticsVariantE -> consByteStringMeaning_V2
           DefaultFunSemanticsVariantF -> consByteStringMeaning_V1
           DefaultFunSemanticsVariantG -> consByteStringMeaning_V2
+          DefaultFunSemanticsVariantH -> consByteStringMeaning_V2
   toBuiltinMeaning _semvar SliceByteString =
     let sliceByteStringD :: Int -> Int -> CByteString -> BS.ByteString
         sliceByteStringD start n (CByteString xs) = BS.take n (BS.drop start xs)
@@ -1434,6 +1436,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           DefaultFunSemanticsVariantE -> appendStringMeaning_V2
           DefaultFunSemanticsVariantF -> appendStringMeaning_V2
           DefaultFunSemanticsVariantG -> appendStringMeaning_V2
+          DefaultFunSemanticsVariantH -> appendStringMeaning_V2
   -- See Note [Builtin semantics variants]
   toBuiltinMeaning semvar EqualsString =
     let costingFun
@@ -1463,6 +1466,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           DefaultFunSemanticsVariantE -> equalsStringMeaning_V2
           DefaultFunSemanticsVariantF -> equalsStringMeaning_V2
           DefaultFunSemanticsVariantG -> equalsStringMeaning_V2
+          DefaultFunSemanticsVariantH -> equalsStringMeaning_V2
   -- See Note [Builtin semantics variants]
   toBuiltinMeaning semvar EncodeUtf8 =
     let costingFun
@@ -1491,6 +1495,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           DefaultFunSemanticsVariantE -> encodeUtf8Meaning_V2
           DefaultFunSemanticsVariantF -> encodeUtf8Meaning_V2
           DefaultFunSemanticsVariantG -> encodeUtf8Meaning_V2
+          DefaultFunSemanticsVariantH -> encodeUtf8Meaning_V2
   toBuiltinMeaning _semvar DecodeUtf8 =
     let decodeUtf8D :: CByteString -> BuiltinResult Text
         decodeUtf8D (CByteString s)
@@ -1623,15 +1628,28 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
           nullListDenotation
           (runCostingFunOneArgument . paramNullList)
   -- Data
+  toBuiltinMeaning DefaultFunSemanticsVariantH ChooseData =
+    let choose :: Data -> a -> a -> a -> a -> a -> a -> a
+        choose d c m l i b v = case d of
+          Constr {} -> c
+          Map {} -> m
+          List {} -> l
+          I {} -> i
+          B {} -> b
+          V {} -> v
+        {-# INLINE choose #-}
+     in makeBuiltinMeaning choose $ \model d c m l i b _ ->
+          runCostingFunSixArguments (paramChooseData model) d c m l i b
   toBuiltinMeaning _semvar ChooseData =
-    let chooseDataDenotation :: Data -> a -> a -> a -> a -> a -> a
+    let chooseDataDenotation :: Data -> a -> a -> a -> a -> a -> BuiltinResult a
         chooseDataDenotation d xConstr xMap xList xI xB =
           case d of
-            Constr {} -> xConstr
-            Map {} -> xMap
-            List {} -> xList
-            I {} -> xI
-            B {} -> xB
+            Constr {} -> pure xConstr
+            Map {} -> pure xMap
+            List {} -> pure xList
+            I {} -> pure xI
+            B {} -> pure xB
+            V {} -> fail "chooseData: unsupported Value constructor"
         {-# INLINE chooseDataDenotation #-}
      in makeBuiltinMeaning
           chooseDataDenotation
@@ -2192,6 +2210,10 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
      in makeBuiltinMeaning
           valueContainsDenotation
           (runCostingFunTwoArguments . paramValueContains)
+  -- FIXME (https://github.com/IntersectMBO/plutus-private/issues/2545): H has no constant cost for
+  -- this builtin yet, so this charges the cost of the legacy builtin at size 1.
+  toBuiltinMeaning DefaultFunSemanticsVariantH ValueData =
+    makeBuiltinMeaning V $ \model _ -> runCostingFunOneArgument (paramValueData model) ()
   toBuiltinMeaning _semvar ValueData =
     let valueDataDenotation :: ValueTotalSize -> BuiltinResult Data
         valueDataDenotation (ValueTotalSize v) = Value.valueData v
@@ -2199,6 +2221,13 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni DefaultFun where
      in makeBuiltinMeaning
           valueDataDenotation
           (runCostingFunOneArgument . paramValueData)
+  -- FIXME (https://github.com/IntersectMBO/plutus-private/issues/2545): H has no constant cost for
+  -- this builtin yet, so this charges the cost of the legacy builtin at size 1.
+  toBuiltinMeaning DefaultFunSemanticsVariantH UnValueData =
+    let unwrap :: Data -> BuiltinResult Value
+        unwrap (V v) = pure v
+        unwrap _ = fail "unValueData: expected Value constructor"
+     in makeBuiltinMeaning unwrap $ \model _ -> runCostingFunOneArgument (paramUnValueData model) ()
   toBuiltinMeaning _semvar UnValueData =
     let unValueDataDenotation :: DataNodeCount -> BuiltinResult Value
         unValueDataDenotation (DataNodeCount d) = Value.unValueData d
@@ -2294,6 +2323,7 @@ builtinSemanticsVariantTable =
       DefaultFunSemanticsVariantE -> "E"
       DefaultFunSemanticsVariantF -> "F"
       DefaultFunSemanticsVariantG -> "G"
+      DefaultFunSemanticsVariantH -> "H"
 
 instance Pretty (BuiltinSemanticsVariant DefaultFun) where
   pretty = viaShow

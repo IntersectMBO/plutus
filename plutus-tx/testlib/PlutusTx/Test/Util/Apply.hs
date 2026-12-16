@@ -16,6 +16,7 @@ module PlutusTx.Test.Util.Apply
 import Prelude
 
 import PlutusCore qualified as PLC
+import PlutusCore.Builtin (BuiltinSemanticsVariant)
 import PlutusCore.Flat (Flat)
 import PlutusCore.Pretty (Pretty, PrettyBy, PrettyConst, RenderContext)
 import PlutusTx.Code
@@ -38,6 +39,7 @@ class CompiledCodeFuncToHask t r uni fun where
 instance
   {-# OVERLAPPING #-}
   ( PLC.Everywhere uni Flat
+  , Eq (BuiltinSemanticsVariant fun)
   , PLC.Everywhere uni PrettyConst
   , PLC.Closed uni
   , Flat fun

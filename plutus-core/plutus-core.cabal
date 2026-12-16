@@ -311,6 +311,7 @@ library
     PlutusCore.Pretty.PrettyConst
     PlutusCore.Pretty.Readable
     PlutusCore.Pretty.Utils
+    PlutusCore.Value.Internal
     Universe.Core
     UntypedPlutusCore.Analysis.Builtins
     UntypedPlutusCore.Analysis.Definitions
