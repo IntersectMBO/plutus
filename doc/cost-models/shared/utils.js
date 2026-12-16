@@ -770,7 +770,6 @@ function setupPolicyFilterPage({ slug, functionName, costModelName }) {
         borderwidth: 1
       },
       margin: { t: 60, b: 10, l: 10, r: 10 },
-      height: 700,
       paper_bgcolor: '#FAFAFA'
     }, plotConfig);
   }
@@ -790,6 +789,7 @@ function setupPolicyFilterPage({ slug, functionName, costModelName }) {
     costModelName,
     arity,
     argumentLabels: ['Policy list length (arg1)', 'Outer map depth (arg2)'],
+    minimumPlotHeight: 700,
     terms: ['p', 'L'],
     render(data) {
       ({ benchmarkData, costModel, overhead } = data);
@@ -1190,6 +1190,7 @@ function renderDataSources() {
  * @param {string} page.costModelName   Cost model key (camelCase, as in the JSON)
  * @param {number} page.arity           Number of arguments, for the Nop overhead
  * @param {string[]} page.argumentLabels Labels indexed by benchmark argument
+ * @param {number} [page.minimumPlotHeight] Minimum height of the plot area in pixels
  * @param {Function} page.render        Called with {benchmarkData, costModel, shippedModel,
  *                                      overhead, modelPredictions} on load and edit
  * @param {Function} page.setupControls Called once to wire plot-specific controls
@@ -1251,6 +1252,20 @@ function setupCostModelPage(page) {
   async function init() {
     renderNav(page.slug);
     renderFooter();
+
+    const frame = document.getElementById('plot-container');
+    if (page.minimumPlotHeight) {
+      frame.style.setProperty('--plot-min-height', `${page.minimumPlotHeight}px`);
+    }
+
+    // The sidebar can resize the plot frame without a window resize.
+    const resizeObserver = new ResizeObserver(() => {
+      const plot = document.getElementById('main-plot');
+      if (plot?.data && plot.offsetWidth && plot.offsetHeight) {
+        Plotly.Plots.resize(plot);
+      }
+    });
+    resizeObserver.observe(frame);
 
     const settings = loadSettings();
 

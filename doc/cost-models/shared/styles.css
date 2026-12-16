@@ -136,15 +136,19 @@ nav a.active {
 }
 
 #plot-container {
+  --frame-padding: 20px;
+  --frame-border: 2px;
+  position: relative;
   background-color: var(--plot-background);
-  border: 2px solid var(--border-gray);
+  border: var(--frame-border) solid var(--border-gray);
   border-radius: 8px;
-  padding: 20px;
-  min-height: 600px;
+  padding: var(--frame-padding);
+  min-height: calc(var(--plot-min-height, 600px) + 2 * (var(--frame-padding) + var(--frame-border)));
 }
 
 #main-plot {
-  min-height: 600px;
+  position: absolute;
+  inset: var(--frame-padding);
 }
 
 /* Info panel. Property and value share a line so the whole panel, editable coefficients
