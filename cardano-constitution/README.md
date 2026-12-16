@@ -91,6 +91,33 @@ This is the preferred method because, first, it does not require any prior Plutu
 and second, there can be extra sanity checks applied: e.g. when parsing/translating the JSON to `Config`
 or when using an external JSON schema validator.
 
+## Dijkstra configuration
+
+The default configuration follows the Dijkstra constitution draft v11, `constitution-draft-v11.md`.
+Its Blake2b-256 anchor-data hash (CIP-0120), from `cardano-cli hash anchor-data --file-text`, is
+`0caef103dc5996c6308e1cceb3911825d480fa552676277ef66b7481faea7cc2`.
+The parameter-update tags and list positions follow
+[the Dijkstra ledger CDDL at 1d78754a70](https://github.com/IntersectMBO/cardano-ledger/blob/1d78754a701073420ab1b36a315d487cbdba9153/eras/dijkstra/impl/cddl/data/dijkstra.cddl#L685).
+PARAM-01 limits updates to the parameters named in v11. Tag 38 accepts an unset pledge leverage.
+`maxEndorserBlockReferencesSize` (tag 45) accepts 15,000 through 600,000 bytes, inclusive.
+`maxEndorserBlockTxsSize` (tag 46) accepts 0 through 12,000,000 bytes, inclusive; zero switches Leios off.
+Its floor relative to `maxBlockBodySize` (MEBTS-02) needs the current parameter values, so the
+Constitutional Committee checks it, not the script.
+`maxEndorserBlockExecutionUnits` (tag 47) accepts 1 through 7,000,000,000 memory units and
+1 through 2,000,000,000,000 steps, inclusive.
+
+The reference-script and quorum bounds below include both endpoints.
+
+| Ledger tag | Draft v11 guardrails | Accepted range |
+| --- | --- | --- |
+| 33 | MFRS-08, MFRS-01a | 15–1,000 lovelace per byte |
+| 34 | MRSB-04, MRSB-03 | 409,600–1,572,864 bytes |
+| 35 | MRST-04, MRST-03 | 204,800–307,200 bytes |
+| 36 | RSCS-04, RSCS-03 | 23,040–28,160 bytes |
+| 37 | RSCM-02, RSCM-03 | 1.2–1.5 |
+| 44 | LQST-03, LQST-04 | 68%–90% of total active stake |
+| 48 | MRSEB-09, MRSEB-03 | 1,048,576–30,000,000 bytes |
+
 ## ChangedParameters Format
 
 In case of a `ParameterChange` governance action, the ledger will construct out of the proposed parameters, a `ChangedParameters` value,
@@ -204,6 +231,104 @@ we have to make explicit the ledger guarantees  that the test code needs to rely
 To keep things simple and uniform, we decided that the (random) testing infrastructure has to rely on
 the union (Sum) of the ledger guarantees required by all our current implementations, i.e. G01,G02.
 
+### Running the tests
+
+Run the commands in this README from the repository root, inside the repository's GHC 9.6 Nix
+shell. The package builds only with GHC 9.6.
+
+```sh
+nix develop .#ghc96
+```
+
+The ordinary suite contains the unit, golden and random tests of both implementations, and the
+fixed Dijkstra examples.
+
+```sh
+cabal test cardano-constitution:test:cardano-constitution-test --test-show-details=direct
+```
+
+To run only the fixed Dijkstra examples, which check each Dijkstra bound and the first value past
+it, select them by name.
+
+```sh
+cabal test cardano-constitution:test:cardano-constitution-test --test-show-details=direct \
+  --test-options='-p Dijkstra'
+```
+
+The configuration is compiled into the script, so a change to its bounds also changes the golden
+files. Review the failing golden tests, then accept the new output.
+
+```sh
+cabal test cardano-constitution:test:cardano-constitution-test --test-options='-p /Golden/ --accept'
+```
+
+### Config-driven property tests
+
+The optional `config-properties` suite runs **both single-parameter and multi-parameter tests**
+by default. It is built only with the `config-properties` flag.
+
+```sh
+cabal test cardano-constitution:test:config-properties -fconfig-properties --test-show-details=direct
+```
+
+This command runs the full property suite with a base of 500 samples, a 10× acceptance
+multiplier, and replay seed 42.
+
+```sh
+cabal test cardano-constitution:test:config-properties -fconfig-properties \
+  --test-show-details=direct \
+  --test-options='--quickcheck-tests=500 --accept-multiplier=10 --quickcheck-replay=42'
+```
+
+Omit `--quickcheck-replay` for fresh samples. To select tests or see generated values, replace
+the `--test-options` argument in that command with one of the following.
+
+| What to run | Argument |
+| --- | --- |
+| Single-parameter tests only | `--test-options='-p !/Multi-parameter/'` |
+| Multi-parameter proposals only | `--test-options='-p Multi-parameter'` |
+| One parameter by its JSON name | `--test-options='-p maxEndorserBlockTxsSize'` |
+| Show the inputs for one parameter in a short, reproducible run | `--test-options='-p maxEndorserBlockTxsSize --quickcheck-verbose --quickcheck-tests=3 --accept-multiplier=1 --quickcheck-replay=42'` |
+
+Filters also work alongside the full sampling and replay options.
+
+#### Coverage and sampling
+
+The suite reads `data/defaultConstitution.json` and tests every configured parameter and list
+component against the compiled sorted validator on the Plutus CEK machine. It computes the
+expected result independently from the JSON predicates using exact integer and rational arithmetic.
+By default, each randomly sampled accepted interval gets 3,000 examples and each randomly sampled
+rejected interval gets 300. The suite checks each exact boundary or excluded value directly. For a
+finite integer interval it checks every value if there are at most 300, or if the accepted sample
+budget covers the whole interval. The output labels these exhaustive checks with the number of
+integers tested. For a list-valued parameter it varies one component at a time and keeps the others
+valid. Separate cases cover optional values set and unset, zero and the gap below a positive range,
+unrestricted cost-model values, and unlisted parameter tags. Unlisted tags are drawn mostly from the
+gaps between configured tags and from just past the last one, since a uniform draw rarely reaches them.
+
+The `Multi-parameter proposals` group tests changes submitted together in one governance action.
+It checks every pair of configured parameters that have accepted values. For each pair it first
+checks that both valid changes pass together, then replaces either or both with an out-of-range
+value wherever one exists. Each such replacement must cause the entire proposal to fail.
+The suite also generates larger sets of valid changes and inserts a single invalid change between
+two valid tags to exercise the validator's traversal of the update.
+
+Use `--quickcheck-tests` for the base sample count and `--accept-multiplier` for the positive
+integer factor applied to acceptance-only properties (default 10). The multiplier also applies to
+unrestricted cost models and proposals containing only valid changes. Mixed accept/reject
+properties use the base count. Set the multiplier to 1 for equal random sample budgets. The total
+proportion of accepted examples depends on how many accepted and rejected intervals the config defines.
+
+For example, with a base of 500 and a multiplier of 10, `maxEndorserBlockTxsSize` gets
+5,000 samples inside its accepted positive interval, 500 in each rejected interval, and individual
+checks for zero and both endpoints. Increase the multiplier to 20 for 10,000 accepted samples.
+The suite runs offline and can exercise numeric values that the ledger's parameter types would
+reject before script evaluation.
+
+Each verdict uses all predicates on the field together. A stricter bound can therefore mask a
+redundant one. The fixed examples in the ordinary suite provide an independent check that the
+configured numbers match the intended policy.
+
 ## Repository layout
 
 - `src/Cardano/Constitution/Config/*` : types and instances for the `Config` ADT
@@ -217,25 +342,26 @@ the union (Sum) of the ledger guarantees required by all our current implementat
 
 ## Building the script
 
-We have created an executable `create-json-envelope` to ease the creation of a constitution script.
-This executable is disabled by default; to enable it, uncomment the related lines inside this repo's `cabal.project`:
+The executable `create-json-envelope` compiles the guardrail script with the configuration in
+`data/defaultConstitution.json`. It writes the script as a text envelope, ready to submit to the
+chain. Run these commands from the repository root, inside the Nix shell described in
+[Running the tests](#running-the-tests). The command writes the envelope next to the repository,
+so that it does not show up as an untracked file.
 
-```
--- Uncomment the following lines to make cardano-constitution:create-json-envelope buildable:True
---
--- package cardano-constitution
---   flags: +force-build
--- allow-newer: *:plutus-ledger-api
--- allow-older: *:nothunks
+```sh
+cabal run cardano-constitution:exe:create-json-envelope -- ../guardrails.plutus
 ```
 
-Then,
+Then compute the script hash.
 
-``` haskell
-cabal run cardano-constitution:create-json-envelope -- out.plutus
+```sh
+cardano-cli hash script --script-file ../guardrails.plutus
 ```
 
-will create `out.plutus` JSON file that contains the plutus code as-configured by `data/defaultConstitution.json`,
-ready to submit it to the chain.
-Normally any editing of `data/defaultConstitution.json` should be picked up by re-running `cabal run`;
-if not, use also `-fforce-recomp`.
+A New Constitution action sets this hash. Parameter-update and treasury-withdrawal proposals must
+then reference it. Record the hash with the commit and the GHC version used, since the compiler is
+the one input the commit does not pin.
+
+Edits to `data/defaultConstitution.json` are picked up automatically, because the file is a
+compile-time dependency. Edits that only change `$comment` fields leave the script and its hash
+unchanged.
