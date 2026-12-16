@@ -1100,6 +1100,20 @@ benchmark index-envs-bench
     , ral              ^>=0.2
     , random           >=1.2.0
 
+benchmark data-decode
+  import:         lang
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: bench/data-decode
+  main-is:        Main.hs
+  ghc-options:    -rtsopts
+  build-depends:
+    , base
+    , bytestring
+    , criterion
+    , deepseq
+    , plutus-core
+    , serialise
+
 -- broken for ral-0.2 conflicts with cardano-binary:recursion-schemes
 test-suite index-envs-test
   import:           lang
