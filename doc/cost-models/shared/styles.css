@@ -181,7 +181,7 @@ nav a.active {
 /* Property on the left, value flush right, one row per pair. */
 .info-panel dl {
   display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
+  grid-template-columns: fit-content(60%) minmax(0, 1fr);
   column-gap: 10px;
   row-gap: 3px;
   align-items: baseline;
