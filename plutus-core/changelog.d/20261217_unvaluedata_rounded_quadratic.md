@@ -1,3 +1,3 @@
 ### Changed
 
-- The CPU cost model of `unValueData` is fitted with its squared coefficient fixed at the whole picosecond it is rounded to, and with an intercept and slope that charge every benchmarked input at least its measured time net of the call overhead.
+- The CPU cost model of `unValueData` was refitted: its squared coefficient is first rounded up to 1 ps, and the other two coefficients are then chosen so that the charge is at least the measured time of every benchmark, excluding the call overhead. Inputs with five or more `Data` nodes now cost less.
