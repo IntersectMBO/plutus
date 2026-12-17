@@ -1343,9 +1343,9 @@
   "multiIndexArray": {
     "cpu": {
       "arguments": {
-        "c0": 326163,
-        "c1": 12304,
-        "c2": 2
+        "c0": 327865,
+        "c1": 14535,
+        "c2": 0
       },
       "type": "quadratic_in_y"
     },

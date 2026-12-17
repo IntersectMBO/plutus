@@ -19,8 +19,8 @@ Looking up a list of indices means walking that list, and the time to walk a
 list is not determined by its length alone, so execution time stops being
 predictable from the index count beyond some size.  We therefore limit the
 number of indices, and the cost model is fitted over exactly that range.
-Keeping the range short also lets a single quadratic follow the measurements
-closely across all of it, so a call is charged near what it costs.  The limit
+Keeping the range short also keeps the charge of a single cost model near what
+a call costs across all of it.  The limit
 is still far above realistic use, which reads tens of elements rather than
 thousands.  It may be raised once costing can bound the cost without it, but
 note that doing so would need a second variant of the builtin so that existing
