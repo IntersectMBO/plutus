@@ -232,6 +232,7 @@ library
     Prettyprinter.Custom
     Universe
     UntypedPlutusCore
+    UntypedPlutusCore.Analysis.Usages
     UntypedPlutusCore.AstSize
     UntypedPlutusCore.Check.Scope
     UntypedPlutusCore.Check.Uniques
@@ -312,7 +313,6 @@ library
     Universe.Core
     UntypedPlutusCore.Analysis.Builtins
     UntypedPlutusCore.Analysis.Definitions
-    UntypedPlutusCore.Analysis.Usages
     UntypedPlutusCore.Core.Instance
     UntypedPlutusCore.Core.Instance.Eq
     UntypedPlutusCore.Core.Instance.Flat

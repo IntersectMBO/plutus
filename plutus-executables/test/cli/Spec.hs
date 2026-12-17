@@ -127,6 +127,23 @@ runnableExampleTests =
         assertInfix "succInteger" out
     ]
 
+lintTests :: TestTree
+lintTests =
+  testGroup
+    "uplc lint"
+    [ testCase "suggests dropping an unused binding" $ do
+        out <- lint "[(lam x (con unit ())) (error)]"
+        assertInfix "Drop the unused binding 'x'." out
+    , testCase "suggests inlining a single-use binding" $ do
+        out <- lint "[(lam x (delay x)) (error)]"
+        assertInfix "Inline 'x' at its only use." out
+    , testCase "do not suggest inlining a multi-use binding" $ do
+        out <- lint "[(lam x (lam y [x x])) (con unit ())]"
+        out @?= ""
+    ]
+  where
+    lint term = runOkIn "uplc" ["lint"] ("(program 1.2.0 " <> term <> ")")
+
 constantCaseTests :: TestTree
 constantCaseTests =
   testGroup
@@ -191,5 +208,6 @@ main =
       , completionScriptTests
       , completionQueryTests
       , runnableExampleTests
+      , lintTests
       , constantCaseTests
       ]
