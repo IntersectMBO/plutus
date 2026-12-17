@@ -157,7 +157,7 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       delay M · N ⟶ error
 
   E-·-constr :
-      All Value Vs
+      All Value Vs               -- See Note [Value conditions for determinism]
    →  -------------------------
       constr i Vs · N ⟶ error
 
@@ -190,7 +190,7 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       error · N ⟶ error
 
   E-·₂ :
-      Value V
+      Value V                   -- See Note [Value conditions for determinism]
    →  -----------------
       V · error ⟶ error
 
@@ -199,13 +199,13 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       force error ⟶ error
 
   E-constr-here :
-      -------------------
+      -----------------------------
       constr i (error ∷ Ms) ⟶ error
 
   E-constr-there :
-      Value V
+      Value V                   -- See Note [Value conditions for determinism]
    →  constr i Ms ⟶ error
-   →  -------------------
+   →  -------------------------
       constr i (V ∷ Ms) ⟶ error
 
   E-case-error :
@@ -213,6 +213,11 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
       ---------------------
       case error Ms ⟶ error
 ```
+
+Note [Value conditions for determinism]
+
+In rules like E-·₂, there is a condition `Value V`, which is necessary.
+Otherwise there is no determinism property: ξ-·₁ could also apply on `M · error`.
 
 ## Determinism
 

@@ -18,8 +18,9 @@ open import RawU using (TmCon)
 open import Data.Product using (_,_; _×_ ; ∃)
 open import Data.Fin using (Fin; zero; suc)
 open import Data.Nat using (ℕ; zero; suc; _>_; _>?_)
+open import Data.Nat.Properties using (0≢1+n)
 open import Data.List using (List; _∷_; [])
-open import Data.List.Relation.Unary.All using (All)
+open import Data.List.Relation.Unary.All using (All; _∷_; [])
 open import Data.Maybe using (just; nothing; from-just)
 open import Data.Maybe.Properties using (just-injective)
 open import Agda.Builtin.Equality using (_≡_; refl)
@@ -28,119 +29,166 @@ open import Relation.Binary.PropositionalEquality.Core using (trans; _≢_; subs
 open import Data.Empty using (⊥)
 open import Function.Base using (case_of_)
 open import Untyped.CEK using (lookup?)
-open import VerifiedCompilation.UntypedViews using (isDelay?; isTerm?; isLambda?; isdelay; isterm; islambda)
-open import Untyped.Reduction using (want; no-builtin; sat; _⟶*_)
+open import VerifiedCompilation.UntypedViews
+open import Untyped.Reduction using (_⟶*_)
+open import Builtin using (signature)
+open import Builtin.Signature using (args♯; fv)
+
+private variable
+  n m i nf na : ℕ
+  M N V : n ⊢
+  Ms : List (n ⊢)
+  c : TmCon
+  b : Builtin
 ```
 ## Saturation
 
-The `sat` function is used to measure whether a builtin at the bottom of a
-sub-tree of `force` and applications is now saturated and ready to reduce.
+A term `M` is in `BApp M nf na` when it is built-in application (forced or
+applied to `Pure` terms), that still expects `nf` forces and `na` pure
+arguments. Note that this differs from `BApp` in `Semantics.Value`, which
+requires `Value` arguments.
 
 ```
-data Pure {n : ℕ} : (n ⊢) → Set where
-    force : {t : n ⊢} → Pure t → Pure (force (delay t))
+data Pure : (n ⊢) → Set
+data BApp : n ⊢ → (forces : ℕ) → (args : ℕ) → Set
 
-    constr : {i : ℕ} {xs : List (n ⊢)} → All Pure xs → Pure (constr i xs)
+data Pure where
+    force-delay :
+        Pure M
+     →  ----------------------
+        Pure (force (delay M))
 
-    -- This assumes there are no builtins with arity 0
-    -- Or, if there are, they can just be replaced by a
-    -- constant before this stage!
-    builtin : {b : Builtin} → Pure (builtin b)
+    β-redex :
+        Pure M
+     →  Pure N
+     →  ----------------
+        Pure ((ƛ M) · N)
 
-    -- To be pure, a term needs to be still unsaturated
-    -- after it has been force'd or had something applied
-    -- hence, unsat-builtin₀ and unsat-builtin₁ have
-    -- (suc (suc _)) requirements.
-    unsat-builtin₀ : {t : n ⊢} {a₀ a₁ : ℕ}
-            → sat t ≡ want (suc (suc a₀)) a₁
-            → Pure t
-            → Pure (force t)
+    constr :
+        (i : ℕ)
+     →  All Pure Ms
+     →  ------------------
+        Pure (constr i Ms)
 
-    -- unsat-builtin₀₋₁ handles the case where
-    -- we consume the last type argument but
-    -- still have some unsaturated term args.
-    unsat-builtin₀₋₁ : {t : n ⊢} {a₁ : ℕ}
-            → sat t ≡ want (suc zero) (suc a₁)
-            → Pure t
-            → Pure (force t)
+    bApp-force :
+        BApp (force M) nf (suc na)
+     →  --------------------------
+        Pure (force M)
 
-    unsat-builtin₁ : {t t₁ : n ⊢} {a₁ : ℕ}
-            → sat t ≡ want zero (suc (suc a₁))
-            → Pure t
-            → Pure t₁
-            → Pure (t · t₁)
+    bApp-· :
+        BApp (M · N) nf (suc na)
+     →  ------------------------
+        Pure (M · N)
 
-    -- This is deliberately not able to cover all applications
-    -- ƛ (error) · t -- not pure
-    -- ƛ ƛ (error) · t · n -- not pure
-    -- ƛ ƛ ( (` nothing) · (` just nothing) ) · (ƛ error) · t -- not pure
-    -- Double application is considered impure (Unknown) by
-    -- the Haskell implementation at the moment.
-    app : {l : suc n ⊢} {r : n ⊢}
-            → Pure l
-            → Pure r
-            → Pure ((ƛ l) · r)
+    bApp-builtin :
+        BApp (builtin {n = n} b) nf na
+     →  ------------------------------
+        Pure (builtin {n = n} b)
 
-    var : {v : Fin n} → Pure (` v)
-    delay : {t : n ⊢} → Pure (delay t)
-    ƛ : {t : (suc n) ⊢} → Pure (ƛ t)
-    con : {c : TmCon} → Pure (con c)
-    -- all `case` and `error` terms are considered impure.
 
-isPure? : {n : ℕ} → (t : n ⊢) → Dec (Pure t)
+    ` :
+        (v : Fin n)
+     →  -----------
+        Pure (` v)
 
-allPure? : {n : ℕ} → (ts : List (n ⊢)) → Dec (All Pure ts)
-allPure? [] = yes All.[]
-allPure? (t ∷ ts) with (isPure? t) ×-dec (allPure? ts)
-... | yes (p , ps) = yes (p All.∷ ps)
-... | no ¬p = no λ { (px All.∷ x) → ¬p (px , x) }
+    delay :
+        (M : n ⊢)
+     →  --------------
+        Pure (delay M)
 
-isPure? (` x) = yes var
-isPure? (ƛ t) = yes ƛ
-isPure? (l · r) with isLambda? (isTerm?) l
-... | yes (islambda (isterm l₁)) with (isPure? l₁) ×-dec (isPure? r)
-...   | yes (pl , pr) = yes (app pl pr)
-...   | no ¬pl-pr = no λ { (app pl pr) → ¬pl-pr (pl , pr) }
-isPure? (l · r) | no ¬lambda with sat l in sat-l
-... | no-builtin = no (λ { (unsat-builtin₁ sat-l₁ pl pr) → contradiction (trans (sym sat-l) sat-l₁) (λ ()) ; (app xx xx₁) → ¬lambda (islambda (isterm _)) })
-... | want zero zero = no (λ { (unsat-builtin₁ sat-l₁ xx xx₁) → contradiction ((trans (sym sat-l) sat-l₁)) (λ ()) })
-... | want zero (suc zero) = no (λ { (unsat-builtin₁ sat-l₁ xx xx₁) → contradiction ((trans (sym sat-l) sat-l₁)) (λ ()) })
-... | want (suc x) x₁ = no (λ { (unsat-builtin₁ sat-l₁ xx xx₁) → contradiction ((trans (sym sat-l) sat-l₁)) (λ ()) })
-... | want zero (suc (suc a₁)) with (isPure? l) ×-dec (isPure? r)
-...   | yes (pl , pr) = yes (unsat-builtin₁ sat-l pl pr)
-...   | no ¬pl-pr = no (λ { (unsat-builtin₁ x xx xx₁) → ¬pl-pr (xx , xx₁) })
-isPure? (force t) with isDelay? (isTerm?) t
-... | no ¬delay with sat t in sat-t
-...   | no-builtin = no (λ {
-                     (force xx) → ¬delay (isdelay (isterm _)) ;
-                     (unsat-builtin₀ sat-t₁ pt) → contradiction (trans (sym sat-t) sat-t₁) λ ();
-                     (unsat-builtin₀₋₁ sat-t₁ pt) → contradiction (trans (sym sat-t) sat-t₁) λ ()
-                     })
-...   | want zero x₁ = no λ {
-                     (unsat-builtin₀ sat-t₁ pt) → contradiction (trans (sym sat-t) sat-t₁) (λ ());
-                     (unsat-builtin₀₋₁ sat-t₁ pt) → contradiction (trans (sym sat-t) sat-t₁) λ ()
-                     }
-... | want (suc zero) zero = no λ {
-                     (unsat-builtin₀ sat-t₁ pt) → contradiction (trans (sym sat-t) sat-t₁) (λ ());
-                     (unsat-builtin₀₋₁ sat-t₁ pt) → contradiction (trans (sym sat-t) sat-t₁) λ ()
-                     }
-... | want (suc zero) (suc x₁) with isPure? t
-...    | no ¬pt = no λ { (unsat-builtin₀ x xx) → ¬pt xx ; (unsat-builtin₀₋₁ x xx) → ¬pt xx }
-...    | yes pt = yes (unsat-builtin₀₋₁ sat-t pt)
-isPure? (force t) | no ¬delay | want (suc (suc x)) x₁ with isPure? t
-...     | no ¬pt = no λ {(unsat-builtin₀ x pt) → ¬pt pt; (unsat-builtin₀₋₁ x xx) → ¬pt xx}
-...     | yes pt = yes (unsat-builtin₀ sat-t pt)
-isPure? (force t) | yes (isdelay (isterm tt)) with isPure? tt
-...    | yes p = yes (force p)
-...    | no ¬p = no λ { (force x) → ¬p x }
-isPure? (delay t) = yes delay
-isPure? (con x) = yes con
-isPure? (constr i xs) with allPure? xs
-... | yes pp = yes (constr pp)
-... | no ¬pp = no λ { (constr x) → ¬pp x }
-isPure? (case scrut ts) =  no λ ()
-isPure? (builtin b) = yes builtin
+    ƛ :
+        (M : suc n ⊢)
+     →  ----------
+        Pure (ƛ M)
+
+    con :
+        (c : TmCon)
+     →  --------------------
+        Pure {n = n} (con c)
+
+data BApp where
+  builtin :
+      (b : Builtin)
+   →  -------------------------------------------------------------
+      BApp (builtin {n} b) (fv (signature b)) (args♯ (signature b))
+
+  force :
+      BApp M (suc nf) (suc na)
+   →  --------------------------
+      BApp (force M) nf (suc na)
+
+  _·_ :
+      BApp M zero (suc na)
+   →  Pure N
+   →  --------------------
+      BApp (M · N) zero na
+
+isPure? : (M : n ⊢) → Dec (Pure M)
+isBApp? : (M : n ⊢) → Dec (∃ λ m → ∃ λ n → BApp M m (suc n))
+allPure? : (Ms : List (n ⊢)) → Dec (All Pure Ms)
+
+isPure? (` x) = yes (` x)
+isPure? (ƛ M) = yes (ƛ M)
+isPure? (delay M) = yes (delay M)
+isPure? (con c) = yes (con c)
+isPure? (constr i Ms)
+  with allPure? Ms
+... | yes PMs = yes (constr i PMs)
+... | no ¬PMs = no λ { (constr i PMs) → ¬PMs PMs }
+isPure? (case M Ms) = no λ ()
 isPure? error = no λ ()
+isPure? (builtin b) = yes (bApp-builtin (builtin b))
+
+isPure? (force M)
+  with (delay? ⋯) M
+
+isPure? .(force (delay N)) | yes (delay! (match! N))
+  with (isPure? N)
+... | yes PN = yes (force-delay PN)
+... | no ¬PN = no λ { (force-delay PN) → ¬PN PN
+                    ; (bApp-force (force ())) }
+isPure? (force M) | no ¬delay
+  with isBApp? M
+... | yes (suc _ , _ , BM) = yes (bApp-force (force BM))
+... | yes (zero , _ , BM) = no {! !}
+... | no ¬BM = no λ { (force-delay _) → ¬delay (delay! (match! _))
+                    ; (bApp-force (force BM)) → ¬BM (_ , _ , BM) }
+
+isPure? (M · N)
+  with (ƛ? ⋯) M
+isPure? (.(ƛ L) · N) | yes (ƛ! (match! L))
+  with isPure? L ×-dec isPure? N
+... | yes (PL , PN) = yes (β-redex PL PN)
+... | no ¬PL = no λ { (β-redex PL PN) → ¬PL (PL , PN)
+                    ; (bApp-· (() · _)) }
+isPure? (M · N) | no ¬ƛ
+  with isBApp? M ×-dec isPure? N
+... | yes ((0 , suc n , BM) , PN) = yes (bApp-· (BM · PN))
+... | yes ((_ , zero , BM) , PN) = {! !}
+... | no ¬BM·N = no λ { (β-redex x x₁) → ¬ƛ (ƛ! (match! _))
+                      ; (bApp-· BM·N) → {! !} }
+
+allPure? [] = yes []
+allPure? (t ∷ ts) with (isPure? t) ×-dec (allPure? ts)
+... | yes (p , ps) = yes (p ∷ ps)
+... | no ¬p = no λ { (px ∷ x) → ¬p (px , x) }
+
+isBApp? (M · N)
+  with isBApp? M ×-dec isPure? N
+... | yes ((0 , (suc n) , BM) , PN) = yes (_ , _ , BM · PN)
+... | no ¬BM×PN = {! !}
+isBApp? (force M)
+  with isBApp? M
+... | yes (_ , _ , BM) = yes {! !}
+... | no ¬BM = {! !}
+isBApp? (builtin b) = yes (_ , _ , builtin b)
+isBApp? (` x) = no λ ()
+isBApp? (ƛ M) = no λ ()
+isBApp? (delay M) = no λ ()
+isBApp? (con x) = no λ ()
+isBApp? (constr i xs) = no λ ()
+isBApp? (case M ts) = no λ ()
+isBApp? error = no λ ()
 ```
 
 ## Soundness of `Pure`
@@ -149,6 +197,11 @@ An open term is "pure" when closing it with an arbitrary value substitution
 (TODO: could be a closing one-hole context) terminates with a value.
 
 ```
+open import Untyped.RenamingSubstitution using (sub)
+open import Untyped.CEK using (env2sub)
+open import Untyped.Semantics.Value using (Value)
+open import Untyped.Reduction using (_⟶*_)
+
 data _⟶*ᵥ : n ⊢ → Set where
   reduce :
       (∀ ρ → sub (env2sub ρ) M ⟶* V)
