@@ -1276,8 +1276,8 @@
   "unValueData": {
     "cpu": {
       "arguments": {
-        "c0": 1000,
-        "c1": 128595,
+        "c0": 155402,
+        "c1": 96474,
         "c2": 1
       },
       "type": "quadratic_in_x"
