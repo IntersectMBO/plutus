@@ -382,7 +382,7 @@ library
     , satint
     , semigroups                  >=0.19.1
     , serialise
-    , some
+    , some                        >=1.0.5
     , template-haskell
     , text
     , th-lift

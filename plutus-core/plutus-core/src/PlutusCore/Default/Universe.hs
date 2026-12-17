@@ -334,6 +334,10 @@ instance HasUniApply DefaultUni where
 deriving stock instance Show (DefaultUni a)
 instance GShow DefaultUni where gshowsPrec = showsPrec
 
+-- 'EqP' is a superclass of 'GEq' since @some-1.1@ and it requires @forall a. Eq (DefaultUni a)@.
+instance Eq (DefaultUni a) where (==) = defaultEq
+instance EqP DefaultUni where eqp = defaultEq
+
 instance PrettyBy RenderContext (DefaultUni a) where
   prettyBy = inContextM $ \case
     DefaultUniInteger -> "integer"
