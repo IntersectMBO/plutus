@@ -884,7 +884,6 @@ runTimeEval (TimeEvalOptions inp ifmt semvar n raw) = do
     evaluate . force $
       UPLC.termMapNames (\(PLC.NamedDeBruijn _ i) -> PLC.NamedDeBruijn "" i) dbTerm
   let !evalCtx = mkDefaultEvalCtx semvar
-  performGC
   -- Store the term in an IORef so GHC cannot CSE/share the result of
   -- evaluateCekLikeInProd across iterations.
   termRef <- newIORef anonTerm
@@ -899,6 +898,7 @@ runTimeEval (TimeEvalOptions inp ifmt semvar n raw) = do
   let loop 0 !total = pure total
       loop k !total = do
         term' <- readIORef termRef
+        performGC
         t0 <- getCPUTime
         r <- evaluate (evaluateCekLikeInProd evalCtx (prog ^. UPLC.progVer) term')
         t1 <- getCPUTime
