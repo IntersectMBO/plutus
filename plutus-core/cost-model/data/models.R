@@ -959,13 +959,32 @@ modelFun <- function(path) {
 
     valueDataModel <- linearInX ("ValueData")
 
-    ## X wrapped with DataNodeCount
-    unValueDataModel   <- {
+    ## X wrapped with `DataNodeCount`.  Decoding visits each node once, but the
+    ## time per node grows with the size of the input, so a least-squares line
+    ## passes below the largest inputs and a least-squares parabola has a squared
+    ## coefficient below one picosecond, which the rounding to whole picoseconds
+    ## turns into 1.  The model is a line that charges every benchmarked input at
+    ## least its measured time net of the call overhead (`discard.overhead`): the
+    ## intercept is that time for the smallest input and the slope is the smallest
+    ## one that covers every other row.  The type stays
+    ## `quadratic_in_x` with a zero squared coefficient, which is the shape the
+    ## ledger already has for this builtin, so a change of parameters is enough to
+    ## deploy it.
+    unValueDataModel <- {
         fname <- "UnValueData"
         filtered <- data %>%
-            filter.and.check.nonempty(fname)
-        m <- lm(t ~ I(x_mem) + I(x_mem^2), filtered)
-        mk.result(m, "quadratic_in_x")
+            filter.and.check.nonempty (fname) %>%
+            discard.overhead ()
+        lo <- min (filtered$x_mem)
+        intercept <- max (filtered$t[filtered$x_mem == lo])
+        rest <- filtered[filtered$x_mem > lo, ]
+        slope <- max ((rest$t - intercept) / rest$x_mem)
+        m <- lm (t ~ I(x_mem) + I(x_mem^2), filtered)
+        ## ^ Supplies the coefficient names that `CreateBuiltinCostModel` looks up.
+        m$coefficients[["(Intercept)"]] <- intercept
+        m$coefficients[["I(x_mem)"]] <- slope
+        m$coefficients[["I(x_mem^2)"]] <- 0
+        mk.result (floor.intercept (m), "quadratic_in_x")
     }
     
     # Y wrapped with `TotalSize` (contained value size)
