@@ -13,8 +13,7 @@ main =
   getArgs >>= \case
     [file] ->
       writeCodeEnvelope
-        "*BE CAREFUL* that this is compiled from a release commit \
-        \of Plutus and not from master"
+        "Guardrails script for Dijkstra"
         defaultConstitutionCode
         file
     _ -> die "USAGE: create-json-envelope OUT_FILE"

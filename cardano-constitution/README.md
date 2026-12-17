@@ -91,6 +91,33 @@ This is the preferred method because, first, it does not require any prior Plutu
 and second, there can be extra sanity checks applied: e.g. when parsing/translating the JSON to `Config`
 or when using an external JSON schema validator.
 
+## Dijkstra configuration
+
+The default configuration follows CAP-12, the Cardano Constitution amendment for the Dijkstra hard fork.
+Its Blake2b-256 anchor-data hash (CIP-0120), from `cardano-cli hash anchor-data --file-text`, is
+`0caef103dc5996c6308e1cceb3911825d480fa552676277ef66b7481faea7cc2`.
+The parameter-update tags and list positions follow
+[the Dijkstra ledger CDDL at 1d78754a70](https://github.com/IntersectMBO/cardano-ledger/blob/1d78754a701073420ab1b36a315d487cbdba9153/eras/dijkstra/impl/cddl/data/dijkstra.cddl#L685).
+PARAM-01 limits updates to the parameters named in CAP-12. Tag 38 accepts an unset pledge leverage.
+`maxEndorserBlockReferencesSize` (tag 45) accepts 15,000 through 600,000 bytes, inclusive.
+`maxEndorserBlockTxsSize` (tag 46) accepts 0 through 12,000,000 bytes, inclusive; zero switches Leios off.
+Its floor relative to `maxBlockBodySize` (MEBTS-02) needs the current parameter values, so the
+Constitutional Committee checks it, not the script.
+`maxEndorserBlockExecutionUnits` (tag 47) accepts 1 through 7,000,000,000 memory units and
+1 through 2,000,000,000,000 steps, inclusive.
+
+The reference-script and quorum bounds below include both endpoints.
+
+| Ledger tag | CAP-12 guardrails | Accepted range |
+| --- | --- | --- |
+| 33 | MFRS-08, MFRS-01a | 15–1,000 lovelace per byte |
+| 34 | MRSB-04, MRSB-03 | 409,600–1,572,864 bytes |
+| 35 | MRST-04, MRST-03 | 204,800–307,200 bytes |
+| 36 | RSCS-04, RSCS-03 | 23,040–28,160 bytes |
+| 37 | RSCM-02, RSCM-03 | 1.2–1.5 |
+| 44 | LQST-03, LQST-04 | 68%–90% of total active stake |
+| 48 | MRSEB-09, MRSEB-03 | 1,048,576–30,000,000 bytes |
+
 ## ChangedParameters Format
 
 In case of a `ParameterChange` governance action, the ledger will construct out of the proposed parameters, a `ChangedParameters` value,
@@ -204,6 +231,39 @@ we have to make explicit the ledger guarantees  that the test code needs to rely
 To keep things simple and uniform, we decided that the (random) testing infrastructure has to rely on
 the union (Sum) of the ledger guarantees required by all our current implementations, i.e. G01,G02.
 
+### Running the tests
+
+Run the commands in this README from the repository root, inside the repository's GHC 9.6 Nix
+shell. The package builds only with GHC 9.6.
+
+```sh
+nix develop .#ghc96
+```
+
+The ordinary suite contains the unit, golden and random tests of both implementations, and the
+fixed Dijkstra examples. The random tests take their expected results from the model in
+`test/Helpers/Guardrail.hs`, which is written from the constitution text, not read from the
+configuration. It covers every configured parameter (tags 0 to 48); cost models are tested separately.
+
+```sh
+cabal test cardano-constitution:test:cardano-constitution-test --test-show-details=direct
+```
+
+To run only the fixed Dijkstra examples, which check each Dijkstra bound and the first value past
+it, select them by name.
+
+```sh
+cabal test cardano-constitution:test:cardano-constitution-test --test-show-details=direct \
+  --test-options='-p Dijkstra'
+```
+
+The configuration is compiled into the script, so a change to its bounds also changes the golden
+files. Review the failing golden tests, then accept the new output.
+
+```sh
+cabal test cardano-constitution:test:cardano-constitution-test --test-options='-p /Golden/ --accept'
+```
+
 ## Repository layout
 
 - `src/Cardano/Constitution/Config/*` : types and instances for the `Config` ADT
@@ -217,25 +277,26 @@ the union (Sum) of the ledger guarantees required by all our current implementat
 
 ## Building the script
 
-We have created an executable `create-json-envelope` to ease the creation of a constitution script.
-This executable is disabled by default; to enable it, uncomment the related lines inside this repo's `cabal.project`:
+The executable `create-json-envelope` compiles the guardrail script with the configuration in
+`data/defaultConstitution.json`. It writes the script as a text envelope, ready to submit to the
+chain. Run these commands from the repository root, inside the Nix shell described in
+[Running the tests](#running-the-tests). The command writes the envelope next to the repository,
+so that it does not show up as an untracked file.
 
-```
--- Uncomment the following lines to make cardano-constitution:create-json-envelope buildable:True
---
--- package cardano-constitution
---   flags: +force-build
--- allow-newer: *:plutus-ledger-api
--- allow-older: *:nothunks
+```sh
+cabal run cardano-constitution:exe:create-json-envelope -- ../guardrails.plutus
 ```
 
-Then,
+Then compute the script hash.
 
-``` haskell
-cabal run cardano-constitution:create-json-envelope -- out.plutus
+```sh
+cardano-cli hash script --script-file ../guardrails.plutus
 ```
 
-will create `out.plutus` JSON file that contains the plutus code as-configured by `data/defaultConstitution.json`,
-ready to submit it to the chain.
-Normally any editing of `data/defaultConstitution.json` should be picked up by re-running `cabal run`;
-if not, use also `-fforce-recomp`.
+A New Constitution action sets this hash. Parameter-update and treasury-withdrawal proposals must
+then reference it. Record the hash with the commit and the GHC version used, since the compiler is
+the one input the commit does not pin.
+
+Edits to `data/defaultConstitution.json` are picked up automatically, because the file is a
+compile-time dependency. Edits that only change `$comment` fields leave the script and its hash
+unchanged.
