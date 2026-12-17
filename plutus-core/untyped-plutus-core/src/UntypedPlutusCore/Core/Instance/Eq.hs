@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE ConstraintKinds #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE TypeOperators #-}
@@ -65,6 +66,9 @@ deriving stock instance
 
 instance HashableTermConstraints uni fun ann => Hashable (Term DeBruijn uni fun ann)
 
+-- For GHC 9.14 and later, some of these constraints are redundant, but earlier
+-- versions require them.
+#if __GLASGOW_HASKELL__ < 914
 deriving stock instance
   ( GEq uni
   , Closed uni
@@ -74,6 +78,14 @@ deriving stock instance
   , Eq (Term name uni fun ann)
   )
   => Eq (Program name uni fun ann)
+#else
+deriving stock instance
+  ( uni `Everywhere` Eq
+  , Eq ann
+  , Eq (Term name uni fun ann)
+  )
+  => Eq (Program name uni fun ann)
+#endif
 
 -- | Check equality of two 'Term's.
 eqTermM
