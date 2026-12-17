@@ -897,8 +897,8 @@ runTimeEval (TimeEvalOptions inp ifmt semvar n raw) = do
   -- longer to parse and so keep the process alive longer).
   let loop 0 !total = pure total
       loop k !total = do
-        performGC
         term' <- readIORef termRef
+        performGC
         t0 <- getCPUTime
         r <- evaluate (evaluateCekLikeInProd evalCtx (prog ^. UPLC.progVer) term')
         t1 <- getCPUTime
