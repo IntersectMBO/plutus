@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE TypeApplications #-}
@@ -55,6 +56,9 @@ deriving stock instance
   (GEq uni, Closed uni, uni `Everywhere` Eq, Eq ann)
   => Eq (Type TyDeBruijn uni ann)
 
+-- For GHC 9.14 and later, some of these constraints are redundant, but earlier
+-- versions require them.
+#if __GLASGOW_HASKELL__ < 914
 deriving stock instance
   ( GEq uni
   , Closed uni
@@ -64,6 +68,14 @@ deriving stock instance
   , Eq (Term tyname name uni fun ann)
   )
   => Eq (Program tyname name uni fun ann)
+#else
+deriving stock instance
+  ( uni `Everywhere` Eq
+  , Eq ann
+  , Eq (Term tyname name uni fun ann)
+  )
+  => Eq (Program tyname name uni fun ann)
+#endif
 
 type EqRenameOf ren a = HasUniques a => a -> a -> EqRename ren
 
