@@ -43,6 +43,8 @@ module Universe.Core
   , tryUniApply
   , GShow (..)
   , gshow
+  , EqP (..)
+  , OrdP (..)
   , GEq (..)
   , defaultEq
   , (:~:) (..)
@@ -57,11 +59,13 @@ import Control.DeepSeq
 import Control.Monad
 import Control.Monad.Trans.State.Strict
 import Data.Dependent.Sum
+import Data.EqP (EqP (..))
 import Data.GADT.Compare
 import Data.GADT.DeepSeq
 import Data.GADT.Show
 import Data.Hashable
 import Data.Kind
+import Data.OrdP (OrdP (..))
 import Data.Proxy
 import Data.Some.Newtype
 import Data.Type.Equality
@@ -750,7 +754,11 @@ instance (GShow uni, Closed uni, uni `Everywhere` Show) => Show (ValueOf uni a) 
   showsPrec pr (ValueOf uni x) =
     bring (Proxy @Show) uni $ ($(makeShowsPrec ''ValueOf)) pr (ValueOf (AG uni) x)
 
--------------------- 'Eq' / 'GEq'
+-------------------- 'Eq' / 'EqP' / 'GEq'
+
+-- 'EqP' is a superclass of 'GEq' since @some-1.1@.
+instance (GEq uni, Closed uni, uni `Everywhere` Eq) => EqP (ValueOf uni) where
+  eqp = defaultEq
 
 instance (GEq uni, Closed uni, uni `Everywhere` Eq) => GEq (ValueOf uni) where
   ValueOf uni1 x1 `geq` ValueOf uni2 x2 = do
@@ -764,7 +772,14 @@ instance GEq uni => Eq (SomeTypeIn uni) where
 instance (GEq uni, Closed uni, uni `Everywhere` Eq) => Eq (ValueOf uni a) where
   (==) = defaultEq
 
--------------------- 'Compare' / 'GCompare'
+-------------------- 'Compare' / 'OrdP' / 'GCompare'
+
+-- 'OrdP' is a superclass of 'GCompare' since @some-1.1@.
+instance
+  (GCompare uni, Closed uni, uni `Everywhere` Ord, uni `Everywhere` Eq)
+  => OrdP (ValueOf uni)
+  where
+  comparep = defaultCompare
 
 instance
   (GCompare uni, Closed uni, uni `Everywhere` Ord, uni `Everywhere` Eq)

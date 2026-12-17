@@ -45,6 +45,7 @@ import PlutusPrelude
 import UntypedPlutusCore qualified as UPLC
 import UntypedPlutusCore.Evaluation.Machine.Cek qualified as UPLC
 
+import Control.DeepSeq (NFData (..), rwhnf)
 import Control.Lens
 import Control.Monad (unless)
 import Control.Monad.Error.Lens
@@ -195,7 +196,15 @@ data EvaluationContext = EvaluationContext
   current language version. -}
   }
   deriving stock (Generic)
-  deriving anyclass (NFData, NoThunks)
+  deriving anyclass (NoThunks)
+
+{- Written by hand rather than derived, because deriving would use the deprecated
+@NFData (a -> b)@ instance for the function fields. Functions can only be evaluated to WHNF,
+which is all that instance ever did. Matching on the constructor positionally makes adding a
+field a compile error here, so this instance cannot silently fall out of date. -}
+instance NFData EvaluationContext where
+  rnf (EvaluationContext ledgerLang toCaser toSemVar machParsCache) =
+    rnf ledgerLang `seq` rwhnf toCaser `seq` rwhnf toSemVar `seq` rnf machParsCache
 
 {-|  Create an 'EvaluationContext' given all builtin semantics variants supported by the provided
 language version.

@@ -1,3 +1,4 @@
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE FunctionalDependencies #-}
@@ -80,6 +81,9 @@ deriving stock instance
   (Show tyname, Show name, Closed uni, Everywhere uni Show, Show fun, Show ann, GShow uni)
   => Show (NormCheckError tyname name uni fun ann)
 
+-- For GHC 9.14 and later, some of these constraints are redundant, but earlier
+-- versions require them.
+#if __GLASGOW_HASKELL__ < 914
 deriving stock instance
   ( Eq (Term tyname name uni fun ann)
   , Eq (Type tyname uni ann)
@@ -90,6 +94,15 @@ deriving stock instance
   , Eq ann
   )
   => Eq (NormCheckError tyname name uni fun ann)
+#else
+deriving stock instance
+  ( Eq (Term tyname name uni fun ann)
+  , Eq (Type tyname uni ann)
+  , uni `Everywhere` Eq
+  , Eq ann
+  )
+  => Eq (NormCheckError tyname name uni fun ann)
+#endif
 
 {-| This is needed for nice kind/type checking error messages. In some cases the type checker knows
 the exact type that an expression has to have for type checking to succeed (see any of
@@ -155,17 +168,41 @@ data Error uni fun ann
   | FreeVariableErrorE !FreeVariableError
   deriving stock (Generic, Functor)
 
+-- For GHC 9.14 and later, the 'Eq ParserError' constraint is redundant, but earlier
+-- versions require it.
+#if __GLASGOW_HASKELL__ < 914
 deriving stock instance
   (Eq fun, Eq ann, Closed uni, Everywhere uni Eq, GEq uni, Eq ParserError)
   => Eq (Error uni fun ann)
+#else
+deriving stock instance
+  (Eq fun, Eq ann, Closed uni, Everywhere uni Eq, GEq uni)
+  => Eq (Error uni fun ann)
+#endif
 
+-- For GHC 9.14 and later, the 'NFData ParserError' constraint is redundant, but earlier
+-- versions require it.
+#if __GLASGOW_HASKELL__ < 914
 deriving anyclass instance
   (NFData fun, NFData ann, Closed uni, Everywhere uni NFData, NFData ParserError)
   => NFData (Error uni fun ann)
+#else
+deriving anyclass instance
+  (NFData fun, NFData ann, Closed uni, Everywhere uni NFData)
+  => NFData (Error uni fun ann)
+#endif
 
+-- For GHC 9.14 and later, the 'Show ParserError' constraint is redundant, but earlier
+-- versions require it.
+#if __GLASGOW_HASKELL__ < 914
 deriving stock instance
   (Show fun, Show ann, Closed uni, Everywhere uni Show, GShow uni, Show ParserError)
   => Show (Error uni fun ann)
+#else
+deriving stock instance
+  (Show fun, Show ann, Closed uni, Everywhere uni Show, GShow uni)
+  => Show (Error uni fun ann)
+#endif
 
 instance Pretty SourcePos where
   pretty = pretty . sourcePosPretty
