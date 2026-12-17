@@ -97,18 +97,43 @@ if impl (ghc >= 9.14)
     location: https://github.com/snowleopard/alga
     tag: d4e43fb42db05413459fb2df493361d5a666588a
 
+if impl (ghc >= 9.14)
+  constraints:
+    , brick >= 2.10
+    , quickcheck-instances >= 0.4
+
+-- cabal-allow-newer begin
+if impl(ghc >= 9.14)
   allow-newer:
+    -- https://github.com/IntersectMBO/plutus/issues/7597
+    , aeson:OneTuple
+    , aeson:tagged
+    , bin:QuickCheck
     , canonical-json:containers
+    , cardano-crypto-class:crypton
     , cborg:base
     , cborg:containers
-    , config-ini:containers
-    , dependent-map:containers
     , dependent-sum:some
     , dictionary-sharing:containers
+    , fin:QuickCheck
+    , ghc-hs-meta:base
+    , ghc-hs-meta:ghc
+    , ghc-hs-meta:ghc-boot
+    , ghc-hs-meta:template-haskell
+    , indexed-traversable-instances:tagged
+    , hedgehog-quickcheck:QuickCheck
     , monad-control:transformers-compat
-    , ordered-containers:containers
+    , quickcheck-instances:QuickCheck
+    , quickcheck-instances:tagged
+    , ral:QuickCheck
+    , semialign:tagged
     , serialise:base
     , serialise:containers
     , serialise:time
+    , tasty-expected-failure:tagged
+    , tree-diff:QuickCheck
+    , tree-diff:tagged
+    , turtle:containers
     , turtle:time
     , with-utf8:base
+-- cabal-allow-newer end
