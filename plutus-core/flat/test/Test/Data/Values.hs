@@ -522,8 +522,10 @@ cafs =
   , NF seqNT
   , NF arr1
   , NF arr0
-  , NF longS
-  , NF unicodeStr
+  , -- instance NFData (a -> b) is deprecated.
+    -- See: https://github.com/haskell/deepseq/issues/16
+    -- , NF longS
+    NF unicodeStr
   , NF longBoolListT
   , NF longAsciiStrT
   , NF asciiTextT
