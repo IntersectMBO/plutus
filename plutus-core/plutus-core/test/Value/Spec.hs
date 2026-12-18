@@ -1,3 +1,4 @@
+{-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE ViewPatterns #-}
@@ -7,8 +8,11 @@
 module Value.Spec (tests) where
 
 import Codec.Serialise qualified as CBOR
+import Codec.Serialise.Decoding qualified as CBOR.Decoding
+import Control.Monad (replicateM)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as B
+import Data.ByteString.Lazy qualified as BSL
 import Data.Either
 import Data.Foldable qualified as F
 import Data.List.Extra (nubOrdOn, sortOn)
@@ -389,6 +393,84 @@ prop_flatRoundtrip v = Flat.unflat (Flat.flat v) === Right v
 prop_cborRoundtrip :: Value -> Property
 prop_cborRoundtrip v = CBOR.deserialiseOrFail (CBOR.serialise v) === Right v
 
+{-| The CBOR decoder of `Value` as it was before it checked the invariants in one pass: decode
+every entry, then validate them with `V.buildValueWith`. -}
+newtype ReferenceValue = ReferenceValue Value
+
+instance CBOR.Serialise ReferenceValue where
+  encode (ReferenceValue v) = CBOR.encode v
+  decode = do
+    outerLen <- CBOR.Decoding.decodeMapLen
+    outer <- replicateM outerLen $ do
+      currency <- key
+      innerLen <- CBOR.Decoding.decodeMapLen
+      inner <- replicateM innerLen ((,) <$> key <*> amount)
+      pure (currency, inner)
+    ReferenceValue <$> V.buildValueWith "reference" pure pure outer
+    where
+      key = maybe (fail "key") pure . V.k =<< CBOR.decode
+      amount = maybe (fail "quantity") pure . V.quantity =<< CBOR.decode
+
+-- | Both decoders accept the same inputs and return the same `Value`, caches included.
+sameAsReferenceDecoder :: BSL.ByteString -> Property
+sameAsReferenceDecoder bytes =
+  counterexample (show (BSL.unpack bytes)) $
+    either (const Nothing) Just (CBOR.deserialiseOrFail @Value bytes)
+      === either (const Nothing) (\(ReferenceValue v) -> Just v) (CBOR.deserialiseOrFail bytes)
+
+{-| Entries of a candidate value in stream order, possibly breaking any invariant: unsorted or
+repeated keys, keys longer than 32 bytes, empty inner maps, zero or out-of-range quantities. -}
+genRawValueEntries :: Gen [(ByteString, [(ByteString, Integer)])]
+genRawValueEntries = do
+  entries <- listOf ((,) <$> genKey <*> listOf ((,) <$> genKey <*> genAmount))
+  frequency
+    [ (1, pure entries)
+    , (1, pure (sortOn fst [(c, sortOn fst ts) | (c, ts) <- entries]))
+    , (1, pure (Map.toList (Map.toList <$> Map.fromList (fmap Map.fromList <$> entries))))
+    , -- The same entries with every invariant restored, so that about half the inputs are valid.
+      (3, pure (filter (not . null . snd) (fmap (filter validAsset) <$> canonical entries)))
+    ]
+  where
+    canonical = Map.toList . fmap Map.toList . Map.fromList . fmap (fmap Map.fromList) . filter validKey
+    validKey (key, _) = B.length key <= 32
+    validAsset asset@(_, q) = validKey asset && q /= 0 && isJust (V.quantity q)
+    genKey =
+      frequency
+        [ (8, B.pack <$> (chooseInt (0, 2) >>= \n -> vectorOf n (elements [0, 1, 255])))
+        , (1, B.pack <$> (chooseInt (31, 33) >>= \n -> vectorOf n arbitrary))
+        ]
+    limit = 2 ^ (127 :: Int) :: Integer
+    genAmount =
+      frequency
+        [ (8, chooseInteger (-3, 3))
+        , (2, elements [negate limit - 1, negate limit, limit - 1, limit, 2 ^ (64 :: Int)])
+        , (1, arbitrary)
+        ]
+
+encodeRawValueEntries :: [(ByteString, [(ByteString, Integer)])] -> BSL.ByteString
+encodeRawValueEntries entries =
+  CBOR.serialise (Map [(B c, Map [(B t, I q) | (t, q) <- tokens]) | (c, tokens) <- entries])
+
+prop_cborDecoderMatchesReference :: Property
+prop_cborDecoderMatchesReference =
+  checkCoverage . forAll genRawValueEntries $ \entries ->
+    let bytes = encodeRawValueEntries entries
+        accepted = isRight (CBOR.deserialiseOrFail @Value bytes)
+     in cover 20 accepted "accepted"
+          . cover 20 (not accepted) "rejected"
+          $ sameAsReferenceDecoder bytes
+            .&&. forAll (chooseInt (0, max 0 (fromIntegral (BSL.length bytes) - 1))) \n ->
+              sameAsReferenceDecoder (BSL.take (fromIntegral n) bytes)
+
+prop_cborDecoderMatchesReferenceOnCorruption :: Value -> Property
+prop_cborDecoderMatchesReferenceOnCorruption v =
+  let bytes = CBOR.serialise v
+   in forAll (chooseInt (0, fromIntegral (BSL.length bytes) - 1)) \i ->
+        forAll arbitrary \b ->
+          let (prefix, suffix) = BSL.splitAt (fromIntegral i) bytes
+           in sameAsReferenceDecoder (prefix <> BSL.cons b (BSL.drop 1 suffix))
+                .&&. sameAsReferenceDecoder (prefix <> BSL.cons b suffix)
+
 gen32BytesOrFewer :: Gen ByteString
 gen32BytesOrFewer = do
   len <- chooseInt (0, 32)
@@ -623,6 +705,31 @@ tests =
     [ testProperty
         "packUnpackRoundtrip"
         prop_packUnpackRoundtrip
+    , testCase "CBOR map, key and quantity header forms" $ do
+        let entry = [0x40, 0xa1, 0x40, 1]
+            prefix = [0xa1, 0x40, 0xa1, 0x40]
+            cases =
+              [ ("extended map length", True, [0xb8, 1] ++ entry)
+              , ("64-bit map length", True, [0xbb] ++ replicate 7 0 ++ [1] ++ entry)
+              , ("extended key length", True, [0xa1, 0x58, 0, 0xa1, 0x40, 1])
+              , ("extended integer", True, prefix ++ [0x18, 1])
+              , ("positive bignum", True, prefix ++ [0xc2, 0x49, 1] ++ replicate 8 0)
+              , ("indefinite map", False, [0xbf] ++ entry ++ [0xff])
+              , ("indefinite byte string key", False, [0xa1, 0x5f, 0xff, 0xa1, 0x40, 1])
+              ]
+        mapM_
+          ( \(label, expected, bytes) -> do
+              let input = BSL.pack bytes
+                  reference = (\(ReferenceValue v) -> v) <$> CBOR.deserialiseOrFail input
+                  actual = CBOR.deserialiseOrFail @Value input
+              assertEqual label expected (isRight reference)
+              assertEqual label (either (const Nothing) Just reference) (either (const Nothing) Just actual)
+          )
+          cases
+    , testProperty "CBOR decoder matches the reference decoder" prop_cborDecoderMatchesReference
+    , testProperty
+        "CBOR decoder matches the reference decoder on corrupted input"
+        prop_cborDecoderMatchesReferenceOnCorruption
     , testProperty "native Data size counts policies and assets" $ \v ->
         let policies = V.unpack v
             assets = sum (Map.size <$> Map.elems policies)
