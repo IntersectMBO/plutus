@@ -2,6 +2,7 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE GADTs #-}
+{-# LANGUAGE ImpredicativeTypes #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE RankNTypes #-}
@@ -22,6 +23,7 @@ import UntypedPlutusCore.Core.Type
 import Control.Lens
 import Control.Monad
 import Data.Proxy
+import GHC.Exts qualified as GHC
 import GHC.IsList (fromList)
 import PlutusCore.Flat
 import PlutusCore.Flat.Decoder
@@ -105,6 +107,7 @@ encodeTermTag = safeEncodeBits termTagWidth
 
 decodeTermTag :: Get Word8
 decodeTermTag = dBEBits8 termTagWidth
+{-# INLINE decodeTermTag #-}
 
 encodeTerm
   :: forall name uni fun ann
@@ -130,16 +133,55 @@ encodeTerm = \case
   Case ann arg cs ->
     encodeTermTag 9 <> encode ann <> encodeTerm arg <> encodeListWith encodeTerm (toList cs)
 
-decodeTerm
-  :: forall name uni fun ann
-   . (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
-  => (forall a. uni (Esc a) -> Get a)
+-- | A term decoder parameterized by the constant decoder, version and validation predicates.
+type TermDecoder name uni fun ann =
+  (forall a. uni (Esc a) -> Get a)
   -> Version
   -> (SomeTypeIn uni -> Maybe String)
   -> (fun -> Maybe String)
   -> (Int -> Maybe String)
   -> Get (Term name uni fun ann)
-decodeTerm decodeValue version constantPred builtinPred constrPred = go
+
+{- Note [Passing specialized functions in class dictionaries]
+A class lets polymorphic callers use a function optimized for the on-chain types.
+We mark the generic function (the worker) INLINE and use it as the on-chain instance's method.
+For example, the ledger gets its term decoder from this instance in @PlutusCore.Default.Flat@.
+
+    instance DecodeTerm FakeNamedDeBruijn DefaultUni DefaultFun () where
+      decodeTerm = GHC.inline decodeTermInline
+      {-# NOINLINE decodeTerm #-}
+
+Consider the branch of @decodeTermInline@ that handles an @Error@ term.
+
+    handleTerm 6 = Error <$> decode
+
+The call to @decode@ reads the annotation. What it reads depends on the annotation type.
+@GHC.inline@ inlines the worker here, where the annotation type is @()@. The Flat decoder
+for @()@ returns @()@ without reading any input. So once the decoder has read tag 6, it can
+return @Error ()@ immediately.
+
+NOINLINE on the instance method keeps the optimized code in the module that defines the instance.
+GHC still inlines the worker into the method and optimizes its body using that module's options.
+Here, @PlutusCore.Default.Flat@ sets @-O2@. Even if a caller uses different options, it calls
+the decoder compiled here. This gives us one place to set the options and check the code GHC
+generates for the on-chain decoder.
+
+The caller, @decodeProgram@, can stay polymorphic. It has a @DecodeTerm name uni fun ann@
+constraint and calls @decodeTerm@. When the ledger calls @decodeProgram@, it passes the
+dictionary for the instance above. That dictionary already contains the optimized decoder.
+
+When we specialize a function for on-chain use, that version goes in @PlutusCore/Default@.
+The class and worker stay together in the module that defines the operation.
+
+The default method uses @GHC.noinline decodeTermInline@ so the off-chain instances can share
+the generic decoder.
+-}
+
+decodeTermInline
+  :: forall name uni fun ann
+   . (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
+  => TermDecoder name uni fun ann
+decodeTermInline decodeValue version constantPred builtinPred constrPred = go
   where
     go = handleTerm =<< decodeTermTag
     handleTerm 0 = Var <$> decode <*> decode
@@ -185,6 +227,15 @@ decodeTerm decodeValue version constantPred builtinPred constrPred = go
           "'case' is not allowed before version 1.1.0, this program has version: " ++ (show $ pretty version)
       Case <$> decode <*> go <*> (fromList <$> decodeListWith go)
     handleTerm t = fail $ "Unknown term constructor tag: " ++ show t
+{-# INLINE decodeTermInline #-}
+
+-- See Note [Passing specialized functions in class dictionaries].
+class
+  (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name)) =>
+  DecodeTerm name uni fun ann
+  where
+  decodeTerm :: TermDecoder name uni fun ann
+  decodeTerm = GHC.noinline decodeTermInline
 
 sizeTerm
   :: forall name uni fun ann
@@ -233,7 +284,7 @@ encodeProgram (Program ann v t) = encode ann <> encode v <> encodeTerm t
 
 decodeProgram
   :: forall name uni fun ann
-   . (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
+   . DecodeTerm name uni fun ann
   => (forall a. uni (Esc a) -> Get a)
   -> (SomeTypeIn uni -> Maybe String)
   -> (fun -> Maybe String)
@@ -243,6 +294,7 @@ decodeProgram decodeValue constantPred builtinPred constrPred = do
   ann <- decode
   v <- decode
   Program ann v <$> decodeTerm decodeValue v constantPred builtinPred constrPred
+{-# INLINE decodeProgram #-}
 
 sizeProgram
   :: forall name uni fun ann
@@ -287,13 +339,7 @@ deriving newtype instance
 
 -- This instance does _not_ check for allowable builtins
 instance
-  ( Closed uni
-  , uni `Everywhere` Flat
-  , Flat fun
-  , Flat ann
-  , Flat name
-  , Flat (Binder name)
-  )
+  (DecodeTerm name uni fun ann, uni `Everywhere` Flat)
   => Flat (UnrestrictedProgram name uni fun ann)
   where
   encode (UnrestrictedProgram p) = encodeProgram p
