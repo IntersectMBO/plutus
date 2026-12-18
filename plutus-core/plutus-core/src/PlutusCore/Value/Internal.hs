@@ -47,8 +47,7 @@ import Codec.CBOR.Decoding qualified as CBOR
 import Codec.Serialise qualified as CBOR
 import Control.DeepSeq (NFData)
 import Control.Monad.Extra
-  ( replicateM
-  , unless
+  ( unless
   , when
   , whenJust
   )
@@ -112,10 +111,8 @@ instance Flat.Flat K where
 instance CBOR.Serialise K where
   encode (UnsafeK b) = CBOR.encode b
   {-# INLINE encode #-}
-  decode = do
-    b <- CBOR.decode
-    maybe (fail "Value key exceeds 32 bytes") pure (k b)
-  {-# INLINEABLE decode #-}
+  decode = decodeKeyCBOR
+  {-# INLINE decode #-}
 
 ----------------------------------------------------------------------------------------------------
 -- Quantity: Signed 128-bit Integer ----------------------------------------------------------------
@@ -128,12 +125,8 @@ newtype Quantity = UnsafeQuantity {unQuantity :: Integer}
 instance CBOR.Serialise Quantity where
   encode (UnsafeQuantity i) = CBOR.encode i
   {-# INLINE encode #-}
-  decode = do
-    i <- CBOR.decode
-    case quantity i of
-      Just q -> pure q
-      Nothing -> fail "Quantity out of signed 128-bit integer bounds"
-  {-# INLINEABLE decode #-}
+  decode = decodeQuantityCBOR
+  {-# INLINE decode #-}
 
 instance Flat.Flat Quantity where
   encode (UnsafeQuantity i) = Flat.encode i
@@ -262,15 +255,81 @@ instance Hashable Value where
 instance CBOR.Serialise Value where
   encode (Value v _ _ _ _) = CBOR.encode v
   {-# INLINE encode #-}
-  decode = do
-    outerLen <- CBOR.decodeMapLen
-    outer <- replicateM outerLen $ do
-      currency <- CBOR.decode
-      innerLen <- CBOR.decodeMapLen
-      inner <- replicateM innerLen ((,) <$> CBOR.decode <*> CBOR.decode)
-      pure (currency, inner)
-    buildValueWith "Value CBOR decoder" pure pure outer
+  decode = decodeValue
   {-# INLINE decode #-}
+
+-- Check ordering as keys arrive so the maps can be built linearly from descending lists.
+decodeValue :: forall s. CBOR.Decoder s Value
+decodeValue = do
+  count <- CBOR.decodeMapLen
+  if count <= 0
+    then pure empty
+    else do
+      currency <- decodeKeyCBOR
+      readPolicies count currency [] IntMap.empty 0 0 []
+  where
+    readPolicies !remaining !currency !outer !sizes !total !neg !negs = do
+      count <- CBOR.decodeMapLen
+      when (count <= 0) $ fail "Value CBOR decoder: empty inner map"
+      let finish !inner !innerNeg = do
+            let !outer' = (currency, inner) : outer
+                !sizes' = IntMap.insertWith (+) count 1 sizes
+                !total' = total + count
+                !neg' = neg + innerNeg
+                !negs' = if innerNeg == 0 then negs else (currency, innerNeg) : negs
+            if remaining == 1
+              then
+                pure $!
+                  Value
+                    (Map.fromDistinctDescList outer')
+                    sizes'
+                    total'
+                    neg'
+                    (Map.fromDistinctDescList negs')
+              else do
+                next <- orderedAfter "currency symbols" currency
+                readPolicies (remaining - 1) next outer' sizes' total' neg' negs'
+
+          readMore !left !previous !assets !innerNeg = do
+            token <- orderedAfter "token names" previous
+            q <- nonzeroQuantity
+            let !innerNeg' = innerNeg + negativeBit q
+                assets' = (token, q) : assets
+            if left == 1
+              then finish (Map.fromDistinctDescList assets') innerNeg'
+              else readMore (left - 1) token assets' innerNeg'
+
+      firstToken <- decodeKeyCBOR
+      q <- nonzeroQuantity
+      if count == 1
+        then finish (Map.singleton firstToken q) (negativeBit q)
+        else readMore (count - 1) firstToken [(firstToken, q)] (negativeBit q)
+
+    nonzeroQuantity :: CBOR.Decoder s Quantity
+    nonzeroQuantity = do
+      q <- decodeQuantityCBOR
+      when (q == zeroQuantity) $ fail "Value CBOR decoder: zero quantity"
+      pure q
+
+    negativeBit q = if q < zeroQuantity then 1 else 0
+
+    orderedAfter :: String -> K -> CBOR.Decoder s K
+    orderedAfter label previous = do
+      next <- decodeKeyCBOR
+      unless (previous < next) $ fail ("Value CBOR decoder: " ++ label ++ " not strictly ascending")
+      pure next
+
+decodeKeyCBOR :: CBOR.Decoder s K
+decodeKeyCBOR = do
+  b <- CBOR.decodeBytes
+  maybe (fail "Value key exceeds 32 bytes") pure (k b)
+{-# INLINE decodeKeyCBOR #-}
+
+decodeQuantityCBOR :: CBOR.Decoder s Quantity
+decodeQuantityCBOR = do
+  i <- CBOR.decodeInteger
+  maybe (fail "Quantity out of signed 128-bit integer bounds") pure (quantity i)
+{-# INLINE decodeQuantityCBOR #-}
 
 instance Flat.Flat Value where
   encode (Value v _ _ _ _) = Flat.encode v
