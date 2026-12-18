@@ -12,6 +12,7 @@ module PlutusCore.Builtin.Debug
   ) where
 
 import PlutusCore.Builtin.Elaborate as Export
+import PlutusCore.Builtin.HasConstant as Export (Evaluated)
 import PlutusCore.Builtin.Meaning as Export
 import PlutusCore.Builtin.Polymorphism as Export
 import PlutusCore.Core as Export
@@ -28,14 +29,14 @@ elaborateDebug fst
      -> TyVarRep ('TyNameRep "a" 0) -}
 elaborateDebug
   :: forall a j
-   . ElaborateFromTo DefaultUni 0 j (Term TyName Name DefaultUni DefaultFun ()) a
+   . ElaborateFromTo DefaultUni 0 j (Evaluated (Term TyName Name DefaultUni DefaultFun ())) a
   => a -> a
 elaborateDebug = id
 
 -- >>> :t makeBuiltinMeaningDebug $ \_ -> ()
 -- makeBuiltinMeaningDebug $ \_ -> ()
 --   :: Opaque
---        (Term TyName Name DefaultUni DefaultFun ())
+--        (Evaluated (Term TyName Name DefaultUni DefaultFun ()))
 --        (TyVarRep ('TyNameRep "a" 0))
 --      -> ()
 -- >>> :t makeBuiltinMeaningDebug False
@@ -109,6 +110,6 @@ elaborateDebug = id
 --         makeBuiltinMeaningDebug (undefined :: Opaque val (f Bool) -> ())
 makeBuiltinMeaningDebug
   :: forall a
-   . MakeBuiltinMeaning a (Term TyName Name DefaultUni DefaultFun ())
+   . MakeBuiltinMeaning a (Evaluated (Term TyName Name DefaultUni DefaultFun ()))
   => a -> a
 makeBuiltinMeaningDebug = id

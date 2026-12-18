@@ -60,7 +60,7 @@ instance
   prettyBy config (TermWith t x) = prettyBy config t <+> "~>" <+> prettyBy config x
 
 attachCoercedTerm
-  :: (Monad m, MakeKnown term a, PrettyConst a)
+  :: (Monad m, MakeKnown (Evaluated term) a, PrettyConst a)
   => GenT m a -> GenT m (TermWith term a)
 attachCoercedTerm a = do
   x <- a
@@ -78,7 +78,7 @@ attachCoercedTerm a = do
 -- | Update a typed built-ins generator by overwriting the generator for a certain built-in.
 updateTypedBuiltinGen
   :: forall a term m
-   . (Typeable a, MakeKnown term a, PrettyConst a, Monad m)
+   . (Typeable a, MakeKnown (Evaluated term) a, PrettyConst a, Monad m)
   => GenT m a
   -- ^ A new generator.
   -> TypedBuiltinGenT term m

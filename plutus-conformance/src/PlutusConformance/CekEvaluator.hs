@@ -22,7 +22,7 @@ import UntypedPlutusCore qualified as UPLC
 import UntypedPlutusCore.Evaluation.Machine.Cek
   ( CekEvaluationException
   , CekMachineCosts
-  , CekValue
+  , CekValueU
   , CountingSt (..)
   , ExBudgetMode
   , counting
@@ -36,7 +36,7 @@ this type (the latter's haddock says it "provides the same interface to the
 original CEK machine") so this is shared between the `haskell-conformance` and
 `haskell-steppable-conformance` test suites rather than being duplicated. -}
 mkCekEvaluator
-  :: ( UPLC.MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ())
+  :: ( UPLC.MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ())
        -> ExBudgetMode CountingSt DefaultUni DefaultFun
        -> UPLC.Term Name DefaultUni DefaultFun ()
        -> ( Either (CekEvaluationException Name DefaultUni DefaultFun) (UPLC.Term Name DefaultUni DefaultFun ())

@@ -190,47 +190,47 @@ We don't want this to get inlined in order for this definition not to appear
 faster than the used in production. Also see Note [noinline for saving on
 ticks]. -}
 defaultCekParametersA
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 defaultCekParametersA =
   MachineParameters def $
     noinline mkMachineVariantParameters DefaultFunSemanticsVariantA cekCostModelVariantA
 
 -- See Note [No inlining for MachineParameters]
 defaultCekParametersB
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 defaultCekParametersB =
   MachineParameters def $
     noinline mkMachineVariantParameters DefaultFunSemanticsVariantB cekCostModelVariantB
 
 -- See Note [No inlining for MachineParameters]
 defaultCekParametersC
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 defaultCekParametersC =
   MachineParameters def $
     noinline mkMachineVariantParameters DefaultFunSemanticsVariantC cekCostModelVariantC
 
 -- See Note [No inlining for MachineParameters]
 defaultCekParametersD
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 defaultCekParametersD =
   MachineParameters def $
     noinline mkMachineVariantParameters DefaultFunSemanticsVariantD cekCostModelVariantD
 
 -- See Note [No inlining for MachineParameters]
 defaultCekParametersE
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 defaultCekParametersE =
   MachineParameters def $
     noinline mkMachineVariantParameters DefaultFunSemanticsVariantE cekCostModelVariantE
 
 defaultCekParametersF
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 defaultCekParametersF =
   MachineParameters def $
     noinline mkMachineVariantParameters DefaultFunSemanticsVariantF cekCostModelVariantD
 
 defaultCekParametersG
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 defaultCekParametersG =
   MachineParameters def $
     noinline mkMachineVariantParameters DefaultFunSemanticsVariantG cekCostModelVariantE
@@ -260,7 +260,7 @@ defaultBuiltinsRuntimeForSemanticsVariant semvar =
 defaultCekParametersForVariant
   :: Typeable ann
   => BuiltinSemanticsVariant DefaultFun
-  -> MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  -> MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 defaultCekParametersForVariant = \case
   DefaultFunSemanticsVariantA -> defaultCekParametersA
   DefaultFunSemanticsVariantB -> defaultCekParametersB
@@ -289,7 +289,7 @@ defaultBuiltinsRuntimeForTesting
 defaultBuiltinsRuntimeForTesting = defaultBuiltinsRuntimeForSemanticsVariant DefaultFunSemanticsVariantG
 
 defaultCekParametersForTesting
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 defaultCekParametersForTesting = defaultCekParametersG
 
 defaultCekMachineCostsForTesting :: CekMachineCosts
@@ -456,7 +456,7 @@ unitCostBuiltinCostModel =
     }
 
 unitCekParameters
-  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValueU DefaultUni DefaultFun ann)
 unitCekParameters =
   -- See Note [noinline for saving on ticks].
   MachineParameters def $

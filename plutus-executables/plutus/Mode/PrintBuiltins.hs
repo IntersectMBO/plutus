@@ -31,13 +31,13 @@ portedImpl = do
     (\x -> putStr (printf "%-35s: %s\n" (show $ PP.pretty x) (show $ getSignature x)))
     builtins
   where
-    getSignature (PLC.toBuiltinMeaning @_ @_ @PlcTerm def -> PLC.BuiltinMeaning sch _ _) =
+    getSignature (PLC.toBuiltinMeaning @_ @_ @(PLC.Evaluated PlcTerm) def -> PLC.BuiltinMeaning sch _ _) =
       typeSchemeToSignature sch
 
-typeSchemeToSignature :: PLC.TypeScheme PlcTerm args res -> Signature
+typeSchemeToSignature :: PLC.TypeScheme (PLC.Evaluated PlcTerm) args res -> Signature
 typeSchemeToSignature = toSig []
   where
-    toSig :: [QVarOrType] -> PLC.TypeScheme PlcTerm args res -> Signature
+    toSig :: [QVarOrType] -> PLC.TypeScheme (PLC.Evaluated PlcTerm) args res -> Signature
     toSig acc =
       \case
         pR@PLC.TypeSchemeResult -> Signature acc (PLC.toTypeAst pR)

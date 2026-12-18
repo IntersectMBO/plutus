@@ -68,7 +68,7 @@ typecheckAnd
      , uni `Everywhere` ExMemoryUsage
      )
   => BuiltinSemanticsVariant fun
-  -> ( MachineParameters CekMachineCosts fun (CekValue uni fun ())
+  -> ( MachineParameters CekMachineCosts fun (CekValueU uni fun ())
        -> UPLC.Term Name uni fun ()
        -> a
      )
@@ -132,7 +132,7 @@ typecheckReadKnownCek
      , PrettyUni uni
      , Pretty fun
      , CaseBuiltin uni
-     , ReadKnown (UPLC.Term Name uni fun ()) a
+     , ReadKnown (Evaluated (UPLC.Term Name uni fun ())) a
      )
   => BuiltinSemanticsVariant fun
   -> CostingPart uni fun

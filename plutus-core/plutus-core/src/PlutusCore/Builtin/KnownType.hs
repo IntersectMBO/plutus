@@ -1,3 +1,4 @@
+{-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE BlockArguments #-}
 {-# LANGUAGE ConstraintKinds #-}
 {-# LANGUAGE DataKinds #-}
@@ -52,7 +53,7 @@ import Data.Either.Extras
 import Data.Functor.Identity
 import Data.Kind qualified as GHC
 import Data.String
-import GHC.Exts (inline, oneShot)
+import GHC.Exts (UnliftedType, inline, oneShot)
 import GHC.TypeLits
 import Prettyprinter
 import Text.PrettyBy.Internal
@@ -94,7 +95,7 @@ instance GEqL uni a => GEqL (LoopBreaker uni) a where
 
 {-| A constraint for \"@a@ is a 'ReadKnownIn' and 'MakeKnownIn' by means of being included
 in @uni@\". -}
-type KnownBuiltinTypeIn uni val a =
+type KnownBuiltinTypeIn uni (val :: UnliftedType) a =
   (HasConstantIn uni val, PrettyParens (SomeTypeIn uni), GEqL uni a, uni `HasTermLevel` a)
 
 {-| A constraint for \"@a@ is a 'ReadKnownIn' and 'MakeKnownIn' by means of being included
@@ -398,11 +399,11 @@ deriving via
     PrettyDefaultBy config (HeadSpine err a b) => PrettyBy config (HeadSpine err a b)
 
 -- See Note [Performance of ReadKnownIn and MakeKnownIn instances].
-class uni ~ UniOf val => MakeKnownIn uni val a where
+class uni ~ UniOf val => MakeKnownIn uni (val :: UnliftedType) a where
   {-| Convert a Haskell value to the corresponding PLC value.
   The inverse of 'readKnown'. -}
-  makeKnown :: a -> BuiltinResult val
-  default makeKnown :: KnownBuiltinType val a => a -> BuiltinResult val
+  makeKnown :: a -> BuiltinResultU val
+  default makeKnown :: KnownBuiltinType val a => a -> BuiltinResultU val
   -- Everything on evaluation path has to be strict in production, so in theory we don't need to
   -- force anything here. In practice however all kinds of weird things happen in tests and @val@
   -- can be non-strict enough to cause trouble here, so we're forcing the argument. Looking at the
@@ -411,13 +412,13 @@ class uni ~ UniOf val => MakeKnownIn uni val a where
   --
   -- Note that the value is only forced to WHNF, so care must be taken to ensure that every value
   -- of a type from the universe gets forced to NF whenever it's forced to WHNF.
-  makeKnown x = pure . fromValue $! x
+  makeKnown !x = BuiltinSuccessU (fromConstant (someValue x))
   {-# INLINE makeKnown #-}
 
 type MakeKnown val = MakeKnownIn (UniOf val) val
 
 -- See Note [Performance of ReadKnownIn and MakeKnownIn instances].
-class uni ~ UniOf val => ReadKnownIn uni val a where
+class uni ~ UniOf val => ReadKnownIn uni (val :: UnliftedType) a where
   {-| Convert a PLC value to the corresponding Haskell value.
   The inverse of 'makeKnown'. -}
   readKnown :: val -> ReadKnownM a
@@ -429,23 +430,24 @@ class uni ~ UniOf val => ReadKnownIn uni val a where
 type ReadKnown val = ReadKnownIn (UniOf val) val
 
 -- | Same as 'makeKnown', but allows for neither emitting nor storing the cause of a failure.
-makeKnownOrFail :: MakeKnownIn uni val a => a -> EvaluationResult val
+makeKnownOrFail :: MakeKnownIn uni (Evaluated val) a => a -> EvaluationResult val
 makeKnownOrFail x = case makeKnown x of
-  BuiltinSuccess val -> EvaluationSuccess val
-  BuiltinSuccessWithLogs _ val -> EvaluationSuccess val
-  BuiltinFailure _ _ -> EvaluationFailure
+  BuiltinSuccessU (Evaluated val) -> EvaluationSuccess val
+  BuiltinSuccessWithLogsU _ (Evaluated val) -> EvaluationSuccess val
+  BuiltinFailureU _ _ -> EvaluationFailure
 {-# INLINE makeKnownOrFail #-}
 
 -- | Same as 'readKnown', but the cause of a potential failure is the provided term itself.
 readKnownSelf
-  :: (ReadKnown val a, BuiltinErrorToEvaluationError structural operational)
+  :: (ReadKnown (Evaluated val) a, BuiltinErrorToEvaluationError structural operational)
   => val -> Either (ErrorWithCause (EvaluationError structural operational) val) a
 readKnownSelf val =
-  fromRightM (flip throwErrorWithCause val . builtinErrorToEvaluationError) $ readKnown val
+  fromRightM (flip throwErrorWithCause val . builtinErrorToEvaluationError) $
+    readKnown (Evaluated val)
 {-# INLINE readKnownSelf #-}
 
 instance MakeKnownIn uni val a => MakeKnownIn uni val (BuiltinResult a) where
-  makeKnown res = res >>= makeKnown
+  makeKnown res = bindBuiltinResultU res makeKnown
   {-# INLINE makeKnown #-}
 
 -- Catching 'EvaluationFailure' here would allow *not* to short-circuit when 'readKnown' fails
@@ -469,7 +471,7 @@ instance
   )
   => MakeKnownIn uni val (EvaluationResult a)
   where
-  makeKnown _ = throwError underTypeError
+  makeKnown _ = BuiltinFailureU mempty underTypeError
   {-# INLINE makeKnown #-}
 
 instance
@@ -482,17 +484,17 @@ instance
   {-# INLINE readKnown #-}
 
 instance HasConstantIn uni val => MakeKnownIn uni val (SomeConstant uni rep) where
-  makeKnown = coerceArg $ pure . fromConstant
+  makeKnown (SomeConstant c) = BuiltinSuccessU (fromConstant c)
   {-# INLINE makeKnown #-}
 
 instance HasConstantIn uni val => ReadKnownIn uni val (SomeConstant uni rep) where
-  readKnown = fmap SomeConstant #. asConstant
+  readKnown v = SomeConstant <$> asConstant v
   {-# INLINE readKnown #-}
 
 instance uni ~ UniOf val => MakeKnownIn uni val (Opaque val rep) where
-  makeKnown = coerceArg pure
+  makeKnown (Opaque v) = BuiltinSuccessU v
   {-# INLINE makeKnown #-}
 
 instance uni ~ UniOf val => ReadKnownIn uni val (Opaque val rep) where
-  readKnown = coerceArg pure
+  readKnown v = pure (Opaque v)
   {-# INLINE readKnown #-}

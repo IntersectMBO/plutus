@@ -41,7 +41,7 @@ getSampleTermValue
   :: ( uni ~ DefaultUni
      , fun ~ DefaultFun
      , KnownTypeAst TyName uni a
-     , MakeKnown (Term TyName Name uni fun ()) a
+     , MakeKnown (Evaluated (Term TyName Name uni fun ())) a
      )
   => TermGen a
   -> IO (TermWith (Term TyName Name uni fun ()) (EvaluationResult (Term TyName Name uni fun ())))
@@ -53,7 +53,7 @@ getSampleProgramAndValue
   :: ( uni ~ DefaultUni
      , fun ~ DefaultFun
      , KnownTypeAst TyName uni a
-     , MakeKnown (Term TyName Name uni fun ()) a
+     , MakeKnown (Evaluated (Term TyName Name uni fun ())) a
      )
   => TermGen a
   -> IO (Program TyName Name uni fun (), EvaluationResult (Term TyName Name uni fun ()))
@@ -67,7 +67,7 @@ printSampleProgramAndValue
   :: ( uni ~ DefaultUni
      , fun ~ DefaultFun
      , KnownTypeAst TyName uni a
-     , MakeKnown (Term TyName Name uni fun ()) a
+     , MakeKnown (Evaluated (Term TyName Name uni fun ())) a
      )
   => TermGen a -> IO ()
 printSampleProgramAndValue =
@@ -83,7 +83,7 @@ sampleProgramValueGolden
   :: ( uni ~ DefaultUni
      , fun ~ DefaultFun
      , KnownTypeAst TyName uni a
-     , MakeKnown (Term TyName Name uni fun ()) a
+     , MakeKnown (Evaluated (Term TyName Name uni fun ())) a
      )
   => String
   -- ^ @folder@
@@ -106,7 +106,7 @@ propEvaluate
   :: ( uni ~ DefaultUni
      , fun ~ DefaultFun
      , KnownTypeAst TyName uni a
-     , MakeKnown (Term TyName Name uni fun ()) a
+     , MakeKnown (Evaluated (Term TyName Name uni fun ())) a
      , PrettyPlc structural
      )
   => ( Term TyName Name uni fun ()

@@ -2,6 +2,7 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE DerivingVia #-}
+{-# LANGUAGE EmptyCase #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE InstanceSigs #-}
 {-# LANGUAGE LambdaCase #-}
@@ -213,7 +214,7 @@ instance tyname ~ TyName => KnownTypeAst tyname DefaultUni Void where
     a <- freshTyName "a"
     pure $ TyForall () a (Type ()) $ TyVar () a
 instance UniOf term ~ DefaultUni => MakeKnownIn DefaultUni term Void where
-  makeKnown = absurd
+  makeKnown x = case x of {}
 instance UniOf term ~ DefaultUni => ReadKnownIn DefaultUni term Void where
   readKnown _ = throwError $ structuralUnliftingError "Can't unlift to 'Void'"
 
@@ -373,7 +374,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni ExtensionFun where
     where
       -- The type signature is just for clarity, it's not required.
       unsafeCoercePlc :: Opaque val a -> Opaque val b
-      unsafeCoercePlc = Opaque . unOpaque
+      unsafeCoercePlc (Opaque v) = Opaque v
   toBuiltinMeaning _semvar UnsafeCoerceEl =
     makeBuiltinMeaning
       unsafeCoerceElPlc

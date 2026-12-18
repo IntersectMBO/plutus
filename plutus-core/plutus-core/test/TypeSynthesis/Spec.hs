@@ -2,9 +2,11 @@
 {-# LANGUAGE AllowAmbiguousTypes #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE StandaloneKindSignatures #-}
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnliftedDatatypes #-}
 
 module TypeSynthesis.Spec
   ( test_typecheck
@@ -13,6 +15,7 @@ module TypeSynthesis.Spec
 
 import PlutusPrelude
 
+import GHC.Exts (UnliftedType)
 import PlutusCore
 import PlutusCore.Builtin
 import PlutusCore.Default
@@ -165,6 +168,7 @@ test_typecheckDefaultFuns =
 {-| A value type to use in instantiated built-in signatures. We could use 'Term' or 'CekValue',
 but those have type parameters and look unwieldy in type signatures, so we define a dedicated
 value type to make golden tests more concise. -}
+type Val :: UnliftedType
 data Val = Val
 
 type instance UniOf Val = DefaultUni
