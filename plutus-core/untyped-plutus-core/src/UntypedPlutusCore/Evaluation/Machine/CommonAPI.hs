@@ -7,7 +7,7 @@
 module UntypedPlutusCore.Evaluation.Machine.CommonAPI
   ( -- * Running the machine
     runCek
-  , runCekDeBruijn
+  , RunCek (runCekDeBruijn)
   , runCekNoEmit
   , evaluateCek
   , evaluateCekNoEmit
@@ -24,7 +24,7 @@ module UntypedPlutusCore.Evaluation.Machine.CommonAPI
     -- * Costing
   , ExBudgetCategory (..)
   , CekBudgetSpender (..)
-  , ExBudgetMode (..)
+  , InitBudgeting (..)
   , StepKind (..)
   , CekExTally (..)
   , CountingSt (..)
@@ -64,6 +64,7 @@ import UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal
 
 import PlutusCore.Builtin
+import PlutusCore.Default.Cek ()
 import PlutusCore.Evaluation.Machine.MachineParameters
 import PlutusCore.Name.Unique
 import PlutusCore.Quote
@@ -71,14 +72,6 @@ import PlutusCore.Quote
 import Control.Monad.Except
 import Control.Monad.State
 import Data.Text (Text)
-
--- The type of the machine (runner function).
-type MachineRunner cost uni fun ann =
-  MachineParameters CekMachineCosts fun (CekValue uni fun ann)
-  -> ExBudgetMode cost uni fun
-  -> EmitterMode uni fun
-  -> NTerm uni fun ann
-  -> CekReport cost NamedDeBruijn uni fun
 
 {- Note [CEK runners naming convention]
 A function whose name ends in @NoEmit@ does not perform logging and so does not return any logs.
@@ -138,8 +131,7 @@ runCekNoEmit runner params mode =
 {-| Evaluate a term using a machine with logging enabled.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 evaluateCek
-  :: ThrowableBuiltins uni fun
-  => MachineRunner RestrictingSt uni fun ann
+  :: MachineRunner RestrictingSt uni fun ann
   -> EmitterMode uni fun
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
@@ -152,8 +144,7 @@ evaluateCek runner emitMode params =
 {-| Evaluate a term using a machine with logging disabled.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 evaluateCekNoEmit
-  :: ThrowableBuiltins uni fun
-  => MachineRunner RestrictingSt uni fun ann
+  :: MachineRunner RestrictingSt uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann
   -> Either (CekEvaluationException Name uni fun) (Term Name uni fun ())
@@ -162,7 +153,7 @@ evaluateCekNoEmit runner params = fst . runCekNoEmit runner params restrictingEn
 {-| Unlift a value using a machine.
 *THIS FUNCTION IS PARTIAL if the input term contains free variables* -}
 readKnownCek
-  :: (ThrowableBuiltins uni fun, ReadKnown (Term Name uni fun ()) a)
+  :: ReadKnown (Term Name uni fun ()) a
   => MachineRunner RestrictingSt uni fun ann
   -> MachineParameters CekMachineCosts fun (CekValue uni fun ann)
   -> Term Name uni fun ann

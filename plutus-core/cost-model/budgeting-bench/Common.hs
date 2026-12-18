@@ -24,10 +24,7 @@ import PlutusCore.MkPlc
   , mkIterInstNoAnn
   , mkTyBuiltin
   )
-import PlutusCore.Pretty
-  ( Pretty
-  , display
-  )
+import PlutusCore.Pretty (display)
 import UntypedPlutusCore as UPLC hiding
   ( Constr
   )
@@ -46,7 +43,6 @@ import Criterion.Main
   )
 import Data.Bifunctor (bimap)
 import Data.ByteString qualified as BS
-import Data.Typeable (Typeable)
 
 type PlainTerm uni fun = UPLC.Term Name uni fun ()
 
@@ -107,7 +103,7 @@ data Normaliser
   | NF
 
 benchWith
-  :: (Pretty fun, Typeable fun, NFData fun)
+  :: (RunCek RestrictingSt DefaultUni fun, NFData fun)
   => Normaliser
   -> MachineParameters CekMachineCosts fun (CekValue DefaultUni fun ())
   -> String
