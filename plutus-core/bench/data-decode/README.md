@@ -2,40 +2,38 @@
 
 ## Single-pass native decoder
 
-The two-pass baseline is the native decoder at `485e3c0343`. Both candidates checked
-invariants while consuming CBOR. The first used the existing key and quantity instances
-and an optional previous key. The second used specialized CBOR primitives and handled
-the first key separately. The integrated version shares the specialized primitives with
-the typeclass instances, builds singleton token maps directly and accumulates the other
-maps in descending order. Each policy updates its caches when its last asset is read.
+The single-pass decoder checks keys and quantities as it reads them, builds singleton
+token maps directly and updates the cached counts when it finishes each policy.
+The two-pass native baseline is `485e3c0343`.
 
-Mean elapsed ns per encoded byte, GHC 9.6.7, `-O1`, one pinned core. The mixed fixture
-has 64 policies, 544 assets, two-byte keys and both unit amounts and negative bignums.
-The native encoding adds a three-byte tag to the equivalent Data map.
+Criterion mean elapsed ns per encoded byte, GHC 9.6.7, `-O1`, one pinned core.
+All rows use two-byte keys. The uniform shapes are from the `scaling` group.
+The mixed fixture has 64 policies, 544 assets and both unit amounts and negative
+bignums. The native encoding adds a three-byte tag to the equivalent Data map.
 
-| Policies × assets per policy | Legacy Data map | Two-pass native | First candidate | Second candidate | Integrated |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 × 64 | 10.9 | 37.7 | 11.0 | 11.3 | 10.2 |
-| 64 × 1 | 12.3 | 41.6 | 10.9 | 9.8 | 10.0 |
-| 1 × 4096 | 14.6 | 49.7 | 11.9 | 10.8 | 11.0 |
-| 4096 × 1 | 27.2 | 76.1 | 11.3 | 11.7 | 11.2 |
-| Mixed | 7.9 | 25.8 | 8.1 | 7.6 | 7.5 |
+| Policies × assets per policy | Legacy Data map | Two-pass native | Single-pass native |
+| --- | ---: | ---: | ---: |
+| 1 × 64 | 10.9 | 37.7 | 10.2 |
+| 64 × 1 | 12.3 | 41.6 | 10.0 |
+| 1 × 4096 | 14.6 | 49.7 | 11.0 |
+| 4096 × 1 | 27.2 | 76.1 | 11.2 |
+| Mixed | 7.9 | 25.8 | 7.5 |
 
 Allocated bytes per encoded byte on the same successful reads:
 
-| Shape | Legacy Data map | Two-pass native | First candidate | Second candidate | Integrated |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 1 × 4096 | 174.0 | 314.1 | 110.1 | 112.1 | 96.1 |
-| 4096 × 1 | 187.0 | 381.1 | 127.0 | 96.0 | 101.0 |
-| Mixed | 109.3 | 191.4 | 74.4 | 71.5 | 65.6 |
+| Shape | Legacy Data map | Two-pass native | Single-pass native |
+| --- | ---: | ---: | ---: |
+| 1 × 4096 | 174.0 | 314.1 | 96.1 |
+| 4096 × 1 | 187.0 | 381.1 | 101.0 |
+| Mixed | 109.3 | 191.4 | 65.6 |
 
 Dropping the last byte from the mixed input reduced rejection time from 7.7 ns/byte
-(two-pass) to 6.3 ns/byte (integrated). Allocations were 64.6 and 64.3 bytes/byte,
-respectively. The integrated decoder also rejected both truncated 4096-entry shapes
+(two-pass) to 6.3 ns/byte (single-pass). Allocations were 64.6 and 64.3 bytes/byte,
+respectively. The single-pass decoder also rejected both truncated 4096-entry shapes
 faster than the two-pass baseline. In a separate process with the GC sampling settings
 below, peak live bytes on a valid 4096-policy input fell from 1,023,552 to 734,008.
 
-To reproduce the integrated mixed case inside the Nix shell:
+To reproduce the mixed case inside the Nix shell:
 
 ```sh
 cabal run bench:data-decode -- -L 0.15 --resamples 200 --regress allocated:iters -m prefix mixed +RTS -T
@@ -108,10 +106,9 @@ With the original two-pass decoder, valid V took 2.8–3.8 times as long per byt
 as Map. With one asset per policy, V rose from 41.7 to 69.5 ns/byte across the
 sweep. On truncated V, CBOR parsing failed before the map builder ran.
 
-For a decoded collection of keys and quantities, `buildValueWith` scans each
-policy and asset once. Ordering checks compare adjacent keys of at most 32
-bytes. It constructs the maps with `fromDistinctDescList` and updates an
-`IntMap` of size counts once per policy, with depth bounded by the machine
-word width. This bounds the builder's work linearly in the number of entries
+`decodeValue` visits each policy and asset once and compares adjacent keys of at
+most 32 bytes. It builds maps in linear time from their descending entries and
+updates the size-count `IntMap` once per policy, with depth bounded by the
+machine word width. This bounds the work of checking entries and building maps
 on a fixed machine. A bound for the complete wire decoder also needs to account
 for reading CBOR keys and integers before their Value bounds are checked.

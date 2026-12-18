@@ -705,6 +705,27 @@ tests =
     [ testProperty
         "packUnpackRoundtrip"
         prop_packUnpackRoundtrip
+    , testCase "CBOR map, key and quantity header forms" $ do
+        let entry = [0x40, 0xa1, 0x40, 1]
+            prefix = [0xa1, 0x40, 0xa1, 0x40]
+            cases =
+              [ ("extended map length", True, [0xb8, 1] ++ entry)
+              , ("64-bit map length", True, [0xbb] ++ replicate 7 0 ++ [1] ++ entry)
+              , ("extended key length", True, [0xa1, 0x58, 0, 0xa1, 0x40, 1])
+              , ("extended integer", True, prefix ++ [0x18, 1])
+              , ("positive bignum", True, prefix ++ [0xc2, 0x49, 1] ++ replicate 8 0)
+              , ("indefinite map", False, [0xbf] ++ entry ++ [0xff])
+              , ("indefinite byte string key", False, [0xa1, 0x5f, 0xff, 0xa1, 0x40, 1])
+              ]
+        mapM_
+          ( \(label, expected, bytes) -> do
+              let input = BSL.pack bytes
+                  reference = (\(ReferenceValue v) -> v) <$> CBOR.deserialiseOrFail input
+                  actual = CBOR.deserialiseOrFail @Value input
+              assertEqual label expected (isRight reference)
+              assertEqual label (either (const Nothing) Just reference) (either (const Nothing) Just actual)
+          )
+          cases
     , testProperty "CBOR decoder matches the reference decoder" prop_cborDecoderMatchesReference
     , testProperty
         "CBOR decoder matches the reference decoder on corrupted input"
