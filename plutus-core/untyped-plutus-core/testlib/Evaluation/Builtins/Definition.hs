@@ -180,15 +180,14 @@ test_Const =
     lhs === Right (Right c)
     lhs === rhs
 
-{-| Test that forcing a builtin accepting one type argument and no term arguments makes the
-builtin compute properly. -}
+-- | Forcing the builtin leaves it partial. Its final term argument produces the result.
 test_ForallFortyTwo :: TestTree
 test_ForallFortyTwo =
   testCase "ForallFortyTwo" $ do
-    let term = tyInst () (builtin () ForallFortyTwo) $ mkTyBuiltin @_ @() ()
-        lhs = typecheckEvaluateCekNoEmit def () term
-        rhs = Right $ EvaluationSuccess $ mkConstant @Integer () 42
-    lhs @?= rhs
+    let forced = tyInst () (builtin () ForallFortyTwo) $ mkTyBuiltin @_ @() ()
+        run = typecheckEvaluateCekNoEmit def ()
+    run forced @?= Right (EvaluationSuccess $ eraseTerm forced)
+    run (apply () forced (mkConstant () ())) @?= Right (EvaluationSuccess $ mkConstant @Integer () 42)
 
 {-| Test that a polymorphic built-in function doesn't subvert the CEK machine.
 See https://github.com/IntersectMBO/plutus/issues/1882 -}

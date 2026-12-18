@@ -40,7 +40,7 @@ elaborateDebug = id
 --      -> ()
 -- >>> :t makeBuiltinMeaningDebug False
 -- <interactive>:1:1: error: [GHC-64725]
---     • A built-in function must take at least one type or term argument
+--     • A built-in function must take at least one term argument
 --       ‘Bool’ is a built-in type so you can embed any of its values as a constant
 --       If you still want a built-in function, add a dummy ‘()’ argument
 --     • In the expression: makeBuiltinMeaningDebug False

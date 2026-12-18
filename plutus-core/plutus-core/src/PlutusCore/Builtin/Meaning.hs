@@ -12,6 +12,7 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 module PlutusCore.Builtin.Meaning where
@@ -34,7 +35,7 @@ import Data.Array
 import Data.Kind qualified as GHC
 import Data.Proxy
 import Data.Some.GADT
-import GHC.Exts (inline, lazy, oneShot)
+import GHC.Exts (RuntimeRep, TYPE, inline, lazy, oneShot)
 import GHC.TypeLits
 
 {-| Turn a list of Haskell types @args@ into a functional type ending in @res@.
@@ -180,7 +181,8 @@ with 'ToBinds' results in the following list of bindings:
     '[ 'Some ('TyNameRep "b" 1), 'Some ('TyNameRep "a" 0) ]
 
 'KnownMonotype' turns every argument that the Haskell denotation of a builtin receives into a
-'TypeSchemeArrow'/'BuiltinExpectArgument'. We extract the arguments from the type of the Haskell
+'TypeSchemeArrow', paired with 'BuiltinExpectFinalArgument' for the last argument and
+'BuiltinExpectArgument' for the others. We extract the arguments from the type of the Haskell
 denotation using the 'GetArgs' type family.
 
 Higher-kinded type variables are fully supported.
@@ -236,31 +238,40 @@ class KnownMonotype val args res where
     :: ReadKnownM (FoldArgs args res, FoldArgs args ExBudgetStream)
     -> BuiltinRuntime val
 
-{-| Once we've run out of term-level arguments, we return a
-'TypeSchemeResult'/'RuntimeSchemeResult'. -}
+-- | The last term argument saturates the builtin.
 instance
-  (Typeable res, KnownTypeAst TyName (UniOf val) res, MakeKnown val res)
-  => KnownMonotype val '[] res
+  ( Typeable arg
+  , KnownTypeAst TyName (UniOf val) arg
+  , MakeKnown val arg
+  , ReadKnown val arg
+  , Typeable res
+  , KnownTypeAst TyName (UniOf val) res
+  , MakeKnown val res
+  )
+  => KnownMonotype val '[arg] res
   where
-  knownMonotype = TypeSchemeResult
-
-  toMonoF =
-    either
-      -- Unlifting has failed and we don't care about costing at this point, since we're about
-      -- to terminate evaluation anyway, hence we put 'mempty' as the cost of the operation.
-      --
-      -- Note that putting the cost inside of 'BuiltinResult' is not an option, since forcing
-      -- the 'BuiltinResult' computation is exactly forcing the builtin application, which we
-      -- can't do before accounting for the cost of the application, i.e. the cost must be
-      -- outside of 'BuiltinResult'.
-      --
-      -- We could introduce a level of indirection and say that a 'BuiltinCostedResult' is
-      -- either a budgeting failure or a budgeting success with a cost and a 'BuiltinResult'
-      -- computation inside, but that would slow things down a bit and the current strategy is
-      -- reasonable enough.
-      builtinRuntimeFailure
-      (\(x, cost) -> BuiltinCostedResult cost $ makeKnown x)
+  knownMonotype = TypeSchemeArrow TypeSchemeResult
+  toMonoF = BuiltinExpectFinalArgument . withBuiltinArgument costedResult
   {-# INLINE toMonoF #-}
+
+costedResult :: MakeKnown val res => ReadKnownM (res, ExBudgetStream) -> BuiltinCostedResult val
+costedResult res =
+  case res of
+    -- Unlifting has failed and we don't care about costing at this point, since we're about
+    -- to terminate evaluation anyway, hence we put 'mempty' as the cost of the operation.
+    --
+    -- Note that putting the cost inside of 'BuiltinResult' is not an option, since forcing
+    -- the 'BuiltinResult' computation is exactly forcing the builtin application, which we
+    -- can't do before accounting for the cost of the application, i.e. the cost must be
+    -- outside of 'BuiltinResult'.
+    --
+    -- We could introduce a level of indirection and say that a 'BuiltinCostedResult' is
+    -- either a budgeting failure or a budgeting success with a cost and a 'BuiltinResult'
+    -- computation inside, but that would slow things down a bit and the current strategy is
+    -- reasonable enough.
+    Left err -> builtinRuntimeFailure err
+    Right (x, !cost) -> (# cost, makeKnown x #)
+{-# INLINE costedResult #-}
 
 {- Note [One-shotting runtime denotations]
 In @KnownMonotype val (arg ': args) res@ we 'oneShot' the runtime denotations. Otherwise GHC creates
@@ -287,54 +298,63 @@ needed in the end, but in that case we've got an evaluation failure and we're ab
 evaluation anyway, hence we care much more about optimizing the happy path.
 -}
 
--- | Every term-level argument becomes a 'TypeSchemeArrow'/'RuntimeSchemeArrow'.
+-- | A non-final argument leaves a partial builtin application.
 instance
   ( Typeable arg
   , KnownTypeAst TyName (UniOf val) arg
   , MakeKnown val arg
   , ReadKnown val arg
-  , KnownMonotype val args res
+  , KnownMonotype val (next ': args) res
   )
-  => KnownMonotype val (arg ': args) res
+  => KnownMonotype val (arg ': next ': args) res
   where
   knownMonotype = TypeSchemeArrow knownMonotype
 
-  -- See Note [One-shotting runtime denotations].
-  -- Grow the builtin application within the received action and recurse on the result.
-  toMonoF getBoth = BuiltinExpectArgument . oneShot $ \arg ->
-    -- The lazy application of 'toMonoF' ensures that unlifting of the argument will happen
-    -- upon full saturation and not before that. This is known as "operationally deferred
-    -- unlifting" (as opposed to "operationally immediate unlifting") or "call-by-name
-    -- unlifting" (as opposed to "call-by-value unlifting"). We do it this way to guarantee that
-    -- the cost of unlifting will be accounted for before unlifting is performed. If we did
-    -- unlifting eagerly here, this would make the node do work that is not accounted for until
-    -- full saturation is reached, which may never happen if the partial application is thrown
-    -- away.
-    --
-    -- The disadvantage of this approach is that @addInteger 42@ will always unlift @42@ upon
-    -- full saturation even if this partial application is saved to a variable. But the way
-    -- costing calibration benchmarks are set up, we always evaluate a single application, so
-    -- the cost of unlifting is included in the cost of the builtin regardless of whether
-    -- there's caching of unlifting or not. Hence the user pays for unlifting anyway and we can
-    -- prioritize safety over performance here.
-    --
-    -- 'oneShot' ensures that GHC doesn't attempt to pull stuff out of the builtin
-    -- implementation to create thunks. This would give us a "call-by-need" behavior, which may
-    -- sound enticing as it would give us both caching and operationally deferred unlifting, but
-    -- this comes at a cost of creating unnecessary thunks in the most common case where there's
-    -- no benefit from having caching as the builtin application is going to be computed only
-    -- once. So we choose the "call-by-name" behavior and 'oneShot' is what enables that.
-    oneShot (toMonoF @val @args @res) $ do
-      (f, exF) <- getBoth
-      -- Force the argument that gets passed to the denotation. This seems to help performance
-      -- a bit (possibly due to its impact on strictness analysis), plus this way we ensure
-      -- that if computing the argument throws an exception (isn't supposed to happen), we'll
-      -- catch it in tests.
-      !x <- readKnown arg
-      -- See Note [Strict application in runtime denotations].
-      let !exY = exF x
-      pure (f x, exY)
+  toMonoF = BuiltinExpectArgument . withBuiltinArgument (toMonoF @val @(next ': args) @res)
   {-# INLINE toMonoF #-}
+
+-- See Note [One-shotting runtime denotations].
+withBuiltinArgument
+  :: forall (rep :: RuntimeRep) (r :: TYPE rep) val arg a b
+   . ReadKnown val arg
+  => (ReadKnownM (a, b) -> r)
+  -> ReadKnownM (arg -> a, arg -> b)
+  -> val
+  -> r
+withBuiltinArgument k getBoth = oneShot $ \arg ->
+  -- The lazy application of the continuation ensures that unlifting of the argument will happen
+  -- upon full saturation and not before that. This is known as "operationally deferred
+  -- unlifting" (as opposed to "operationally immediate unlifting") or "call-by-name
+  -- unlifting" (as opposed to "call-by-value unlifting"). We do it this way to guarantee that
+  -- the cost of unlifting will be accounted for before unlifting is performed. If we did
+  -- unlifting eagerly here, this would make the node do work that is not accounted for until
+  -- full saturation is reached, which may never happen if the partial application is thrown
+  -- away.
+  --
+  -- The disadvantage of this approach is that @addInteger 42@ will always unlift @42@ upon
+  -- full saturation even if this partial application is saved to a variable. But the way
+  -- costing calibration benchmarks are set up, we always evaluate a single application, so
+  -- the cost of unlifting is included in the cost of the builtin regardless of whether
+  -- there's caching of unlifting or not. Hence the user pays for unlifting anyway and we can
+  -- prioritize safety over performance here.
+  --
+  -- 'oneShot' ensures that GHC doesn't attempt to pull stuff out of the builtin
+  -- implementation to create thunks. This would give us a "call-by-need" behavior, which may
+  -- sound enticing as it would give us both caching and operationally deferred unlifting, but
+  -- this comes at a cost of creating unnecessary thunks in the most common case where there's
+  -- no benefit from having caching as the builtin application is going to be computed only
+  -- once. So we choose the "call-by-name" behavior and 'oneShot' is what enables that.
+  oneShot k $ do
+    (f, exF) <- getBoth
+    -- Force the argument that gets passed to the denotation. This seems to help performance
+    -- a bit (possibly due to its impact on strictness analysis), plus this way we ensure
+    -- that if computing the argument throws an exception (isn't supposed to happen), we'll
+    -- catch it in tests.
+    !x <- readKnown arg
+    -- See Note [Strict application in runtime denotations].
+    let !exY = exF x
+    pure (f x, exY)
+{-# INLINE withBuiltinArgument #-}
 
 -- | A class that allows us to derive a polytype for a builtin.
 class KnownMonotype val args res => KnownPolytype (binds :: [Some TyNameRep]) val args res where
@@ -369,24 +389,24 @@ instance
   toPolyF = BuiltinExpectForce . toPolyF @binds @val @args @res
   {-# INLINE toPolyF #-}
 
--- | Ensure a built-in function is not nullary and throw a nice error otherwise.
-type ThrowOnBothEmpty :: [Some TyNameRep] -> [GHC.Type] -> Bool -> GHC.Type -> GHC.Constraint
-type family ThrowOnBothEmpty binds args isBuiltin a where
-  ThrowOnBothEmpty '[] '[] 'True a =
+-- | Ensure a built-in function is given a term argument and throw a nice error otherwise.
+type RequireTermArgument :: [GHC.Type] -> Bool -> GHC.Type -> GHC.Constraint
+type family RequireTermArgument args isBuiltin a where
+  RequireTermArgument '[] 'True a =
     TypeError
-      ( 'Text "A built-in function must take at least one type or term argument"
+      ( 'Text "A built-in function must take at least one term argument"
           ':$$: 'Text "‘"
             ':<>: 'ShowType a
             ':<>: 'Text "’ is a built-in type"
             ':<>: 'Text " so you can embed any of its values as a constant"
           ':$$: 'Text "If you still want a built-in function, add a dummy ‘()’ argument"
       )
-  ThrowOnBothEmpty '[] '[] 'False a =
+  RequireTermArgument '[] 'False a =
     TypeError
-      ( 'Text "A built-in function must take at least one type or term argument"
+      ( 'Text "A built-in function must take at least one term argument"
           ':$$: 'Text "To fix this error add a dummy ‘()’ argument"
       )
-  ThrowOnBothEmpty _ _ _ _ = ()
+  RequireTermArgument _ _ _ = ()
 
 {-| A function turned into a type class with exactly one fully general instance.
 We can't package up the constraints of 'makeBuiltinMeaning' (see the instance) into a type or
@@ -414,7 +434,7 @@ instance
   , binds ~ ToBinds uni '[] a
   , args ~ GetArgs a
   , a ~ FoldArgs args res
-  , ThrowOnBothEmpty binds args (IsBuiltin uni a) a
+  , RequireTermArgument args (IsBuiltin uni a) a
   , ElaborateFromTo uni 0 j val a
   , KnownPolytype binds val args res
   )

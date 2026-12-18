@@ -675,8 +675,8 @@ Elaboration machinery is able to look under 'BuiltinResult' even if there's a ty
 that does not appear anywhere else in the type signature, for example the type of the denotation in
 
     toBuiltinMeaning _ ErrorPrime =
-        let errorPrimeDenotation :: BuiltinResult a
-            errorPrimeDenotation = evaluationFailure
+        let errorPrimeDenotation :: () -> BuiltinResult a
+            errorPrimeDenotation () = builtinResultFailure
             {-# INLINE errorPrimeDenotation #-}
         in makeBuiltinMeaning
             errorPrimeDenotation
@@ -684,15 +684,15 @@ that does not appear anywhere else in the type signature, for example the type o
 
 is
 
-    forall a. BuiltinResult a
+    forall a. () -> BuiltinResult a
 
 which gets elaborated to
 
-    BuiltinResult (Opaque val Var0)
+    () -> BuiltinResult (Opaque val Var0)
 
 from which the final Plutus type of the builtin is computed:
 
-    all a. a
+    all a. unit -> a
 
 Read Note [How to add a built-in function: complicated cases] next.
 -}
