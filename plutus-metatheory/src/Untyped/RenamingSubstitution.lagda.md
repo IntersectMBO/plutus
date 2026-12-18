@@ -288,6 +288,10 @@ subList-comp : ∀{n m o}(g : Sub n m)(f : Sub m o)(xs : List (n ⊢))
              → subList (sub f ∘ g) xs ≡ subList f (subList g xs)
 sub-comp : ∀{n m o}(g : Sub n m)(f : Sub m o)(t : n ⊢)
   → sub (sub f ∘ g) t ≡ sub f (sub g t)
+    --- f         : Fin m → o ⊢
+    --- sub f     : m ⊢ → o ⊢
+    --- g         : Fin n → m ⊢
+    --- sub f ∘ g : Fin n → o ⊢
 sub-comp g f (` x)       = refl
 sub-comp g f (ƛ t)       =
   cong ƛ (trans (sub-cong (lifts-comp g f) t) (sub-comp (lifts g) (lifts f) t))
