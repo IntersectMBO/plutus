@@ -1,0 +1,2605 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml"
+><head
+  ><link rel="stylesheet" type="text/css" href="style.css"
+     /><script type="text/javascript" src="highlight.js"
+    ></script
+    ></head
+  ><body
+  ><pre
+    ><span class="hs-pragma"
+      >{-# LANGUAGE TemplateHaskell #-}</span
+      ><span
+      >
+</span
+      ><span id="line-2"
+      ></span
+      ><span class="hs-pragma"
+      >{-# OPTIONS_GHC -Wno-orphans #-}</span
+      ><span
+      >
+</span
+      ><span id="line-3"
+      ></span
+      ><span
+      >
+</span
+      ><span id="line-4"
+      ></span
+      ><span class="hs-keyword"
+      >module</span
+      ><span
+      > </span
+      ><span class="hs-identifier"
+      >PlutusTx.Ord</span
+      ><span
+      > </span
+      ><span class="hs-special"
+      >(</span
+      ><span class="annot"
+      ><a href="PlutusTx.Ord.Class.html#Ord"
+	><span class="hs-identifier"
+	  >Ord</span
+	  ></a
+	></span
+      ><span
+      > </span
+      ><span class="hs-special"
+      >(</span
+      ><span class="hs-glyph"
+      >..</span
+      ><span class="hs-special"
+      >)</span
+      ><span class="hs-special"
+      >,</span
+      ><span
+      > </span
+      ><span class="annot"
+      ><a href="https://hackage.haskell.org/package/ghc-prim-0.10.0/docs/src/GHC.Types.html#Ordering"
+	><span class="hs-identifier"
+	  >Ordering</span
+	  ></a
+	></span
+      ><span
+      > </span
+      ><span class="hs-special"
+      >(</span
+      ><span class="hs-glyph"
+      >..</span
+      ><span class="hs-special"
+      >)</span
+      ><span class="hs-special"
+      >,</span
+      ><span
+      > </span
+      ><span class="annot"
+      ><a href="PlutusTx.Ord.TH.html#deriveOrd"
+	><span class="hs-identifier"
+	  >deriveOrd</span
+	  ></a
+	></span
+      ><span class="hs-special"
+      >)</span
+      ><span
+      > </span
+      ><span class="hs-keyword"
+      >where</span
+      ><span
+      >
+</span
+      ><span id="line-5"
+      ></span
+      ><span
+      >
+</span
+      ><span id="line-6"
+      ></span
+      ><span class="hs-keyword"
+      >import</span
+      ><span
+      > </span
+      ><span class="annot"
+      ><a href="PlutusTx.Bool.html"
+	><span class="hs-identifier"
+	  >PlutusTx.Bool</span
+	  ></a
+	></span
+      ><span
+      >
+</span
+      ><span id="line-7"
+      ></span
+      ><span class="hs-keyword"
+      >import</span
+      ><span
+      > </span
+      ><span class="annot"
+      ><a href="PlutusTx.Either.html"
+	><span class="hs-identifier"
+	  >PlutusTx.Either</span
+	  ></a
+	></span
+      ><span
+      >
+</span
+      ><span id="line-8"
+      ></span
+      ><span class="hs-keyword"
+      >import</span
+      ><span
+      > </span
+      ><span class="annot"
+      ><a href="PlutusTx.Eq.html"
+	><span class="hs-identifier"
+	  >PlutusTx.Eq</span
+	  ></a
+	></span
+      ><span
+      > </span
+      ><span class="hs-special"
+      >(</span
+      ><span class="hs-special"
+      >)</span
+      ><span
+      >
+</span
+      ><span id="line-9"
+      ></span
+      ><span class="hs-keyword"
+      >import</span
+      ><span
+      > </span
+      ><span class="annot"
+      ><a href="PlutusTx.Ord.Class.html"
+	><span class="hs-identifier"
+	  >PlutusTx.Ord.Class</span
+	  ></a
+	></span
+      ><span
+      >
+</span
+      ><span id="line-10"
+      ></span
+      ><span class="hs-keyword"
+      >import</span
+      ><span
+      > </span
+      ><span class="annot"
+      ><a href="PlutusTx.Ord.TH.html"
+	><span class="hs-identifier"
+	  >PlutusTx.Ord.TH</span
+	  ></a
+	></span
+      ><span
+      >
+</span
+      ><span id="line-11"
+      ></span
+      ><span class="hs-keyword"
+      >import</span
+      ><span
+      > </span
+      ><span class="annot"
+      ><a href="https://hackage.haskell.org/package/base-4.18.3.0/docs/src/Prelude.html"
+	><span class="hs-identifier"
+	  >Prelude</span
+	  ></a
+	></span
+      ><span
+      > </span
+      ><span class="hs-special"
+      >(</span
+      ><span class="annot"
+      ><a href="https://hackage.haskell.org/package/base-4.18.3.0/docs/src/GHC.Maybe.html#Maybe"
+	><span class="hs-identifier"
+	  >Maybe</span
+	  ></a
+	></span
+      ><span
+      > </span
+      ><span class="hs-special"
+      >(</span
+      ><span class="hs-glyph"
+      >..</span
+      ><span class="hs-special"
+      >)</span
+      ><span class="hs-special"
+      >)</span
+      ><span
+      >
+</span
+      ><span id="line-12"
+      ></span
+      ><span
+      >
+</span
+      ><span id="line-13"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680174023"
+	><span id="local-6989586621680174030"
+	  ><span id="local-6989586621680174033"
+	    ><span id="local-6989586621680174036"
+	      ><span id="local-6989586621680174039"
+		><span id="local-6989586621680174042"
+		  ><span id="local-6989586621680174045"
+		    ><span class="hs-identifier"
+		      >deriveOrd</span
+		      ><span
+		      > </span
+		      ><span class="hs-special"
+		      >''</span
+		      ><span class="hs-special"
+		      >[</span
+		      ><span class="hs-special"
+		      >]</span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-14"
+      ></span
+      ><span id="local-6989586621680174058"
+      ><span id="local-6989586621680174060"
+	><span id="local-6989586621680174064"
+	  ><span id="local-6989586621680174067"
+	    ><span id="local-6989586621680174070"
+	      ><span id="local-6989586621680174073"
+		><span id="local-6989586621680174076"
+		  ><span class="hs-identifier"
+		    >deriveOrd</span
+		    ><span
+		    > </span
+		    ><span class="hs-special"
+		    >''</span
+		    ><span class="hs-identifier"
+		    >Bool</span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-15"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680174084"
+	><span id="local-6989586621680174087"
+	  ><span id="local-6989586621680174091"
+	    ><span id="local-6989586621680174094"
+	      ><span id="local-6989586621680174097"
+		><span id="local-6989586621680174100"
+		  ><span id="local-6989586621680174103"
+		    ><span class="hs-identifier"
+		      >deriveOrd</span
+		      ><span
+		      > </span
+		      ><span class="hs-special"
+		      >''</span
+		      ><span class="hs-identifier"
+		      >Maybe</span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-16"
+      ></span
+      ><span id="local-6989586621680173234"
+      ><span id="local-6989586621680173235"
+	><span id="local-6989586621680174115"
+	  ><span id="local-6989586621680174119"
+	    ><span id="local-6989586621680174123"
+	      ><span id="local-6989586621680174126"
+		><span id="local-6989586621680174129"
+		  ><span id="local-6989586621680174132"
+		    ><span id="local-6989586621680174135"
+		      ><span class="hs-identifier"
+			>deriveOrd</span
+			><span
+			> </span
+			><span class="hs-special"
+			>''</span
+			><span class="hs-identifier"
+			>Either</span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-17"
+      ></span
+      ><span id="local-6989586621680174145"
+      ><span id="local-6989586621680174147"
+	><span id="local-6989586621680174151"
+	  ><span id="local-6989586621680174154"
+	    ><span id="local-6989586621680174157"
+	      ><span id="local-6989586621680174160"
+		><span id="local-6989586621680174163"
+		  ><span class="hs-identifier"
+		    >deriveOrd</span
+		    ><span
+		    > </span
+		    ><span class="hs-special"
+		    >''</span
+		    ><span class="hs-identifier"
+		    >Ordering</span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-18"
+      ></span
+      ><span id="local-6989586621680174169"
+      ><span id="local-6989586621680174171"
+	><span id="local-6989586621680174175"
+	  ><span id="local-6989586621680174178"
+	    ><span id="local-6989586621680174181"
+	      ><span id="local-6989586621680174184"
+		><span id="local-6989586621680174187"
+		  ><span class="hs-identifier"
+		    >deriveOrd</span
+		    ><span
+		    > </span
+		    ><span class="hs-special"
+		    >''</span
+		    ><span class="hs-special"
+		    >(</span
+		    ><span class="hs-special"
+		    >)</span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-19"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680174197"
+	  ><span id="local-6989586621680174202"
+	    ><span id="local-6989586621680174206"
+	      ><span id="local-6989586621680174209"
+		><span id="local-6989586621680174212"
+		  ><span id="local-6989586621680174215"
+		    ><span id="local-6989586621680174218"
+		      ><span class="hs-identifier"
+			>deriveOrd</span
+			><span
+			> </span
+			><span class="hs-special"
+			>''</span
+			><span class="hs-special"
+			>(</span
+			><span class="hs-special"
+			>,</span
+			><span class="hs-special"
+			>)</span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-20"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680174234"
+	    ><span id="local-6989586621680174241"
+	      ><span id="local-6989586621680174245"
+		><span id="local-6989586621680174248"
+		  ><span id="local-6989586621680174251"
+		    ><span id="local-6989586621680174254"
+		      ><span id="local-6989586621680174257"
+			><span class="hs-identifier"
+			  >deriveOrd</span
+			  ><span
+			  > </span
+			  ><span class="hs-special"
+			  >''</span
+			  ><span class="hs-special"
+			  >(</span
+			  ><span class="hs-special"
+			  >,</span
+			  ><span class="hs-special"
+			  >,</span
+			  ><span class="hs-special"
+			  >)</span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-21"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680174277"
+	      ><span id="local-6989586621680174286"
+		><span id="local-6989586621680174290"
+		  ><span id="local-6989586621680174293"
+		    ><span id="local-6989586621680174296"
+		      ><span id="local-6989586621680174299"
+			><span id="local-6989586621680174302"
+			  ><span class="hs-identifier"
+			    >deriveOrd</span
+			    ><span
+			    > </span
+			    ><span class="hs-special"
+			    >''</span
+			    ><span class="hs-special"
+			    >(</span
+			    ><span class="hs-special"
+			    >,</span
+			    ><span class="hs-special"
+			    >,</span
+			    ><span class="hs-special"
+			    >,</span
+			    ><span class="hs-special"
+			    >)</span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-22"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680174326"
+		><span id="local-6989586621680174337"
+		  ><span id="local-6989586621680174341"
+		    ><span id="local-6989586621680174344"
+		      ><span id="local-6989586621680174347"
+			><span id="local-6989586621680174350"
+			  ><span id="local-6989586621680174353"
+			    ><span class="hs-identifier"
+			      >deriveOrd</span
+			      ><span
+			      > </span
+			      ><span class="hs-special"
+			      >''</span
+			      ><span class="hs-special"
+			      >(</span
+			      ><span class="hs-special"
+			      >,</span
+			      ><span class="hs-special"
+			      >,</span
+			      ><span class="hs-special"
+			      >,</span
+			      ><span class="hs-special"
+			      >,</span
+			      ><span class="hs-special"
+			      >)</span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-23"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680174381"
+		  ><span id="local-6989586621680174394"
+		    ><span id="local-6989586621680174398"
+		      ><span id="local-6989586621680174401"
+			><span id="local-6989586621680174404"
+			  ><span id="local-6989586621680174407"
+			    ><span id="local-6989586621680174410"
+			      ><span class="hs-identifier"
+				>deriveOrd</span
+				><span
+				> </span
+				><span class="hs-special"
+				>''</span
+				><span class="hs-special"
+				>(</span
+				><span class="hs-special"
+				>,</span
+				><span class="hs-special"
+				>,</span
+				><span class="hs-special"
+				>,</span
+				><span class="hs-special"
+				>,</span
+				><span class="hs-special"
+				>,</span
+				><span class="hs-special"
+				>)</span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-24"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680174442"
+		    ><span id="local-6989586621680174457"
+		      ><span id="local-6989586621680174461"
+			><span id="local-6989586621680174464"
+			  ><span id="local-6989586621680174467"
+			    ><span id="local-6989586621680174470"
+			      ><span id="local-6989586621680174473"
+				><span class="hs-identifier"
+				  >deriveOrd</span
+				  ><span
+				  > </span
+				  ><span class="hs-special"
+				  >''</span
+				  ><span class="hs-special"
+				  >(</span
+				  ><span class="hs-special"
+				  >,</span
+				  ><span class="hs-special"
+				  >,</span
+				  ><span class="hs-special"
+				  >,</span
+				  ><span class="hs-special"
+				  >,</span
+				  ><span class="hs-special"
+				  >,</span
+				  ><span class="hs-special"
+				  >,</span
+				  ><span class="hs-special"
+				  >)</span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-25"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680174509"
+		      ><span id="local-6989586621680174526"
+			><span id="local-6989586621680174530"
+			  ><span id="local-6989586621680174533"
+			    ><span id="local-6989586621680174536"
+			      ><span id="local-6989586621680174539"
+				><span id="local-6989586621680174542"
+				  ><span class="hs-identifier"
+				    >deriveOrd</span
+				    ><span
+				    > </span
+				    ><span class="hs-special"
+				    >''</span
+				    ><span class="hs-special"
+				    >(</span
+				    ><span class="hs-special"
+				    >,</span
+				    ><span class="hs-special"
+				    >,</span
+				    ><span class="hs-special"
+				    >,</span
+				    ><span class="hs-special"
+				    >,</span
+				    ><span class="hs-special"
+				    >,</span
+				    ><span class="hs-special"
+				    >,</span
+				    ><span class="hs-special"
+				    >,</span
+				    ><span class="hs-special"
+				    >)</span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-26"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680174582"
+			><span id="local-6989586621680174601"
+			  ><span id="local-6989586621680174605"
+			    ><span id="local-6989586621680174608"
+			      ><span id="local-6989586621680174611"
+				><span id="local-6989586621680174614"
+				  ><span id="local-6989586621680174617"
+				    ><span class="hs-identifier"
+				      >deriveOrd</span
+				      ><span
+				      > </span
+				      ><span class="hs-special"
+				      >''</span
+				      ><span class="hs-special"
+				      >(</span
+				      ><span class="hs-special"
+				      >,</span
+				      ><span class="hs-special"
+				      >,</span
+				      ><span class="hs-special"
+				      >,</span
+				      ><span class="hs-special"
+				      >,</span
+				      ><span class="hs-special"
+				      >,</span
+				      ><span class="hs-special"
+				      >,</span
+				      ><span class="hs-special"
+				      >,</span
+				      ><span class="hs-special"
+				      >,</span
+				      ><span class="hs-special"
+				      >)</span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-27"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680174661"
+			  ><span id="local-6989586621680174682"
+			    ><span id="local-6989586621680174686"
+			      ><span id="local-6989586621680174689"
+				><span id="local-6989586621680174692"
+				  ><span id="local-6989586621680174695"
+				    ><span id="local-6989586621680174698"
+				      ><span class="hs-identifier"
+					>deriveOrd</span
+					><span
+					> </span
+					><span class="hs-special"
+					>''</span
+					><span class="hs-special"
+					>(</span
+					><span class="hs-special"
+					>,</span
+					><span class="hs-special"
+					>,</span
+					><span class="hs-special"
+					>,</span
+					><span class="hs-special"
+					>,</span
+					><span class="hs-special"
+					>,</span
+					><span class="hs-special"
+					>,</span
+					><span class="hs-special"
+					>,</span
+					><span class="hs-special"
+					>,</span
+					><span class="hs-special"
+					>,</span
+					><span class="hs-special"
+					>)</span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-28"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680174746"
+			    ><span id="local-6989586621680174769"
+			      ><span id="local-6989586621680174773"
+				><span id="local-6989586621680174776"
+				  ><span id="local-6989586621680174779"
+				    ><span id="local-6989586621680174782"
+				      ><span id="local-6989586621680174785"
+					><span class="hs-identifier"
+					  >deriveOrd</span
+					  ><span
+					  > </span
+					  ><span class="hs-special"
+					  >''</span
+					  ><span class="hs-special"
+					  >(</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >,</span
+					  ><span class="hs-special"
+					  >)</span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-29"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680174837"
+			      ><span id="local-6989586621680174862"
+				><span id="local-6989586621680174866"
+				  ><span id="local-6989586621680174869"
+				    ><span id="local-6989586621680174872"
+				      ><span id="local-6989586621680174875"
+					><span id="local-6989586621680174878"
+					  ><span class="hs-identifier"
+					    >deriveOrd</span
+					    ><span
+					    > </span
+					    ><span class="hs-special"
+					    >''</span
+					    ><span class="hs-special"
+					    >(</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >,</span
+					    ><span class="hs-special"
+					    >)</span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-30"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680174934"
+				><span id="local-6989586621680174961"
+				  ><span id="local-6989586621680174965"
+				    ><span id="local-6989586621680174968"
+				      ><span id="local-6989586621680174971"
+					><span id="local-6989586621680174974"
+					  ><span id="local-6989586621680174977"
+					    ><span class="hs-identifier"
+					      >deriveOrd</span
+					      ><span
+					      > </span
+					      ><span class="hs-special"
+					      >''</span
+					      ><span class="hs-special"
+					      >(</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >,</span
+					      ><span class="hs-special"
+					      >)</span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-31"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680175037"
+				  ><span id="local-6989586621680175066"
+				    ><span id="local-6989586621680175070"
+				      ><span id="local-6989586621680175073"
+					><span id="local-6989586621680175076"
+					  ><span id="local-6989586621680175079"
+					    ><span id="local-6989586621680175082"
+					      ><span class="hs-identifier"
+						>deriveOrd</span
+						><span
+						> </span
+						><span class="hs-special"
+						>''</span
+						><span class="hs-special"
+						>(</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>,</span
+						><span class="hs-special"
+						>)</span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-32"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680175146"
+				    ><span id="local-6989586621680175177"
+				      ><span id="local-6989586621680175181"
+					><span id="local-6989586621680175184"
+					  ><span id="local-6989586621680175187"
+					    ><span id="local-6989586621680175190"
+					      ><span id="local-6989586621680175193"
+						><span class="hs-identifier"
+						  >deriveOrd</span
+						  ><span
+						  > </span
+						  ><span class="hs-special"
+						  >''</span
+						  ><span class="hs-special"
+						  >(</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >,</span
+						  ><span class="hs-special"
+						  >)</span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-33"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680175261"
+				      ><span id="local-6989586621680175294"
+					><span id="local-6989586621680175298"
+					  ><span id="local-6989586621680175301"
+					    ><span id="local-6989586621680175304"
+					      ><span id="local-6989586621680175307"
+						><span id="local-6989586621680175310"
+						  ><span class="hs-identifier"
+						    >deriveOrd</span
+						    ><span
+						    > </span
+						    ><span class="hs-special"
+						    >''</span
+						    ><span class="hs-special"
+						    >(</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >,</span
+						    ><span class="hs-special"
+						    >)</span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-34"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680175382"
+					><span id="local-6989586621680175417"
+					  ><span id="local-6989586621680175421"
+					    ><span id="local-6989586621680175424"
+					      ><span id="local-6989586621680175427"
+						><span id="local-6989586621680175430"
+						  ><span id="local-6989586621680175433"
+						    ><span class="hs-identifier"
+						      >deriveOrd</span
+						      ><span
+						      > </span
+						      ><span class="hs-special"
+						      >''</span
+						      ><span class="hs-special"
+						      >(</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >,</span
+						      ><span class="hs-special"
+						      >)</span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-35"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680175509"
+					  ><span id="local-6989586621680175546"
+					    ><span id="local-6989586621680175550"
+					      ><span id="local-6989586621680175553"
+						><span id="local-6989586621680175556"
+						  ><span id="local-6989586621680175559"
+						    ><span id="local-6989586621680175562"
+						      ><span class="hs-identifier"
+							>deriveOrd</span
+							><span
+							> </span
+							><span class="hs-special"
+							>''</span
+							><span class="hs-special"
+							>(</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>,</span
+							><span class="hs-special"
+							>)</span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-36"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680173631"
+					  ><span id="local-6989586621680175642"
+					    ><span id="local-6989586621680175681"
+					      ><span id="local-6989586621680175685"
+						><span id="local-6989586621680175688"
+						  ><span id="local-6989586621680175691"
+						    ><span id="local-6989586621680175694"
+						      ><span id="local-6989586621680175697"
+							><span class="hs-identifier"
+							  >deriveOrd</span
+							  ><span
+							  > </span
+							  ><span class="hs-special"
+							  >''</span
+							  ><span class="hs-special"
+							  >(</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >,</span
+							  ><span class="hs-special"
+							  >)</span
+							  ></span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-37"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680173631"
+					  ><span id="local-6989586621680173672"
+					    ><span id="local-6989586621680175781"
+					      ><span id="local-6989586621680175822"
+						><span id="local-6989586621680175826"
+						  ><span id="local-6989586621680175829"
+						    ><span id="local-6989586621680175832"
+						      ><span id="local-6989586621680175835"
+							><span id="local-6989586621680175838"
+							  ><span class="hs-identifier"
+							    >deriveOrd</span
+							    ><span
+							    > </span
+							    ><span class="hs-special"
+							    >''</span
+							    ><span class="hs-special"
+							    >(</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >,</span
+							    ><span class="hs-special"
+							    >)</span
+							    ></span
+							  ></span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-38"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680173631"
+					  ><span id="local-6989586621680173672"
+					    ><span id="local-6989586621680173715"
+					      ><span id="local-6989586621680175926"
+						><span id="local-6989586621680175969"
+						  ><span id="local-6989586621680175973"
+						    ><span id="local-6989586621680175976"
+						      ><span id="local-6989586621680175979"
+							><span id="local-6989586621680175982"
+							  ><span id="local-6989586621680175985"
+							    ><span class="hs-identifier"
+							      >deriveOrd</span
+							      ><span
+							      > </span
+							      ><span class="hs-special"
+							      >''</span
+							      ><span class="hs-special"
+							      >(</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >,</span
+							      ><span class="hs-special"
+							      >)</span
+							      ></span
+							    ></span
+							  ></span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-39"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680173631"
+					  ><span id="local-6989586621680173672"
+					    ><span id="local-6989586621680173715"
+					      ><span id="local-6989586621680173760"
+						><span id="local-6989586621680176077"
+						  ><span id="local-6989586621680176122"
+						    ><span id="local-6989586621680176126"
+						      ><span id="local-6989586621680176129"
+							><span id="local-6989586621680176132"
+							  ><span id="local-6989586621680176135"
+							    ><span id="local-6989586621680176138"
+							      ><span class="hs-identifier"
+								>deriveOrd</span
+								><span
+								> </span
+								><span class="hs-special"
+								>''</span
+								><span class="hs-special"
+								>(</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>,</span
+								><span class="hs-special"
+								>)</span
+								></span
+							      ></span
+							    ></span
+							  ></span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-40"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680173631"
+					  ><span id="local-6989586621680173672"
+					    ><span id="local-6989586621680173715"
+					      ><span id="local-6989586621680173760"
+						><span id="local-6989586621680173807"
+						  ><span id="local-6989586621680176234"
+						    ><span id="local-6989586621680176281"
+						      ><span id="local-6989586621680176285"
+							><span id="local-6989586621680176288"
+							  ><span id="local-6989586621680176291"
+							    ><span id="local-6989586621680176294"
+							      ><span id="local-6989586621680176297"
+								><span class="hs-identifier"
+								  >deriveOrd</span
+								  ><span
+								  > </span
+								  ><span class="hs-special"
+								  >''</span
+								  ><span class="hs-special"
+								  >(</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >,</span
+								  ><span class="hs-special"
+								  >)</span
+								  ></span
+								></span
+							      ></span
+							    ></span
+							  ></span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-41"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680173631"
+					  ><span id="local-6989586621680173672"
+					    ><span id="local-6989586621680173715"
+					      ><span id="local-6989586621680173760"
+						><span id="local-6989586621680173807"
+						  ><span id="local-6989586621680173856"
+						    ><span id="local-6989586621680176397"
+						      ><span id="local-6989586621680176446"
+							><span id="local-6989586621680176450"
+							  ><span id="local-6989586621680176453"
+							    ><span id="local-6989586621680176456"
+							      ><span id="local-6989586621680176459"
+								><span id="local-6989586621680176462"
+								  ><span class="hs-identifier"
+								    >deriveOrd</span
+								    ><span
+								    > </span
+								    ><span class="hs-special"
+								    >''</span
+								    ><span class="hs-special"
+								    >(</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >,</span
+								    ><span class="hs-special"
+								    >)</span
+								    ></span
+								  ></span
+								></span
+							      ></span
+							    ></span
+							  ></span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-42"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680173631"
+					  ><span id="local-6989586621680173672"
+					    ><span id="local-6989586621680173715"
+					      ><span id="local-6989586621680173760"
+						><span id="local-6989586621680173807"
+						  ><span id="local-6989586621680173856"
+						    ><span id="local-6989586621680173907"
+						      ><span id="local-6989586621680176566"
+							><span id="local-6989586621680176617"
+							  ><span id="local-6989586621680176621"
+							    ><span id="local-6989586621680176624"
+							      ><span id="local-6989586621680176627"
+								><span id="local-6989586621680176630"
+								  ><span id="local-6989586621680176633"
+								    ><span class="hs-identifier"
+								      >deriveOrd</span
+								      ><span
+								      > </span
+								      ><span class="hs-special"
+								      >''</span
+								      ><span class="hs-special"
+								      >(</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >,</span
+								      ><span class="hs-special"
+								      >)</span
+								      ></span
+								    ></span
+								  ></span
+								></span
+							      ></span
+							    ></span
+							  ></span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-43"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680173631"
+					  ><span id="local-6989586621680173672"
+					    ><span id="local-6989586621680173715"
+					      ><span id="local-6989586621680173760"
+						><span id="local-6989586621680173807"
+						  ><span id="local-6989586621680173856"
+						    ><span id="local-6989586621680173907"
+						      ><span id="local-6989586621680173960"
+							><span id="local-6989586621680176741"
+							  ><span id="local-6989586621680176794"
+							    ><span id="local-6989586621680176798"
+							      ><span id="local-6989586621680176801"
+								><span id="local-6989586621680176804"
+								  ><span id="local-6989586621680176807"
+								    ><span id="local-6989586621680176810"
+								      ><span class="hs-identifier"
+									>deriveOrd</span
+									><span
+									> </span
+									><span class="hs-special"
+									>''</span
+									><span class="hs-special"
+									>(</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>,</span
+									><span class="hs-special"
+									>)</span
+									></span
+								      ></span
+								    ></span
+								  ></span
+								></span
+							      ></span
+							    ></span
+							  ></span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-44"
+      ></span
+      ><span id="local-6989586621680173226"
+      ><span id="local-6989586621680173240"
+	><span id="local-6989586621680173247"
+	  ><span id="local-6989586621680173256"
+	    ><span id="local-6989586621680173267"
+	      ><span id="local-6989586621680173280"
+		><span id="local-6989586621680173295"
+		  ><span id="local-6989586621680173312"
+		    ><span id="local-6989586621680173331"
+		      ><span id="local-6989586621680173352"
+			><span id="local-6989586621680173375"
+			  ><span id="local-6989586621680173400"
+			    ><span id="local-6989586621680173427"
+			      ><span id="local-6989586621680173456"
+				><span id="local-6989586621680173487"
+				  ><span id="local-6989586621680173520"
+				    ><span id="local-6989586621680173555"
+				      ><span id="local-6989586621680173592"
+					><span id="local-6989586621680173631"
+					  ><span id="local-6989586621680173672"
+					    ><span id="local-6989586621680173715"
+					      ><span id="local-6989586621680173760"
+						><span id="local-6989586621680173807"
+						  ><span id="local-6989586621680173856"
+						    ><span id="local-6989586621680173907"
+						      ><span id="local-6989586621680173960"
+							><span id="local-6989586621680174015"
+							  ><span id="local-6989586621680176922"
+							    ><span id="local-6989586621680176977"
+							      ><span id="local-6989586621680176981"
+								><span id="local-6989586621680176984"
+								  ><span id="local-6989586621680176987"
+								    ><span id="local-6989586621680176990"
+								      ><span id="local-6989586621680176993"
+									><span class="hs-identifier"
+									  >deriveOrd</span
+									  ><span
+									  > </span
+									  ><span class="hs-special"
+									  >''</span
+									  ><span class="hs-special"
+									  >(</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >,</span
+									  ><span class="hs-special"
+									  >)</span
+									  ></span
+									></span
+								      ></span
+								    ></span
+								  ></span
+								></span
+							      ></span
+							    ></span
+							  ></span
+							></span
+						      ></span
+						    ></span
+						  ></span
+						></span
+					      ></span
+					    ></span
+					  ></span
+					></span
+				      ></span
+				    ></span
+				  ></span
+				></span
+			      ></span
+			    ></span
+			  ></span
+			></span
+		      ></span
+		    ></span
+		  ></span
+		></span
+	      ></span
+	    ></span
+	  ></span
+	></span
+      ><span
+      >
+</span
+      ><span id="line-45"
+      ></span
+      ></pre
+    ></body
+  ></html
+>
