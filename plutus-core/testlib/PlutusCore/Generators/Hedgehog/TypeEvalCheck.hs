@@ -95,7 +95,7 @@ typeEvalCheckBy
   :: ( uni ~ DefaultUni
      , fun ~ DefaultFun
      , KnownTypeAst TyName uni a
-     , MakeKnown (Term TyName Name uni fun ()) a
+     , MakeKnown (Evaluated (Term TyName Name uni fun ())) a
      , PrettyPlc structural
      )
   => ( Term TyName Name uni fun ()
@@ -128,7 +128,7 @@ unsafeTypeEvalCheck
   :: ( uni ~ DefaultUni
      , fun ~ DefaultFun
      , KnownTypeAst TyName uni a
-     , MakeKnown (Term TyName Name uni fun ()) a
+     , MakeKnown (Evaluated (Term TyName Name uni fun ())) a
      )
   => TermWith (Term TyName Name uni fun ()) a
   -> TermWith (Term TyName Name uni fun ()) (EvaluationResult (Term TyName Name uni fun ()))

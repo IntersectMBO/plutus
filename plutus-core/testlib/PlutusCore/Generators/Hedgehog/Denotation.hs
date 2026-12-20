@@ -27,7 +27,7 @@ import Data.Dependent.Map qualified as DMap
 import Data.Functor.Compose
 import Type.Reflection
 
-type KnownType val a = (KnownTypeAst TyName (UniOf val) a, MakeKnown val a)
+type KnownType val a = (KnownTypeAst TyName (UniOf val) a, MakeKnown (Evaluated val) a)
 
 -- | Haskell denotation of a PLC object. An object can be a 'Builtin' or a variable for example.
 data Denotation term object res = forall args. Denotation
@@ -37,7 +37,7 @@ data Denotation term object res = forall args. Denotation
   -- ^ How to embed the object into a term.
   , _denotationItself :: FoldArgs args res
   -- ^ The denotation of the object. E.g. the denotation of 'AddInteger' is '(+)'.
-  , _denotationScheme :: TypeScheme term args res
+  , _denotationScheme :: TypeScheme (Evaluated term) args res
   -- ^ The 'TypeScheme' of the object.
   }
 
@@ -72,7 +72,8 @@ lookupInContext tr = foldMap getCompose . DMap.lookup tr . unDenotationContext
 -- (without @Void@).
 
 -- | The resulting type of a 'TypeScheme'.
-withTypeSchemeResult :: TypeScheme term args res -> (KnownType term res => TypeRep res -> c) -> c
+withTypeSchemeResult
+  :: TypeScheme (Evaluated term) args res -> (KnownType term res => TypeRep res -> c) -> c
 withTypeSchemeResult TypeSchemeResult k = k typeRep
 withTypeSchemeResult (TypeSchemeArrow schB) k = withTypeSchemeResult schB k
 withTypeSchemeResult (TypeSchemeAll _ schK) k = withTypeSchemeResult schK k

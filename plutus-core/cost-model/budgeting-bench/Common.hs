@@ -109,7 +109,7 @@ data Normaliser
 benchWith
   :: (Pretty fun, Typeable fun, NFData fun)
   => Normaliser
-  -> MachineParameters CekMachineCosts fun (CekValue DefaultUni fun ())
+  -> MachineParameters CekMachineCosts fun (CekValueU DefaultUni fun ())
   -> String
   -> PlainTerm DefaultUni fun
   -> Benchmark

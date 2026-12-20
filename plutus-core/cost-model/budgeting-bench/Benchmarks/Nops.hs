@@ -129,7 +129,7 @@ nopCostModel =
           (ModelSixArgumentsConstantCost 600)
     }
 
-nopCostParameters :: MachineParameters CekMachineCosts NopFun (CekValue DefaultUni NopFun ())
+nopCostParameters :: MachineParameters CekMachineCosts NopFun (CekValueU DefaultUni NopFun ())
 nopCostParameters =
   MachineParameters def . mkMachineVariantParameters def $
     CostModel defaultCekMachineCostsForTesting nopCostModel

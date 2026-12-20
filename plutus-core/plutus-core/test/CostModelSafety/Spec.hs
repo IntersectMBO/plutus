@@ -230,13 +230,13 @@ genArgs
 genArgs semvar bn = case meaning of
   BuiltinMeaning tySch _ _ -> go tySch
     where
-      go :: forall args res. TypeScheme Term args res -> [Term]
+      go :: forall args res. TypeScheme (Evaluated Term) args res -> [Term]
       go = \case
         TypeSchemeResult -> []
         TypeSchemeArrow sch -> smallTerm (typeRep @(Head args)) : go sch
         TypeSchemeAll _ sch -> go sch
   where
-    meaning :: BuiltinMeaning Term (CostingPart DefaultUni DefaultFun)
+    meaning :: BuiltinMeaning (Evaluated Term) (CostingPart DefaultUni DefaultFun)
     meaning = toBuiltinMeaning semvar bn
 
 -- FIXME (https://github.com/IntersectMBO/plutus-private/issues/1733):
@@ -246,17 +246,17 @@ genArgs semvar bn = case meaning of
 -- small sizes, but we should also check larger ones.
 testCosts
   :: BuiltinSemanticsVariant DefaultFun
-  -> BuiltinsRuntime DefaultFun Term
+  -> BuiltinsRuntime DefaultFun (Evaluated Term)
   -> DefaultFun
   -> TestTree
 testCosts semvar runtimes bn =
   let args0 = genArgs semvar bn
       runtime0 = lookupBuiltin bn runtimes
 
-      eval :: [Term] -> BuiltinRuntime Term -> ExBudget
+      eval :: [Term] -> BuiltinRuntime (Evaluated Term) -> ExBudget
       eval [] (BuiltinCostedResult budgetStream _) = sumExBudgetStream budgetStream
       eval (arg : args) (BuiltinExpectArgument toRuntime) =
-        eval args (toRuntime arg)
+        eval args (toRuntime (Evaluated arg))
       eval args (BuiltinExpectForce runtime) =
         eval args runtime
       eval _ _ =

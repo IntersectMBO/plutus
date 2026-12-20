@@ -19,7 +19,9 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE UndecidableInstances #-}
+{-# LANGUAGE UnliftedDatatypes #-}
 {-# LANGUAGE ViewPatterns #-}
 {-# OPTIONS_GHC -fno-warn-orphans #-}
 
@@ -32,6 +34,7 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , mapTermCekResult
   , CekReport (..)
   , CekValue (..)
+  , CekValueU (..)
   , DischargeResult (..)
   , dischargeResultToTerm
   , ArgStack (..)
@@ -55,7 +58,9 @@ module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
   , unsafeSplitStructuralOperational
   , runCekDeBruijn
   , dischargeCekValue
+  , dischargeCekValueU
   , throwErrorWithValue
+  , throwErrorWithValueU
   , Context (..)
   , CekValEnv
   , GivenCekReqs
@@ -76,7 +81,6 @@ import PlutusPrelude
 import UntypedPlutusCore.Core
 
 import Data.RandomAccessList.Class qualified as Env
-import Data.RandomAccessList.SkewBinary qualified as Env
 import PlutusCore.Builtin
 import PlutusCore.DeBruijn
 import PlutusCore.Evaluation.Machine.ExBudget
@@ -86,6 +90,7 @@ import PlutusCore.Evaluation.Machine.Exception
 import PlutusCore.Evaluation.Machine.MachineParameters
 import PlutusCore.Evaluation.Result
 import PlutusCore.Pretty
+import UntypedPlutusCore.Evaluation.Machine.Cek.UnliftedEnv qualified as Env
 
 import UntypedPlutusCore.Evaluation.Machine.Cek.CekMachineCosts
   ( CekMachineCosts
@@ -109,6 +114,7 @@ import Data.Primitive.Array (Array (..))
 import Data.Proxy
 import Data.Semigroup (stimes)
 import Data.Text (Text)
+import GHC.Exts (IsList, UnliftedType)
 import GHC.Generics
 import GHC.TypeLits
 import Prettyprinter
@@ -250,7 +256,7 @@ but functions are not printable and hence we provide a dummy instance.
 -}
 
 -- See Note [Show instance for BuiltinRuntime].
-instance Show (BuiltinRuntime (CekValue uni fun ann)) where
+instance Show (BuiltinRuntime (CekValueU uni fun ann)) where
   show _ = "<builtin_runtime>"
 
 {-| A LIFO stack of 'CekValue's, used to record multiple arguments that need to be pushed
@@ -258,14 +264,14 @@ onto the context in reverse order.  Currently used by 'FrameConstr' for collecti
 elements of a 'Constr' as it is cheap to prepend new elements in 'ArgStack'. -}
 data ArgStack uni fun ann
   = NilStack
-  | ConsStack !(CekValue uni fun ann) !(ArgStack uni fun ann)
+  | ConsStack {-# UNPACK #-} !(CekValue uni fun ann) !(ArgStack uni fun ann)
 
 {-| A non-empty variant of 'ArgStack', used in 'FrameAwaitFunValueN' to store arguments
 that will be applied to a term. More efficient than 'ArgStack', since this saves one
 evaluation cycle by ensuring there is no 'NilStack'. -}
 data ArgStackNonEmpty uni fun ann
-  = LastStackNonEmpty !(CekValue uni fun ann)
-  | ConsStackNonEmpty !(CekValue uni fun ann) !(ArgStackNonEmpty uni fun ann)
+  = LastStackNonEmpty {-# UNPACK #-} !(CekValue uni fun ann)
+  | ConsStackNonEmpty {-# UNPACK #-} !(CekValue uni fun ann) !(ArgStackNonEmpty uni fun ann)
 
 {-| An alternative version of 'ArgStack' that uses 'ArgNonEmptyStack' when non-empty.
 Used in 'VConstr'. Once all evaluated elements of 'Constr' is collecting to 'ArgStack'
@@ -286,10 +292,24 @@ deriving stock instance
   (GShow uni, Everywhere uni Show, Show fun, Show ann, Closed uni)
   => Show (ArgStackNonEmpty uni fun ann)
 
--- 'Values' for the modified CEK machine.
-data CekValue uni fun ann
+{- Note [Unlifted CEK values]
+The evaluator passes @CekValueU@ directly between transitions and stores it in the
+environment. Variable lookup passes each value to a continuation because @CekM@ requires
+a lifted result. Builtin arguments and results also use @CekValueU@. The lifted wrapper
+@CekValue@ supports printing. Frames and argument stacks unpack it, so a stored value
+occupies one pointer.
+
+The discharged term in @VBuiltin@ stays lazy even though the outer value is unlifted.
+The result function in @BuiltinCostedResult@ returns its unboxed outcome after the
+evaluator has spent the entire budget stream.
+-}
+
+-- | Values for the CEK machine. See Note [Unlifted CEK values].
+type CekValueU :: (GHC.Type -> GHC.Type) -> GHC.Type -> GHC.Type -> UnliftedType
+data CekValueU uni fun ann
   = -- This bang gave us a 1-2% speed-up at the time of writing.
-    VCon !(Some (ValueOf uni))
+    -- Store a builtin's universe tag and payload directly in the machine value.
+    VCon {-# UNPACK #-} !(Some (ValueOf uni))
   | VDelay !(NTerm uni fun ann) !(CekValEnv uni fun ann)
   | VLamAbs !NamedDeBruijn !(NTerm uni fun ann) !(CekValEnv uni fun ann)
   | {-| A partial builtin application, accumulating arguments for eventual full application.
@@ -310,17 +330,71 @@ data CekValue uni fun ann
       be returned in the result. The laziness is important, because the arguments are discharged
       values and discharging is expensive, so we don't want to do it unless we really have
       to. Making this field strict resulted in a 3-4.5% slowdown at the time of writing. -}
-      !(BuiltinRuntime (CekValue uni fun ann))
+      !(BuiltinRuntime (CekValueU uni fun ann))
       {-^ The partial application and its costing function.
       Check the docs of 'BuiltinRuntime' for details.
       | A constructor value, including fully computed arguments and the tag. -}
   | VConstr {-# UNPACK #-} !Word64 !(EmptyOrMultiStack uni fun ann)
 
-deriving stock instance
+-- | Lifted interface to 'CekValueU'. Its payload is always evaluated.
+data CekValue uni fun ann = CekValue
+  { unCekValue :: !(CekValueU uni fun ann)
+  }
+
+-- The lifted interface retains the constructor names in debug output.
+instance
   (GShow uni, Everywhere uni Show, Show fun, Show ann, Closed uni)
   => Show (CekValue uni fun ann)
+  where
+  showsPrec p (CekValue value) = showParen (p > 10) $ case value of
+    VCon c -> showString "VCon " . showsPrec 11 c
+    VDelay t env -> showString "VDelay " . showsPrec 11 t . showChar ' ' . showsPrec 11 env
+    VLamAbs n t env ->
+      showString "VLamAbs "
+        . showsPrec 11 n
+        . showChar ' '
+        . showsPrec 11 t
+        . showChar ' '
+        . showsPrec 11 env
+    VBuiltin f t runtime ->
+      showString "VBuiltin "
+        . showsPrec 11 f
+        . showChar ' '
+        . showsPrec 11 t
+        . showChar ' '
+        . showsPrec 11 runtime
+    VConstr i args -> showString "VConstr " . showsPrec 11 i . showChar ' ' . showsPrec 11 args
 
-type CekValEnv uni fun ann = Env.RAList (CekValue uni fun ann)
+type CekValEnv uni fun ann = Env.RAList (CekValueU uni fun ann)
+
+-- Existing environment callers use lifted values; the evaluator stores raw payloads.
+instance Env.RandomAccessList (CekValEnv uni fun ann) where
+  type Element (CekValEnv uni fun ann) = CekValue uni fun ann
+  empty = Env.Nil
+  {-# INLINE empty #-}
+  cons (CekValue value) = Env.consU value
+  {-# INLINE cons #-}
+  uncons = Env.contUncons Nothing (\value rest -> Just (CekValue value, rest))
+  {-# INLINE uncons #-}
+  length = Env.lengthU
+  {-# INLINE length #-}
+  indexZero = Env.contIndexZero liftedLookupResult
+  {-# INLINE indexZero #-}
+  indexOne = Env.contIndexOne liftedLookupResult
+  {-# INLINE indexOne #-}
+
+liftedLookupResult :: Env.LookupResult (CekValueU uni fun ann) -> Maybe (CekValue uni fun ann)
+liftedLookupResult Env.Missing = Nothing
+liftedLookupResult (Env.Found value) = Just (CekValue value)
+{-# INLINE liftedLookupResult #-}
+
+deriving via Env.AsRAL (CekValEnv uni fun ann) instance IsList (CekValEnv uni fun ann)
+
+instance
+  (GShow uni, Everywhere uni Show, Show fun, Show ann, Closed uni)
+  => Show (CekValEnv uni fun ann)
+  where
+  showsPrec = Env.showsPrecWith (\p value -> showsPrec p (CekValue value))
 
 {-| The CEK machine is parameterized over a @spendBudget@ function. This makes the budgeting machinery extensible
 and allows us to separate budgeting logic from evaluation logic and avoid branching on the union
@@ -530,7 +604,7 @@ they don't actually take the context as an argument even at the source level.
 -}
 
 -- | Implicit parameter for the builtin runtime.
-type GivenCekRuntime uni fun ann = (?cekRuntime :: BuiltinsRuntime fun (CekValue uni fun ann))
+type GivenCekRuntime uni fun ann = (?cekRuntime :: BuiltinsRuntime fun (CekValueU uni fun ann))
 
 type GivenCekCaserBuiltin uni = (?cekCaserBuiltin :: CaserBuiltin uni)
 
@@ -618,7 +692,14 @@ throwErrorWithValue
   => EvaluationError (MachineError fun) CekUserError
   -> CekValue uni fun ann
   -> CekM uni fun s x
-throwErrorWithValue err value = throwErrorWithCause err $ case value of
+throwErrorWithValue err (CekValue value) = throwErrorWithValueU err value
+
+throwErrorWithValueU
+  :: ThrowableBuiltins uni fun
+  => EvaluationError (MachineError fun) CekUserError
+  -> CekValueU uni fun ann
+  -> CekM uni fun s x
+throwErrorWithValueU err value = throwErrorWithCause err $ case value of
   VCon val -> Constant () val
   VDelay body _ -> Delay () (void body)
   VLamAbs name body _ -> LamAbs () name (void body)
@@ -721,10 +802,14 @@ dischargeResultToTerm (DischargeNonConstant term) = term
 {-| Convert a 'CekValue' into a 'Term' by replacing all bound variables with the terms
 they're bound to (which themselves have to be obtained by recursively discharging values). -}
 dischargeCekValue :: forall uni fun ann. CekValue uni fun ann -> DischargeResult uni fun
-dischargeCekValue (VCon val) = DischargeConstant val
-dischargeCekValue value0 = DischargeNonConstant $ goValue value0
+dischargeCekValue (CekValue value) = dischargeCekValueU value
+
+-- The evaluator can discharge an unlifted value without allocating the interface wrapper.
+dischargeCekValueU :: forall uni fun ann. CekValueU uni fun ann -> DischargeResult uni fun
+dischargeCekValueU (VCon val) = DischargeConstant val
+dischargeCekValueU value0 = DischargeNonConstant $ goValue value0
   where
-    goValue :: CekValue uni fun ann -> NTerm uni fun ()
+    goValue :: CekValueU uni fun ann -> NTerm uni fun ()
     goValue = \case
       VCon val -> Constant () val
       VDelay body env -> Delay () $ goValEnv env 0 body
@@ -735,7 +820,8 @@ dischargeCekValue value0 = DischargeNonConstant $ goValue value0
       -- machine, or (b) it's needed for an error message.
       -- @term@ is fully discharged, so we can return it directly without any further discharging.
       VBuiltin _ term _ -> term
-      VConstr ind args -> Constr () ind . map goValue $ argStackToList args
+      VConstr ind args ->
+        Constr () ind [goValue value | CekValue value <- argStackToList args]
 
     -- Instantiate all the free variables of a term by looking them up in an environment.
     -- Mutually recursive with @goValue@.
@@ -753,13 +839,14 @@ dischargeCekValue value0 = DischargeNonConstant $ goValue value0
               -- this means that n points to a bound variable, so we don't discharge it.
               then Var () named
               else
-                maybe
-                  -- var is free, leave it alone
-                  (Var () named)
-                  -- var is in the env, discharge its value
-                  goValue
+                Env.contIndexOne
+                  ( \case
+                      Env.Missing -> Var () named
+                      Env.Found value -> goValue value
+                  )
+                  env
                   -- index relative to (as seen from the point of view of) the environment
-                  (Env.indexOne env $ idx - shift)
+                  (idx - shift)
           Apply _ fun arg -> Apply () (go shift fun) $ go shift arg
           Delay _ term -> Delay () $ go shift term
           Force _ term -> Force () $ go shift term
@@ -772,9 +859,9 @@ dischargeCekValue value0 = DischargeNonConstant $ goValue value0
 instance (PrettyUni uni, Pretty fun) => PrettyBy PrettyConfigPlc (CekValue uni fun ann) where
   prettyBy cfg = prettyBy cfg . dischargeResultToTerm . dischargeCekValue
 
-type instance UniOf (CekValue uni fun ann) = uni
+type instance UniOf (CekValueU uni fun ann) = uni
 
-instance HasConstant (CekValue uni fun ann) where
+instance HasConstant (CekValueU uni fun ann) where
   asConstant (VCon val) = pure val
   asConstant _ = throwError notAConstant
   {-# INLINE asConstant #-}
@@ -789,7 +876,7 @@ Morally, this is a stack of frames, but we use the "intrusive list" representati
 we can match on context and the top frame in a single, strict pattern match. -}
 data Context uni fun ann
   = -- | @[V _]@
-    FrameAwaitArg !(CekValue uni fun ann) !(Context uni fun ann)
+    FrameAwaitArg {-# UNPACK #-} !(CekValue uni fun ann) !(Context uni fun ann)
   | -- | @[_ N]@
     FrameAwaitFunTerm !(CekValEnv uni fun ann) !(NTerm uni fun ann) !(Context uni fun ann)
   | -- | @[_ V]@
@@ -819,7 +906,7 @@ deriving stock instance
   => Show (Context uni fun ann)
 
 -- See Note [ExMemoryUsage instances for non-constants].
-instance (Closed uni, uni `Everywhere` ExMemoryUsage) => ExMemoryUsage (CekValue uni fun ann) where
+instance (Closed uni, uni `Everywhere` ExMemoryUsage) => ExMemoryUsage (CekValueU uni fun ann) where
   memoryUsage = \case
     VCon c -> memoryUsage c
     VDelay {} -> singletonRose 1
@@ -845,7 +932,7 @@ directly to the head of the application. Which is why 'transferSpine' is a right
 runCekM
   :: forall cost uni fun ann
    . ThrowableBuiltins uni fun
-  => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+  => MachineParameters CekMachineCosts fun (CekValueU uni fun ann)
   -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
   -> (forall s. GivenCekReqs uni fun ann s => CekM uni fun s (DischargeResult uni fun))
@@ -902,8 +989,7 @@ enterComputeCek = computeCek
     -- s ; ρ ▻ {L A}  ↦ s , {_ A} ; ρ ▻ L
     computeCek !ctx !env (Var _ varName) = do
       stepAndMaybeSpend BVar
-      val <- lookupVarName varName env
-      returnCek ctx val
+      lookupVarName varName env (returnCek ctx)
     -- s ; ρ ▻ con c  ↦  s ◅ con c
     computeCek !ctx !_ (Constant _ val) = do
       stepAndMaybeSpend BConst
@@ -935,7 +1021,7 @@ enterComputeCek = computeCek
       stepAndMaybeSpend BConstr
       case es of
         (t : rest) -> computeCek (FrameConstr env i rest NilStack ctx) env t
-        [] -> returnCek ctx $ VConstr i EmptyStack
+        [] -> returnCek ctx (VConstr i EmptyStack)
     -- s ; ρ ▻ case S C0 ... Cn  ↦  s , case _ (C0 ... Cn, ρ) ; ρ ▻ S
     computeCek !ctx !env (Case _ scrut (Array cs)) = do
       stepAndMaybeSpend BCase
@@ -955,23 +1041,23 @@ enterComputeCek = computeCek
     --
     returnCek
       :: Context uni fun ann
-      -> CekValue uni fun ann
+      -> CekValueU uni fun ann
       -> CekM uni fun s (DischargeResult uni fun)
     --- Instantiate all the free variable of the resulting term in case there are any.
     -- . ◅ V           ↦  [] V
     returnCek NoFrame val = do
       spendAccumulatedBudget
-      pure $ dischargeCekValue val
+      pure $ dischargeCekValueU val
     -- s , {_ A} ◅ abs α M  ↦  s ; ρ ▻ M [ α / A ]*
     returnCek (FrameForce ctx) fun = forceEvaluate ctx fun
     -- s , [_ (M,ρ)] ◅ V  ↦  s , [V _] ; ρ ▻ M
     returnCek (FrameAwaitFunTerm argVarEnv arg ctx) fun =
-      computeCek (FrameAwaitArg fun ctx) argVarEnv arg
+      computeCek (FrameAwaitArg (CekValue fun) ctx) argVarEnv arg
     -- s , [(lam x (M,ρ)) _] ◅ V  ↦  s ; ρ [ x  ↦  V ] ▻ M
     -- FIXME (https://github.com/IntersectMBO/plutus-private/issues/1878):
     -- add rule for VBuiltin once it's in the specification.
     returnCek (FrameAwaitArg fun ctx) arg =
-      applyEvaluate ctx fun arg
+      applyEvaluate ctx (unCekValue fun) arg
     -- s , [_ V] ◅ lam x (M,ρ) ↦ s ; ρ [ x  ↦  V ] ▻ M
     returnCek (FrameAwaitFunConN args ctx) fun =
       -- In the future, if we want to revert back to more general
@@ -986,30 +1072,31 @@ enterComputeCek = computeCek
     returnCek (FrameAwaitFunValueN args ctx) fun =
       case args of
         LastStackNonEmpty arg ->
-          applyEvaluate ctx fun arg
+          applyEvaluate ctx fun (unCekValue arg)
         ConsStackNonEmpty arg rest ->
-          applyEvaluate (FrameAwaitFunValueN rest ctx) fun arg
+          applyEvaluate (FrameAwaitFunValueN rest ctx) fun (unCekValue arg)
     -- s , constr I V0 ... Vj-1 _ (Tj+1 ... Tn, ρ) ◅ Vj  ↦  s , constr i V0 ... Vj _ (Tj+2... Tn, ρ)  ; ρ ▻ Tj+1
     returnCek (FrameConstr env i todo done ctx) e = do
       case todo of
-        (next : todo') -> computeCek (FrameConstr env i todo' (ConsStack e done) ctx) env next
+        (next : todo') ->
+          computeCek (FrameConstr env i todo' (ConsStack (CekValue e) done) ctx) env next
         [] ->
           let go acc NilStack = acc
               go acc (ConsStack x xs) = go (ConsStackNonEmpty x acc) xs
-           in returnCek ctx $ VConstr i (MultiStack $ go (LastStackNonEmpty e) done)
+           in returnCek ctx (VConstr i (MultiStack $ go (LastStackNonEmpty $ CekValue e) done))
     -- s , case _ (C0 ... CN, ρ) ◅ constr i V1 .. Vm  ↦  s , [_ V1 ... Vm] ; ρ ▻ Ci
     returnCek (FrameCases env (Array cs) ctx) e = case e of
       VConstr i args -> case indexWord64_Array# cs i of
         Just t -> case args of
           EmptyStack -> computeCek ctx env t
           MultiStack rest -> computeCek (FrameAwaitFunValueN rest ctx) env t
-        Nothing -> throwErrorWithValue (StructuralError $ MissingCaseBranchMachineError i) e
+        Nothing -> throwErrorWithValueU (StructuralError $ MissingCaseBranchMachineError i) e
       -- Proceed with caser when expression given is not Constr.
       VCon val -> case unCaserBuiltin ?cekCaserBuiltin val cs of
-        HeadError err -> throwErrorWithValue (OperationalError $ CekCaseBuiltinError err) e
+        HeadError err -> throwErrorWithValueU (OperationalError $ CekCaseBuiltinError err) e
         HeadOnly fX -> computeCek ctx env fX
         HeadSpine f xs -> computeCek (FrameAwaitFunConN xs ctx) env f
-      _ -> throwErrorWithValue (StructuralError NonConstrScrutinizedMachineError) e
+      _ -> throwErrorWithValueU (StructuralError NonConstrScrutinizedMachineError) e
 
     -- \| @force@ a term and proceed.
     -- If v is a delay then compute the body of v;
@@ -1019,7 +1106,7 @@ enterComputeCek = computeCek
     -- if v is anything else, fail.
     forceEvaluate
       :: Context uni fun ann
-      -> CekValue uni fun ann
+      -> CekValueU uni fun ann
       -> CekM uni fun s (DischargeResult uni fun)
     forceEvaluate !ctx (VDelay body env) = computeCek ctx env body
     forceEvaluate !ctx builtin@(VBuiltin fun term runtime) = do
@@ -1034,9 +1121,9 @@ enterComputeCek = computeCek
           -- application.
           evalBuiltinApp ctx fun term' runtime'
         _ ->
-          throwErrorWithValue (StructuralError BuiltinTermArgumentExpectedMachineError) builtin
+          throwErrorWithValueU (StructuralError BuiltinTermArgumentExpectedMachineError) builtin
     forceEvaluate !_ val =
-      throwErrorWithValue (StructuralError NonPolymorphicInstantiationMachineError) val
+      throwErrorWithValueU (StructuralError NonPolymorphicInstantiationMachineError) val
 
     -- \| Apply a function to an argument and proceed.
     -- If the function is a lambda 'lam x ty body' then extend the environment with a binding of @v@
@@ -1047,15 +1134,15 @@ enterComputeCek = computeCek
     -- If v is anything else, fail.
     applyEvaluate
       :: Context uni fun ann
-      -> CekValue uni fun ann -- lhs of application
-      -> CekValue uni fun ann -- rhs of application
+      -> CekValueU uni fun ann -- lhs of application
+      -> CekValueU uni fun ann -- rhs of application
       -> CekM uni fun s (DischargeResult uni fun)
     applyEvaluate !ctx (VLamAbs _ body env) arg =
-      computeCek ctx (Env.cons arg env) body
+      computeCek ctx (Env.consU arg env) body
     -- Annotating @f@ and @exF@ with bangs gave us some speed-up, but only until we added a bang to
     -- 'VCon'. After that the bangs here were making things a tiny bit slower and so we removed them.
     applyEvaluate !ctx builtin@(VBuiltin fun funTerm runtime) arg = do
-      let argTerm = dischargeResultToTerm $ dischargeCekValue arg
+      let argTerm = dischargeResultToTerm $ dischargeCekValueU arg
           -- @term@ and @argTerm@ are fully discharged, and so @term'@ is, hence we can put it
           -- in a 'VBuiltin'.
           term' = Apply () funTerm argTerm
@@ -1065,9 +1152,9 @@ enterComputeCek = computeCek
         BuiltinExpectArgument f ->
           evalBuiltinApp ctx fun term' $ f arg
         _ ->
-          throwErrorWithValue (StructuralError UnexpectedBuiltinTermArgumentMachineError) builtin
+          throwErrorWithValueU (StructuralError UnexpectedBuiltinTermArgumentMachineError) builtin
     applyEvaluate !_ val _ =
-      throwErrorWithValue (StructuralError NonFunctionalApplicationMachineError) val
+      throwErrorWithValueU (StructuralError NonFunctionalApplicationMachineError) val
 
     -- \| Spend the budget that has been accumulated for a number of machine steps.
     -- See Note [Spending accumulated budgets].
@@ -1121,7 +1208,7 @@ enterComputeCek = computeCek
       :: Context uni fun ann
       -> fun
       -> NTerm uni fun ()
-      -> BuiltinRuntime (CekValue uni fun ann)
+      -> BuiltinRuntime (CekValueU uni fun ann)
       -> CekM uni fun s (DischargeResult uni fun)
     evalBuiltinApp ctx fun term runtime = case runtime of
       BuiltinCostedResult budgets0 getFXs -> do
@@ -1130,16 +1217,16 @@ enterComputeCek = computeCek
             spendBudgets (ExBudgetCons budget budgets) =
               spendBudget exCat budget *> spendBudgets budgets
         spendBudgets budgets0
-        case getFXs of
-          BuiltinSuccess y ->
+        case getFXs (# #) of
+          BuiltinSuccessU y ->
             returnCek ctx y
-          BuiltinSuccessWithLogs logs y -> do
+          BuiltinSuccessWithLogsU logs y -> do
             ?cekEmitter logs
             returnCek ctx y
-          BuiltinFailure logs err -> do
+          BuiltinFailureU logs err -> do
             ?cekEmitter logs
             throwBuiltinErrorWithCause (Builtin () fun) err
-      _ -> returnCek ctx $ VBuiltin fun term runtime
+      _ -> returnCek ctx (VBuiltin fun term runtime)
     {-# INLINE evalBuiltinApp #-}
 
     spendBudget :: ExBudgetCategory fun -> ExBudget -> CekM uni fun s ()
@@ -1147,13 +1234,17 @@ enterComputeCek = computeCek
     {-# INLINE spendBudget #-}
 
     -- \| Look up a variable name in the environment.
-    lookupVarName :: NamedDeBruijn -> CekValEnv uni fun ann -> CekM uni fun s (CekValue uni fun ann)
-    lookupVarName varName@(NamedDeBruijn _ varIx) varEnv =
+    lookupVarName
+      :: NamedDeBruijn
+      -> CekValEnv uni fun ann
+      -> (CekValueU uni fun ann -> CekM uni fun s (DischargeResult uni fun))
+      -> CekM uni fun s (DischargeResult uni fun)
+    lookupVarName varName@(NamedDeBruijn _ varIx) varEnv k =
       Env.contIndexOne
         ( \case
-            Nothing ->
+            Env.Missing ->
               throwErrorWithCause (StructuralError OpenTermEvaluatedMachineError) $ Var () varName
-            Just val -> pure val
+            Env.Found value -> k value
         )
         varEnv
         (coerce varIx)
@@ -1163,7 +1254,7 @@ enterComputeCek = computeCek
 -- | Evaluate a term using the CEK machine and keep track of costing, logging is optional.
 runCekDeBruijn
   :: ThrowableBuiltins uni fun
-  => MachineParameters CekMachineCosts fun (CekValue uni fun ann)
+  => MachineParameters CekMachineCosts fun (CekValueU uni fun ann)
   -> ExBudgetMode cost uni fun
   -> EmitterMode uni fun
   -> NTerm uni fun ann

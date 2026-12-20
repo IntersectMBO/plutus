@@ -24,13 +24,12 @@ module PlutusCore.Builtin.Polymorphism
   , AllBuiltinArgs
   ) where
 
-import PlutusPrelude
-
 import PlutusCore.Builtin.HasConstant
 import PlutusCore.Core
 import PlutusCore.Evaluation.Machine.ExMemoryUsage
 
 import Data.Kind qualified as GHC
+import GHC.Exts (UnliftedType)
 import GHC.Ix
 import GHC.TypeLits
 import Universe
@@ -143,15 +142,24 @@ See Note [Elaboration of polymorphism] for how this machinery is used in practic
 -- See Note [Implementation of polymorphic built-in functions].
 {-| The AST of a value with a Plutus type attached to it. The type is for the Plutus type checker
 to look at. 'Opaque' can appear in the type of the denotation of a builtin. -}
-newtype Opaque val (rep :: GHC.Type) = Opaque
+data Opaque (val :: UnliftedType) (rep :: GHC.Type) = Opaque
   { unOpaque :: val
   }
-  deriving newtype (HasConstant, ExMemoryUsage)
+
+instance ExMemoryUsage val => ExMemoryUsage (Opaque val rep) where
+  memoryUsage (Opaque val) = memoryUsage val
+  {-# INLINE memoryUsage #-}
 
 -- Try not to add instances for this data type, so that we can throw more 'NoConstraintsErrMsg'
 -- kind of type errors.
 
 type instance UniOf (Opaque val rep) = UniOf val
+
+instance HasConstant val => HasConstant (Opaque val rep) where
+  asConstant (Opaque val) = asConstant val
+  {-# INLINE asConstant #-}
+  fromConstant c = Opaque (fromConstant c)
+  {-# INLINE fromConstant #-}
 
 {-| For unlifting from the 'Constant' constructor when the stored value is of a monomorphic
 built-in type
@@ -169,10 +177,10 @@ deriving newtype instance
 type instance UniOf (SomeConstant uni rep) = uni
 
 instance HasConstant (SomeConstant uni rep) where
-  asConstant = coerceArg pure
+  asConstant (SomeConstant c) = pure c
   {-# INLINE asConstant #-}
 
-  fromConstant = coerce
+  fromConstant c = SomeConstant c
   {-# INLINE fromConstant #-}
 
 -- | Representation of a type variable: its name and unique and an implicit kind.

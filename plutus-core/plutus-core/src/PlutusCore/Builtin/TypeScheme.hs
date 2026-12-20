@@ -26,6 +26,7 @@ import Data.Kind qualified as GHC (Type)
 import Data.Proxy
 import Data.Text qualified as Text
 import Data.Typeable
+import GHC.Exts (UnliftedType)
 import GHC.TypeLits
 
 infixr 9 `TypeSchemeArrow`
@@ -55,7 +56,7 @@ on readability of the Core output.
 {-| The type of type schemes of built-in functions.
 @args@ is a list of types of arguments, @res@ is the resulting type.
 E.g. @Text -> Bool -> Integer@ is encoded as @TypeScheme val [Text, Bool] Integer@. -}
-data TypeScheme val (args :: [GHC.Type]) res where
+data TypeScheme (val :: UnliftedType) (args :: [GHC.Type]) res where
   TypeSchemeResult
     :: (Typeable res, KnownTypeAst TyName (UniOf val) res, MakeKnown val res)
     => TypeScheme val '[] res

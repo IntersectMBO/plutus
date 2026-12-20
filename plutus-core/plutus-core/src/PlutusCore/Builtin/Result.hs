@@ -1,10 +1,16 @@
 -- editorconfig-checker-disable-file
 {-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE KindSignatures #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
 {-# LANGUAGE OverloadedStrings #-}
+{-# LANGUAGE PatternSynonyms #-}
 {-# LANGUAGE RankNTypes #-}
+{-# LANGUAGE StandaloneKindSignatures #-}
 {-# LANGUAGE StrictData #-}
+{-# LANGUAGE UnboxedSums #-}
+{-# LANGUAGE UnliftedDatatypes #-}
+{-# LANGUAGE UnliftedNewtypes #-}
 
 module PlutusCore.Builtin.Result
   ( EvaluationError (..)
@@ -12,6 +18,9 @@ module PlutusCore.Builtin.Result
   , UnliftingEvaluationError (..)
   , BuiltinError (..)
   , BuiltinResult (..)
+  , BuiltinResultU (BuiltinSuccessU, BuiltinSuccessWithLogsU, BuiltinFailureU)
+  , bindBuiltinResultU
+  , builtinErrorLogs
   , notAConstant
   , underTypeError
   , operationalUnliftingError
@@ -33,6 +42,7 @@ import Data.DList (DList)
 import Data.String (IsString)
 import Data.Text (Text)
 import Data.Text qualified as Text
+import GHC.Exts (UnliftedType)
 import Prettyprinter
 
 -- | The error message part of an 'UnliftingEvaluationError'.
@@ -55,7 +65,7 @@ data BuiltinError
   | BuiltinEvaluationFailure
   deriving stock (Show, Eq)
 
-{-| The monad that 'makeKnown' runs in.
+{-| The monad for builtin denotations that can fail or emit logs.
 Equivalent to @ExceptT BuiltinError (Writer (DList Text))@, except optimized in two ways:
 
 1. everything is strict
@@ -84,6 +94,37 @@ data BuiltinResult a
   | BuiltinSuccessWithLogs (DList Text) a
   | BuiltinFailure (DList Text) BuiltinError
   deriving stock (Show, Foldable)
+
+{-| The final result of a builtin, with an evaluated machine value in each success.
+The runtime keeps the entire outcome lazy until it has accounted for the cost. -}
+newtype BuiltinResultU (v :: UnliftedType)
+  = BuiltinResultU
+      (# v | BuiltinEffects v #)
+
+-- Both alternatives of the unboxed sum carry one unlifted pointer.
+type BuiltinEffects :: UnliftedType -> UnliftedType
+data BuiltinEffects v = WithLogs (DList Text) v | Failed (DList Text) BuiltinError
+
+pattern BuiltinSuccessU :: v -> BuiltinResultU v
+pattern BuiltinSuccessU value = BuiltinResultU (# value | #)
+
+pattern BuiltinSuccessWithLogsU :: DList Text -> v -> BuiltinResultU v
+pattern BuiltinSuccessWithLogsU logs value = BuiltinResultU (# | WithLogs logs value #)
+
+pattern BuiltinFailureU :: DList Text -> BuiltinError -> BuiltinResultU v
+pattern BuiltinFailureU logs err = BuiltinResultU (# | Failed logs err #)
+
+{-# COMPLETE BuiltinSuccessU, BuiltinSuccessWithLogsU, BuiltinFailureU #-}
+
+-- | Lift an effectful denotation into the runtime, preserving the order of emitted logs.
+bindBuiltinResultU :: BuiltinResult a -> (a -> BuiltinResultU v) -> BuiltinResultU v
+bindBuiltinResultU (BuiltinSuccess x) f = f x
+bindBuiltinResultU (BuiltinFailure logs err) _ = BuiltinFailureU logs err
+bindBuiltinResultU (BuiltinSuccessWithLogs logs x) f = case f x of
+  BuiltinSuccessU value -> BuiltinSuccessWithLogsU logs value
+  BuiltinSuccessWithLogsU more value -> BuiltinSuccessWithLogsU (logs <> more) value
+  BuiltinFailureU more err -> BuiltinFailureU (logs <> more) err
+{-# INLINE bindBuiltinResultU #-}
 
 instance MonadFail BuiltinResult where
   fail err = BuiltinFailure (pure $ Text.pack err) BuiltinEvaluationFailure
@@ -196,6 +237,13 @@ instance Monad BuiltinResult where
   (>>) = (*>)
   {-# INLINE (>>) #-}
 
+builtinErrorLogs :: BuiltinError -> DList Text
+builtinErrorLogs = \case
+  BuiltinUnliftingEvaluationError
+    (MkUnliftingEvaluationError (OperationalError (MkUnliftingError msg))) -> pure msg
+  _ -> mempty
+{-# INLINE builtinErrorLogs #-}
+
 {-| 'throwError' puts every operational unlifting error into the 'BuiltinFailure' logs. This is to
 compensate for the historical lack of error message content in operational errors (structural
 ones don't have this problem) in our evaluators (the CK and CEK machines). It would be better to
@@ -205,16 +253,7 @@ are supposed to see. The fix even makes some sense: what we do here is we emulat
 the thrown unlifting error is an operational one, i.e. this is similar to what some builtins do
 manually (like when a crypto builtin fails and puts info about the failure into the logs). -}
 instance MonadError BuiltinError BuiltinResult where
-  throwError builtinErr = BuiltinFailure operationalLogs builtinErr
-    where
-      operationalLogs = case builtinErr of
-        BuiltinUnliftingEvaluationError
-          ( MkUnliftingEvaluationError
-              ( OperationalError
-                  (MkUnliftingError operationalErr)
-                )
-            ) -> pure operationalErr
-        _ -> mempty
+  throwError builtinErr = BuiltinFailure (builtinErrorLogs builtinErr) builtinErr
   {-# INLINE throwError #-}
 
   -- Throwing logs out is lame, but embedding them into the error would be weird, since that
