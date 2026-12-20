@@ -1208,8 +1208,9 @@ type MachineRunner cost uni fun ann =
   -> NTerm uni fun ann
   -> CekReport cost NamedDeBruijn uni fun
 
-{-| Specialize the CEK machine at a universe and set of built-in functions.
-An empty instance uses the shared generic evaluator. -}
+{-| Specialize the CEK machine at a budgeting mode, universe and set of built-in functions.
+An empty instance uses the shared generic evaluator.
+See Note [Passing specialized functions in class dictionaries]. -}
 class InitBudgeting cost uni fun => RunCek cost uni fun where
   -- | Evaluate a de Bruijn term and report the result, final budget state and logs.
   runCekDeBruijn :: MachineRunner cost uni fun ann
