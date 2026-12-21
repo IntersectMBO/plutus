@@ -9,7 +9,7 @@ import Criterion.Main (Benchmark, bench, bgroup, defaultMain, env, nf)
 import Data.Bifunctor (first)
 import Data.ByteString qualified as BS
 import Data.ByteString.Lazy qualified as BSL
-import Data.Word (Word8)
+import Data.Word (Word16)
 import GHC.Stats
 import PlutusCore.Builtin (BuiltinResult (..))
 import PlutusCore.Data (Data (..), DataWithValues (..))
@@ -19,10 +19,10 @@ import System.Environment (getArgs)
 import System.Mem (performGC)
 import Prelude
 
-nestedMap :: Word8 -> Word8 -> Data
-nestedMap policies assets =
+nestedMap :: (Enum a, Num a) => (a -> BS.ByteString) -> a -> a -> Data
+nestedMap key policies assets =
   Map
-    [ (B (BS.singleton policy), Map [(B (BS.singleton asset), I 1) | asset <- [1 .. assets]])
+    [ (B (key policy), Map [(B (key asset), I 1) | asset <- [1 .. assets]])
     | policy <- [1 .. policies]
     ]
 
@@ -69,18 +69,41 @@ main =
     _ -> benchmarks
 
 benchmarks :: IO ()
-benchmarks = defaultMain $ map fixtures [("empty", 0, 0), ("one-policy", 1, 64), ("many-policies", 64, 1)]
+benchmarks =
+  defaultMain $
+    [ fixtures BS.singleton name policies assets
+    | (name, policies, assets) <- [("empty", 0, 0), ("one-policy", 1, 64), ("many-policies", 64, 1)]
+    ]
+      ++ [ bgroup
+             "scaling"
+             [ fixtures key16 (shape ++ "/" ++ show n) policies assets
+             | n <- [64, 256, 1024, 4096]
+             , (shape, policies, assets) <- [("assets", 1, n), ("policies", n, 1)]
+             ]
+         , fixture "mixed" mixed
+         ]
   where
+    key16 :: Word16 -> BS.ByteString
+    key16 n = BS.pack [fromIntegral (n `div` 256), fromIntegral n]
+    mixed =
+      Map
+        [ (B (key16 policy), Map [(B (key16 asset), I (amount policy asset)) | asset <- [1 .. count]])
+        | policy <- [1 .. 64]
+        , let count = 1 + policy `mod` 16
+        ]
+    amount policy asset
+      | odd policy && odd asset = negate (2 ^ (100 :: Int))
+      | otherwise = 1
     legacy = either (const Nothing) Just . deserialiseOrFail
     native = either (const Nothing) (Just . unDataWithValues) . deserialiseOrFail
-    fixtures (name, policies, assets) =
-      let datum = nestedMap policies assets
-       in case Value.unValueData datum of
-            BuiltinSuccess v ->
-              bgroup
-                name
-                [ decodeBench legacy "legacy-map" datum
-                , decodeBench native "map" datum
-                , decodeBench native "value" (V v)
-                ]
-            _ -> error "invalid benchmark value"
+    fixtures key name policies assets = fixture name (nestedMap key policies assets)
+    fixture name datum =
+      case Value.unValueData datum of
+        BuiltinSuccess v ->
+          bgroup
+            name
+            [ decodeBench legacy "legacy-map" datum
+            , decodeBench native "map" datum
+            , decodeBench native "value" (V v)
+            ]
+        _ -> error "invalid benchmark value"
