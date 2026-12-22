@@ -1050,7 +1050,7 @@ enterComputeCek = computeCek
       -> CekValue uni fun ann -- lhs of application
       -> CekValue uni fun ann -- rhs of application
       -> CekM uni fun s (DischargeResult uni fun)
-    applyEvaluate !ctx (VLamAbs _ body env) arg =
+    applyEvaluate !ctx fun !arg | VLamAbs _ body env <- fun =
       computeCek ctx (Env.cons arg env) body
     -- Annotating @f@ and @exF@ with bangs gave us some speed-up, but only until we added a bang to
     -- 'VCon'. After that the bangs here were making things a tiny bit slower and so we removed them.
