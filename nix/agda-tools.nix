@@ -15,17 +15,10 @@ let
       sha256 = "sha256-JOeoek6OfyIk9vwTj5QUJU6LnRzwfiG0e0ysW6zbhZ8=";
     };
 
-    # This is preConfigure is copied from more recent nixpkgs that also
-    # uses version 2.3 of standard-library. Old nixpkgs (that used 1.4)
-    # had a preConfigure step that worked with 1.7. Less old nixpkgs
-    # (that used 1.6) had a preConfigure step that attempts to `rm`
-    # files that are now in the .gitignore list for 1.
-    preConfigure = ''
-      runhaskell GenerateEverything.hs --include-deprecated
-      # We will only build/consider Everything.agda, in particular we don't want Everything*.agda
-      # do be copied to the store.
-      rm EverythingSafe.agda
-    '';
+    # No preConfigure: the nixpkgs Agda builder checks the library with
+    # `agda --build-library` (Agda >= 2.8.0), so it no longer needs the
+    # Everything.agda that GenerateEverything.hs used to generate, and it no
+    # longer provides the `runhaskell` that step required.
   });
 
   # Compose a tailored Agda toolchain and expose it via agdaPackages.

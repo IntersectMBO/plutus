@@ -3,7 +3,14 @@
 # Provides `pkgs` with project overlays and workarounds.
 import inputs.nixpkgs {
   inherit system;
-  config = inputs.haskell-nix.config;
+  config = inputs.haskell-nix.config // {
+    # plutus-cert declares no license, which haskell.nix maps to a license that
+    # nixpkgs treats as unfree, so nixpkgs refuses to evaluate it. Allow just
+    # that package rather than all unfree packages.
+    allowUnfreePredicate = pkg:
+      let name = inputs.nixpkgs.lib.getName pkg;
+      in name == "plutus-cert" || inputs.nixpkgs.lib.hasPrefix "plutus-cert-" name;
+  };
   overlays = [
     inputs.iohk-nix.overlays.crypto
     inputs.iohk-nix.overlays.cardano-lib
