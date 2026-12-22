@@ -14,7 +14,22 @@ import inputs.nixpkgs {
   overlays = [
     inputs.iohk-nix.overlays.crypto
     inputs.iohk-nix.overlays.cardano-lib
-    inputs.haskell-nix.overlay
+    # haskell.nix's overlay, with a patched iserv-proxy. On Windows, Template
+    # Haskell runs in iserv-proxy-interpreter under wine, whose runtime linker
+    # only finds CRT functions that are in iserv-proxy's symbol table. Win32's
+    # ellipse.c calls sin and cos, which GCC merges into `sincos`, which is
+    # missing from that table, so loading Win32 fails with "unknown symbol
+    # `sincos'". Remove this once haskell.nix's iserv-proxy lists sincos.
+    (import "${inputs.haskell-nix}/overlays" {
+      sources = inputs.haskell-nix.inputs // {
+        self = inputs.haskell-nix;
+        iserv-proxy = inputs.nixpkgs.legacyPackages.${system}.applyPatches {
+          name = "iserv-proxy-src";
+          src = inputs.haskell-nix.inputs.iserv-proxy;
+          patches = [ ./patches/iserv-proxy-windows-sincos.patch ];
+        };
+      };
+    }).combined
     inputs.iohk-nix.overlays.haskell-nix-crypto
     inputs.iohk-nix.overlays.haskell-nix-extra
 
