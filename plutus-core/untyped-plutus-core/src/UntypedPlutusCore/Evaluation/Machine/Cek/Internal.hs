@@ -894,12 +894,19 @@ already evaluated. Forcing the value first lets us keep just the pointer to the
 frame across that call. When the caller has just constructed the value, GHC can
 also eliminate the check altogether.
 
-In 'applyEvaluate', if we put @!arg@ only in the 'VLamAbs' and 'VBuiltin'
-equations, the error case can still ignore @arg@. So GHC checks whether @arg@
-needs evaluating in each of the two branches that use it.
+Every caller of 'applyEvaluate' already has an evaluated @arg@. So why does
+it help to put a bang on @arg@? The placement of the bang determines where
+GHC checks whether @arg@ is evaluated.
 
-With @!arg@ before the guard, GHC can leave it to the caller to evaluate @arg@.
-Every caller already does, so both checks disappear.
+Suppose we put @!arg@ only in the 'VLamAbs' and 'VBuiltin' equations.
+The error case ignores @arg@, so GHC can't require callers to evaluate it.
+It generates a check inside each of the two equations that need @arg@,
+even though those checks always succeed.
+
+With @!arg@ before the guard, we force @arg@ even if the guard fails.
+GHC can now require callers to pass an evaluated @arg@, so it drops both
+checks inside 'applyEvaluate'. At each call site, GHC can see that @arg@
+is already evaluated, so it generates no check there either.
 -}
 
 -- See Note [Compilation peculiarities].
