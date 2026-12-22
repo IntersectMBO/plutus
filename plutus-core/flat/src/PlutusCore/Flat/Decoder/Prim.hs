@@ -171,10 +171,41 @@ dropBits n
   | n == 0 = return ()
   | otherwise = error $ unwords ["dropBits", show n]
 
--- When 'take8' reads a tag, we can advance the cursor without testing whether the
--- tag reached the end of the byte. For example, reading 4 bits at offset 6 gives
--- a total of 10. Shifting right by 3 gives the number of bytes to advance (1),
--- and the low 3 bits give the offset in the next byte (2).
+{- Note [Advancing the bit cursor without branching]
+Suppose we're about to read a 4-bit tag. @S p b@ means that @p@ points to the
+current byte and we've already used @b@ bits of it. Where does the next read start?
+
+    Bits already used    Total after reading 4 bits    Next byte    New offset
+            2                       6                     p             6
+            4                       8                     p + 1         0
+            6                      10                     p + 1         2
+
+The middle row is easy to get wrong. The tag fits entirely in the current byte,
+but it uses the last bit of that byte. The next read starts at the beginning of
+the following byte. This is why the test in @read8@ for how many bytes to load
+can't also tell us whether to advance the pointer.
+
+We used to make a second test in 'take8'. If the total was less than 8, we kept
+@p@ and used the total as the new offset. Otherwise we advanced one byte and
+subtracted 8. The starting offset is between 0 and 7 and 'take8' reads at most
+8 bits, so the total is at most 15. Dividing by 8 gives us exactly the same
+answer. The quotient is 0 or 1 and the remainder is the new offset.
+
+Since 8 is 2^3, the low 3 bits of the total hold the remainder and all the bits
+above them hold the quotient. For example, 10 in binary is @1 010@. Shifting right
+by 3 gives 1, so we advance one byte. Masking with 7 (binary @111@) keeps @010@,
+so the new offset is 2. Neither operation needs a branch. The shift count in
+'unsafeShiftR' is always 3, well within the width of an 'Int'.
+
+This also works when 'dropBits' skips several bytes. For example, skipping 13 bits
+at offset 6 gives a total of 19, so we advance 2 bytes and start at offset 3.
+That's the same result as @19 `divMod` 8@, which is what 'dropBits' used before.
+
+The callers still check that enough bits remain with 'ensureBits'. If we consume
+the last bit of the input, we end up at the end pointer with offset 0. Computing
+that pointer doesn't read any memory there.
+-}
+
 {-# INLINE dropBits_ #-}
 dropBits_ :: S -> Int -> S
 dropBits_ s n =
@@ -270,6 +301,7 @@ dBEBits64 n = Get $ \endPtr s -> do
 
 --   | otherwise = error $ unwords ["take8: cannot take",show n,"bits"]
 
+-- See Note [Advancing the bit cursor without branching].
 {-# INLINE take8 #-}
 take8 :: S -> Int -> IO (GetResult Word8)
 take8 s n = GetResult (dropBits_ s n) <$> read8 s n
