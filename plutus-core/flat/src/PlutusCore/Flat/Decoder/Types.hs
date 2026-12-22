@@ -123,8 +123,12 @@ data DecodeException
 
 type Env = (Ptr Word8, S)
 
+-- Matching on 'S' and rebuilding it in the exception lets GHC pass the cursor fields
+-- separately to the failure handler. If we store the original cursor in the exception,
+-- callers such as @dWord64@ keep it boxed even on successful reads. A bang on the
+-- cursor alone still left it boxed on GHC 9.6.7.
 notEnoughSpace :: Ptr Word8 -> S -> IO a
-notEnoughSpace endPtr s = throwIO $ NotEnoughSpace (endPtr, s)
+notEnoughSpace end (S p b) = throwIO $ NotEnoughSpace (end, S p b)
 
 tooMuchSpace :: Ptr Word8 -> S -> IO a
 tooMuchSpace endPtr s = throwIO $ TooMuchSpace (endPtr, s)
