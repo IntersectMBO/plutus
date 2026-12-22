@@ -1,0 +1,60 @@
+--- a/cbits/symbols.x86_64-windows.c
++++ b/cbits/symbols.x86_64-windows.c
+@@ -112,11 +112,55 @@
+     { 0, 0, STRENGTH_NORMAL, 1 } /* sentinel */
+ };
+
++/* MinGW-w64 provides these only as static members of its CRT import
++   libraries, and the CRT DLLs do not export them, so objects that use them
++   fail to load unless they are listed here:
++
++   - sincos and sincosf: GCC merges sin(x) and cos(x) calls on the same x
++     into one sincos call (e.g. in Win32's ellipse.c).
++   - __tzname and __timezone: since MinGW-w64 14, <time.h> defines _tzname
++     and _timezone in terms of these accessor functions, which `time` imports
++     through `__imp_` slots.
++
++   These are kept in a separate table, merged with the one above, so that
++   patches with no context that insert into the table above still land at
++   the right lines. */
++#include <time.h>
++
++static const void *iserv_imp_tzname = (const void *) &__tzname;
++static const void *iserv_imp_timezone = (const void *) &__timezone;
++
++static RtsSymbolVal extra_iserv_syms[] = {
++    SYM(sincos),
++    SYM(sincosf),
++    { "__imp___tzname", (void*)&iserv_imp_tzname,
++      STRENGTH_NORMAL, SYM_TYPE_INDIRECT_DATA },
++    { "__imp___timezone", (void*)&iserv_imp_timezone,
++      STRENGTH_NORMAL, SYM_TYPE_INDIRECT_DATA },
++};
++
++static RtsSymbolVal* all_iserv_syms() {
++    static RtsSymbolVal *all = NULL;
++    if (all == NULL) {
++        size_t n = 0;
++        size_t m = sizeof(extra_iserv_syms) / sizeof(extra_iserv_syms[0]);
++        while (my_iserv_syms[n].lbl != NULL)
++            n++;
++        all = malloc((n + m + 1) * sizeof(RtsSymbolVal));
++        if (all == NULL)
++            abort();
++        memcpy(all, my_iserv_syms, n * sizeof(RtsSymbolVal));
++        memcpy(all + n, extra_iserv_syms, m * sizeof(RtsSymbolVal));
++        all[n + m] = my_iserv_syms[n]; /* sentinel */
++    }
++    return all;
++}
++
+ RtsSymbolVal* iserv_syms() {
+-    return my_iserv_syms;
++    return all_iserv_syms();
+ }
+
+ // Name used in GHC >=9.12
+ RtsSymbolVal* rtsExtraSyms() {
+-    return my_iserv_syms;
++    return all_iserv_syms();
+ }
