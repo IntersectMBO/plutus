@@ -29,7 +29,6 @@ module PlutusCore.Flat.Decoder.Strict
   , dInt
   ) where
 
-import Control.Exception (evaluate)
 import Data.Bits
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as L
@@ -59,15 +58,11 @@ import PlutusCore.Flat.Data.ZigZag
 #include "MachDeps.h"
 
 decodeListWith :: Get a -> Get [a]
-decodeListWith decoder = do
+decodeListWith !dec = do
   b <- dBool
   if b
     then Get $
          \end s -> do
-           -- Only a nonempty list needs the element decoder. The loop reuses the function
-           -- returned by 'evaluate'. On GHC 9.6.7, @let !dec = decoder@ generated the same
-           -- code as the lazy binding and was slower for UPLC lists of Booleans.
-           dec <- evaluate decoder
            GetResult s' h <- runGet dec end s
            if s' /= s
              then

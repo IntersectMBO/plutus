@@ -194,11 +194,7 @@ testEncodingPrim = testGroup
 
 testDecodingPrim = testGroup
   "Decoding Primitives"
-  [ testCase "an empty list leaves the element decoder unevaluated" $ do
-      let empty = [] :: [Bool]
-          decoder = decodeListWith (error "unused element decoder")
-      unflatWith decoder (flat empty) @?= Right empty
-  , dec
+  [ dec
       ((,,,) <$> dropBits 13 <*> dBool <*> dBool <*> dBool)
       [0b10111110, 0b10011010]
       ((), False, True, False)
