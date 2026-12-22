@@ -167,9 +167,19 @@ wordSize = finiteBitSize (0 :: Word)
 
 {-# INLINE ensureBits #-}
 
--- | Ensure that the specified number of bits is available
+-- | Fails with @NotEnoughSpace@ if fewer than the requested number of bits remain.
 ensureBits :: Ptr Word8 -> S -> Int -> IO ()
-ensureBits endPtr s n = when ((endPtr `minusPtr` currPtr s) * 8 - usedBits s < n) $ notEnoughSpace endPtr s
+ensureBits end (S p b) n =
+  when ((end `minusPtr` p) * 8 - b < n) $ shortInput end p b
+
+-- Passing the original 'S' to 'notEnoughSpace' makes GHC keep the cursor boxed even
+-- on successful reads. For example, reading a variable index with @dWord64@ then
+-- allocates a cursor that the reader immediately unpacks.
+-- NOINLINE keeps the reconstruction of 'S' inside the failure handler so GHC can
+-- pass the address and bit offset separately to the reader.
+{-# NOINLINE shortInput #-}
+shortInput :: Ptr Word8 -> Ptr Word8 -> Int -> IO a
+shortInput end p b = notEnoughSpace end (S p b)
 
 {-# INLINE dropBits #-}
 

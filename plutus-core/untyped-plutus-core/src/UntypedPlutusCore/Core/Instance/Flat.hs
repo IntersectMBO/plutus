@@ -27,7 +27,7 @@ import GHC.Exts qualified as GHC
 import GHC.IsList (fromList)
 import PlutusCore.Flat
 import PlutusCore.Flat.Decoder
-import PlutusCore.Flat.Decoder.Types (Get (..), GetResult (..), S (S))
+import PlutusCore.Flat.Decoder.Types (Get (..), GetResult (..))
 import PlutusCore.Flat.Encoder
 import PlutusCore.Flat.Encoder.Strict (sizeListWith)
 import PlutusCore.FlatInstances
@@ -202,10 +202,18 @@ GHC 9.6.7 produced thunks for 'Apply'. Passing the buffer end on each call also 
 respect the bounds supplied by its caller. Capturing the initial end in a custom recursive
 decoder saved very little and assumed that those bounds never change.
 
+GHC also needs to unbox the cursor on the way into @loop@. The first thing @loop@ does
+is read the term tag. When the bounds check passed the whole cursor to @notEnoughSpace@,
+GHC kept it boxed on every recursive call. We had to pass the address and bit offset to
+@loop@ separately. Now @ensureBits@ in "PlutusCore.Flat.Decoder.Prim" passes those fields
+to @shortInput@, which rebuilds the cursor only on failure. This lets us pass @s@ directly
+to @loop@ and also avoids allocating a cursor when reading a variable index or builtin.
+
 This depends on GHC's optimizer. In the final STG for the on-chain 'decodeTerm' method,
-both recursive calls in the 'Apply' case should return the cursor fields and term directly.
-On GHC 9.6.7 a pass over 89 scripts in @validation-decode@ allocated 56.31 MB originally,
-48.16 MB with the pair but without NOINLINE, and 33.26 MB with NOINLINE.
+both recursive calls in the 'Apply' case should take the cursor fields separately and
+return them alongside the term. On GHC 9.6.7 a pass over 89 scripts in @validation-decode@
+allocated 56.31 MB originally, 48.16 MB with the pair alone, 33.26 MB with NOINLINE on
+@loop@ and explicit cursor fields, and 29.12 MB with @shortInput@ and @s@ passed directly.
 -}
 
 decodeTermInline
@@ -215,11 +223,11 @@ decodeTermInline
 decodeTermInline decodeValue version constantPred builtinPred constrPred = go
   where
     -- See Note [Unboxing recursive results in decodeTermInline].
-    go = Get $ \end (S p b) -> uncurry GetResult <$> loop end p b
+    go = Get $ \end s -> uncurry GetResult <$> loop end s
 
     {-# NOINLINE loop #-}
-    loop end p b = do
-      GetResult s' t <- runGet (handleTerm =<< decodeTermTag) end (S p b)
+    loop end s = do
+      GetResult s' t <- runGet (handleTerm =<< decodeTermTag) end s
       pure (s', t)
 
     handleTerm 0 = Var <$> decode <*> decode
