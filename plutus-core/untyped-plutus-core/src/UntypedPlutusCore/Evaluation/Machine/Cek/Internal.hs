@@ -959,7 +959,7 @@ enterComputeCek = computeCek
       -> CekM uni fun s (DischargeResult uni fun)
     --- Instantiate all the free variable of the resulting term in case there are any.
     -- . ◅ V           ↦  [] V
-    returnCek NoFrame val = do
+    returnCek ctx !val | NoFrame <- ctx = do
       spendAccumulatedBudget
       pure $ dischargeCekValue val
     -- s , {_ A} ◅ abs α M  ↦  s ; ρ ▻ M [ α / A ]*
