@@ -894,12 +894,12 @@ already evaluated. Forcing the value first lets us keep just the pointer to the
 frame across that call. When the caller has just constructed the value, GHC can
 also eliminate the check altogether.
 
-In 'applyEvaluate', we force @arg@ before matching on @fun@. Putting a bang on
-@arg@ only in the 'VLamAbs' and 'VBuiltin' equations leaves the error equation
-free to ignore it. GHC then checks @arg@ inside each of the two branches. With
-the guard, GHC knows that all three arguments are evaluated on entry to the join
-point. The callers already have @arg@ in WHNF, either from 'returnCek', from a
-strict field of 'ArgStackNonEmpty', or because they just constructed a 'VCon'.
+In 'applyEvaluate', if we put @!arg@ only in the 'VLamAbs' and 'VBuiltin'
+equations, the error case can still ignore @arg@. So GHC checks whether @arg@
+needs evaluating in each of the two branches that use it.
+
+With @!arg@ before the guard, GHC can leave it to the caller to evaluate @arg@.
+Every caller already does, so both checks disappear.
 -}
 
 -- See Note [Compilation peculiarities].
