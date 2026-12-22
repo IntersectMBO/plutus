@@ -108,17 +108,6 @@ past the constructor tag bits that were decoded via 'ConsState'. -}
 consClose :: Int -> Get ()
 consClose = dropBits
 
-{- ensureBits endPtr s n = when ((endPtr `minusPtr` currPtr s) * 8 - usedBits s < n) $ notEnoughSpace endPtr s
-dropBits8 s n =
-  let u' = n+usedBits s
-  in if u' < 8
-      then s {usedBits=u'}
-      else s {currPtr=currPtr s `plusPtr` 1,usedBits=u'-8}
--}
-
--- ensureBits endPtr s n
--- return $ GetResult (dropBits8 s n) ()
-
 -- | Decode a single bit
 consBool :: ConsState -> (ConsState, Bool)
 consBool cs = (0 /=) <$> consBits cs 1
@@ -182,15 +171,16 @@ dropBits n
   | n == 0 = return ()
   | otherwise = error $ unwords ["dropBits", show n]
 
+-- When 'take8' reads a tag, we can advance the cursor without testing whether the
+-- tag reached the end of the byte. For example, reading 4 bits at offset 6 gives
+-- a total of 10. Shifting right by 3 gives the number of bytes to advance (1),
+-- and the low 3 bits give the offset in the next byte (2).
 {-# INLINE dropBits_ #-}
 dropBits_ :: S -> Int -> S
 dropBits_ s n =
-  let (bytes, bits) = (n + usedBits s) `divMod` 8
-   in -- let
-      --   n' = n+usedBits s
-      --   bytes = n' `unsafeShiftR` 3
-      --   bits = n' .|. 7
-      S {currPtr = currPtr s `plusPtr` bytes, usedBits = bits}
+  let used = usedBits s + n
+      bytes = used `unsafeShiftR` 3
+   in S (currPtr s `plusPtr` bytes) (used .&. 7)
 
 {-# INLINE dBool #-}
 
@@ -282,8 +272,7 @@ dBEBits64 n = Get $ \endPtr s -> do
 
 {-# INLINE take8 #-}
 take8 :: S -> Int -> IO (GetResult Word8)
--- take8 s n = GetResult (dropBits_ s n) <$> read8 s n
-take8 s n = GetResult (dropBits8 s n) <$> read8 s n
+take8 s n = GetResult (dropBits_ s n) <$> read8 s n
   where
     -- {-# INLINE read8 #-}
     read8 :: S -> Int -> IO Word8
@@ -299,14 +288,6 @@ take8 s n = GetResult (dropBits8 s n) <$> read8 s n
               w :: Word16 <- toBE16 <$> peek (castPtr $ currPtr s)
               return $ fromIntegral $ (w `unsafeShiftL` usedBits s) `unsafeShiftR` (16 - n)
       | otherwise = badOp $ unwords ["read8: cannot read", show n, "bits"]
-    -- {-# INLINE dropBits8 #-}
-    -- -- Assume n <= 8
-    dropBits8 :: S -> Int -> S
-    dropBits8 s n =
-      let u' = n + usedBits s
-       in if u' < 8
-            then s {usedBits = u'}
-            else s {currPtr = currPtr s `plusPtr` 1, usedBits = u' - 8}
 
 {-# INLINE takeN #-}
 takeN :: (Num a, Bits a) => Int -> S -> IO (GetResult a)
