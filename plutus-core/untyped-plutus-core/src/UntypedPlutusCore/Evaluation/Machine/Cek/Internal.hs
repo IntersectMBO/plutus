@@ -5,6 +5,7 @@
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE GADTs #-}
 {-# LANGUAGE ImplicitParams #-}
 {-# LANGUAGE InstanceSigs #-}
 {-# LANGUAGE LambdaCase #-}
@@ -109,6 +110,7 @@ import Data.Primitive.Array (Array (..))
 import Data.Proxy
 import Data.Semigroup (stimes)
 import Data.Text (Text)
+import GHC.Exts (noinline)
 import GHC.Generics
 import GHC.TypeLits
 import Prettyprinter
@@ -391,7 +393,7 @@ the 'Enum' instance of 'StepKind', and the total counter in the last index.
 {- Note [Spending accumulated budgets]
 The CEK machine counts steps as it runs and charges for them in batches.
 'spendAccumulatedBudget' does this by calling 'spend' for each counter and then resetting
-the counters. The pragmas on 'spend', 'scaleBudget' and 'spendAccumulatedBudget' affect how
+the counters. The pragmas on 'spend' and 'scaleBudget' affect how
 GHC compiles this code, and choosing them makes a noticeable difference to evaluation speed.
 
 The counters are visited by 'iforCounter_', which uses 'upwardsM'. The number of counters
@@ -437,15 +439,11 @@ that takes the count and both costs as unboxed numbers and returns two unboxed c
 Writing @scaleBudget = stimes@ instead left the count boxed in the generated code.
 The budget spender still needs a boxed 'ExBudget', so we still construct that value.
 
-'spendAccumulatedBudget' itself is NOINLINE because inlining it puts a copy of the whole
-unrolled loop in each CEK function that calls it. This has caused performance regressions
-in the past. OPAQUE also prevents inlining, but it stops GHC from making another useful
-change: the generated worker does not need to return '()' because the caller never uses it.
-With NOINLINE, GHC can return just the state token, which it uses to keep state changes in
-order. With OPAQUE, it returns an unboxed pair containing the state token and '()'.
-Removing the unused result saves instructions in the function and its callers. It does
-not save any heap allocation, since neither the unboxed pair nor the static '()' value
-requires an allocation.
+Inlining 'spendAccumulatedBudget' into each caller used to duplicate the entire unrolled
+loop. We now store the action once in 'CekShared' and read it through @noinline shared@
+when the counters need charging. This keeps the loop shared without a NOINLINE pragma on
+the action itself. With that pragma, GHC 9.6.7 generates a worker that returns just the
+state token and allocates an extra closure to restore the @()@ result for 'sharedSpend'.
 -}
 
 -- So that we don't need to update 'NumberOfStepCounters' manually, which would be extremely
@@ -877,17 +875,81 @@ runCekM
     pure $ CekReport res st logs
 {-# INLINE runCekM #-}
 
+-- The loop carries one pointer for these infrequently used values. Matching on
+-- @noinline shared@ at each use keeps GHC from splitting them into separate live
+-- variables. The step counter stays separate because every charged step uses it.
+data CekShared uni fun ann s where
+  CekShared
+    :: ThrowableBuiltins uni fun
+    => { sharedLookup :: fun -> BuiltinRuntime (CekValue uni fun ann)
+       , sharedCaser :: {-# UNPACK #-} !(CaserBuiltin uni)
+       , sharedSpend :: CekM uni fun s ()
+       }
+    -> CekShared uni fun ann s
+
+spendBudget
+  :: GivenCekSpender uni fun s => ExBudgetCategory fun -> ExBudget -> CekM uni fun s ()
+spendBudget = unCekBudgetSpender ?cekBudgetSpender
+{-# INLINE spendBudget #-}
+
+-- See Note [Spending accumulated budgets].
+mkCekShared
+  :: forall uni fun ann s
+   . (ThrowableBuiltins uni fun, GivenCekReqs uni fun ann s)
+  => CekShared uni fun ann s
+mkCekShared = CekShared (unBuiltinsRuntime ?cekRuntime) ?cekCaserBuiltin spendAccumulatedBudget
+  where
+    spendAccumulatedBudget :: CekM uni fun s ()
+    spendAccumulatedBudget = do
+      let ctr = ?cekStepCounter
+      iforCounter_ ctr spend
+      resetCounter ctr
+
+    -- The total counter is not charged separately.
+    -- See Note [Structure of the step counter]
+    -- See Note [Spending accumulated budgets].
+    spend !i !w =
+      unless (i == (fromIntegral $ natVal $ Proxy @TotalCountIndex)) $
+        let kind = toEnum i
+         in spendBudget (BStep kind) (scaleBudget w (cekStepCost ?cekCosts kind))
+    {-# INLINE [0] spend #-}
+
+    -- See Note [Spending accumulated budgets].
+    scaleBudget :: Word8 -> ExBudget -> ExBudget
+    scaleBudget !w !budget = stimes w budget
+    {-# NOINLINE scaleBudget #-}
+{-# INLINE mkCekShared #-}
+
 -- See Note [Compilation peculiarities].
 -- | The entering point to the CEK machine's engine.
 enterComputeCek
   :: forall uni fun ann s
-   . (ThrowableBuiltins uni fun, GivenCekReqs uni fun ann s)
-  => Context uni fun ann
+   . ( GivenCekEmitter uni fun s
+     , GivenCekSpender uni fun s
+     , GivenCekSlippage
+     , GivenCekStepCounter s
+     )
+  => CekShared uni fun ann s
+  -> Context uni fun ann
   -> CekValEnv uni fun ann
   -> NTerm uni fun ann
   -> CekM uni fun s (DischargeResult uni fun)
-enterComputeCek = computeCek
+enterComputeCek shared = computeCek
   where
+    -- Keeping the constraint off 'enterComputeCek' makes error paths use the dictionary
+    -- stored in 'shared'. Otherwise GHC can capture the original dictionary separately.
+    withThrowableBuiltins :: (ThrowableBuiltins uni fun => a) -> a
+    withThrowableBuiltins k = case noinline shared of
+      CekShared {} -> k
+    {-# INLINE withThrowableBuiltins #-}
+
+    throwValue
+      :: EvaluationError (MachineError fun) CekUserError
+      -> CekValue uni fun ann
+      -> CekM uni fun s x
+    throwValue err val = withThrowableBuiltins $ throwErrorWithValue err val
+    {-# INLINE throwValue #-}
+
     -- \| The computing part of the CEK machine.
     -- Either
     -- 1. adds a frame to the context and calls 'computeCek' ('Force', 'Apply')
@@ -927,7 +989,7 @@ enterComputeCek = computeCek
     -- s ; ρ ▻ builtin bn  ↦  s ◅ builtin bn arity arity [] [] ρ
     computeCek !ctx !_ (Builtin _ bn) = do
       stepAndMaybeSpend BBuiltin
-      let meaning = lookupBuiltin bn ?cekRuntime
+      let meaning = sharedLookup (noinline shared) bn
       -- 'Builtin' is fully discharged.
       returnCek ctx (VBuiltin bn (Builtin () bn) meaning)
     -- s ; ρ ▻ constr I T0 .. Tn  ↦  s , constr I _ (T1 ... Tn, ρ) ; ρ ▻ T0
@@ -942,7 +1004,8 @@ enterComputeCek = computeCek
       computeCek (FrameCases env (Array cs) ctx) env scrut
     -- s ; ρ ▻ error  ↦  <> A
     computeCek !_ !_ (Error _) =
-      throwErrorWithCause (OperationalError CekEvaluationFailure) (Error ())
+      withThrowableBuiltins $
+        throwErrorWithCause (OperationalError CekEvaluationFailure) (Error ())
 
     -- \| The returning phase of the CEK machine.
     --    Returns 'EvaluationSuccess' in case the context is empty, otherwise pops up one frame
@@ -960,7 +1023,7 @@ enterComputeCek = computeCek
     --- Instantiate all the free variable of the resulting term in case there are any.
     -- . ◅ V           ↦  [] V
     returnCek NoFrame val = do
-      spendAccumulatedBudget
+      sharedSpend (noinline shared)
       pure $ dischargeCekValue val
     -- s , {_ A} ◅ abs α M  ↦  s ; ρ ▻ M [ α / A ]*
     returnCek (FrameForce ctx) fun = forceEvaluate ctx fun
@@ -1003,13 +1066,13 @@ enterComputeCek = computeCek
         Just t -> case args of
           EmptyStack -> computeCek ctx env t
           MultiStack rest -> computeCek (FrameAwaitFunValueN rest ctx) env t
-        Nothing -> throwErrorWithValue (StructuralError $ MissingCaseBranchMachineError i) e
+        Nothing -> throwValue (StructuralError $ MissingCaseBranchMachineError i) e
       -- Proceed with caser when expression given is not Constr.
-      VCon val -> case unCaserBuiltin ?cekCaserBuiltin val cs of
-        HeadError err -> throwErrorWithValue (OperationalError $ CekCaseBuiltinError err) e
+      VCon val -> case unCaserBuiltin (sharedCaser (noinline shared)) val cs of
+        HeadError err -> throwValue (OperationalError $ CekCaseBuiltinError err) e
         HeadOnly fX -> computeCek ctx env fX
         HeadSpine f xs -> computeCek (FrameAwaitFunConN xs ctx) env f
-      _ -> throwErrorWithValue (StructuralError NonConstrScrutinizedMachineError) e
+      _ -> throwValue (StructuralError NonConstrScrutinizedMachineError) e
 
     -- \| @force@ a term and proceed.
     -- If v is a delay then compute the body of v;
@@ -1034,9 +1097,9 @@ enterComputeCek = computeCek
           -- application.
           evalBuiltinApp ctx fun term' runtime'
         _ ->
-          throwErrorWithValue (StructuralError BuiltinTermArgumentExpectedMachineError) builtin
+          throwValue (StructuralError BuiltinTermArgumentExpectedMachineError) builtin
     forceEvaluate !_ val =
-      throwErrorWithValue (StructuralError NonPolymorphicInstantiationMachineError) val
+      throwValue (StructuralError NonPolymorphicInstantiationMachineError) val
 
     -- \| Apply a function to an argument and proceed.
     -- If the function is a lambda 'lam x ty body' then extend the environment with a binding of @v@
@@ -1065,36 +1128,11 @@ enterComputeCek = computeCek
         BuiltinExpectArgument f ->
           evalBuiltinApp ctx fun term' $ f arg
         _ ->
-          throwErrorWithValue (StructuralError UnexpectedBuiltinTermArgumentMachineError) builtin
+          throwValue (StructuralError UnexpectedBuiltinTermArgumentMachineError) builtin
     applyEvaluate !_ val _ =
-      throwErrorWithValue (StructuralError NonFunctionalApplicationMachineError) val
+      throwValue (StructuralError NonFunctionalApplicationMachineError) val
 
-    -- \| Spend the budget that has been accumulated for a number of machine steps.
-    -- See Note [Spending accumulated budgets].
-    spendAccumulatedBudget :: CekM uni fun s ()
-    spendAccumulatedBudget = do
-      let ctr = ?cekStepCounter
-      iforCounter_ ctr spend
-      resetCounter ctr
-    -- It's very important for this definition not to get inlined. Inlining it caused performance to
-    -- degrade by 16+%: https://github.com/IntersectMBO/plutus/pull/5931
-    {-# NOINLINE spendAccumulatedBudget #-}
-
-    -- The total counter is not charged separately.
-    -- See Note [Structure of the step counter]
-    -- See Note [Spending accumulated budgets].
-    spend !i !w =
-      unless (i == (fromIntegral $ natVal $ Proxy @TotalCountIndex)) $
-        let kind = toEnum i
-         in spendBudget (BStep kind) (scaleBudget w (cekStepCost ?cekCosts kind))
-    {-# INLINE [0] spend #-}
-
-    -- See Note [Spending accumulated budgets].
-    scaleBudget :: Word8 -> ExBudget -> ExBudget
-    scaleBudget !w !budget = stimes w budget
-    {-# NOINLINE scaleBudget #-}
-
-    -- \| Accumulate a step, and maybe spend the budget that has accumulated for a number of machine steps, but only if we've exceeded our slippage.
+    -- The accumulated steps are charged once the total reaches the slippage limit.
     stepAndMaybeSpend :: StepKind -> CekM uni fun s ()
     stepAndMaybeSpend !kind = do
       -- See Note [Structure of the step counter]
@@ -1107,7 +1145,7 @@ enterComputeCek = computeCek
       _ <- modifyCounter counterIndex (+ 1) ctr
       -- There's no risk of overflow here, since we only ever increment the total
       -- steps by 1 and then check this condition.
-      when (unbudgetedStepsTotal >= ?cekSlippage) spendAccumulatedBudget
+      when (unbudgetedStepsTotal >= ?cekSlippage) $ sharedSpend (noinline shared)
     {-# INLINE stepAndMaybeSpend #-}
 
     -- \| Take a possibly partial builtin application and
@@ -1138,21 +1176,18 @@ enterComputeCek = computeCek
             returnCek ctx y
           BuiltinFailure logs err -> do
             ?cekEmitter logs
-            throwBuiltinErrorWithCause (Builtin () fun) err
+            withThrowableBuiltins $ throwBuiltinErrorWithCause (Builtin () fun) err
       _ -> returnCek ctx $ VBuiltin fun term runtime
     {-# INLINE evalBuiltinApp #-}
 
-    spendBudget :: ExBudgetCategory fun -> ExBudget -> CekM uni fun s ()
-    spendBudget = unCekBudgetSpender ?cekBudgetSpender
-    {-# INLINE spendBudget #-}
-
     -- \| Look up a variable name in the environment.
     lookupVarName :: NamedDeBruijn -> CekValEnv uni fun ann -> CekM uni fun s (CekValue uni fun ann)
-    lookupVarName varName@(NamedDeBruijn _ varIx) varEnv =
+    lookupVarName name@(NamedDeBruijn _ varIx) varEnv =
       Env.contIndexOne
         ( \case
             Nothing ->
-              throwErrorWithCause (StructuralError OpenTermEvaluatedMachineError) $ Var () varName
+              withThrowableBuiltins $
+                throwErrorWithCause (StructuralError OpenTermEvaluatedMachineError) (Var () name)
             Just val -> pure val
         )
         varEnv
@@ -1170,8 +1205,8 @@ runCekDeBruijn
   -> CekReport cost NamedDeBruijn uni fun
 runCekDeBruijn params mode emitMode term =
   runCekM params mode emitMode $ do
-    unCekBudgetSpender ?cekBudgetSpender BStartup $ runIdentity $ cekStartupCost ?cekCosts
-    enterComputeCek NoFrame Env.empty term
+    spendBudget BStartup $ runIdentity $ cekStartupCost ?cekCosts
+    enterComputeCek mkCekShared NoFrame Env.empty term
 
 {- Note [Accumulators for terms]
 At a couple of points in the CEK machine (notably building the arguments to a constructor value)
