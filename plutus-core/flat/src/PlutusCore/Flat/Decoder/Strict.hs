@@ -29,6 +29,7 @@ module PlutusCore.Flat.Decoder.Strict
   , dInt
   ) where
 
+import Control.Exception (evaluate)
 import Data.Bits
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy qualified as L
@@ -57,20 +58,26 @@ import Numeric.Natural (Natural)
 import PlutusCore.Flat.Data.ZigZag
 #include "MachDeps.h"
 
+-- See Note [Unboxed decoder results] in "PlutusCore.Flat.Decoder.Types".
 decodeListWith :: Get a -> Get [a]
-decodeListWith dec = do
+decodeListWith decoder = do
   b <- dBool
   if b
     then Get $
          \end s -> do
+           -- The loop reuses the evaluated function. Empty lists never need it.
+           dec <- evaluate decoder
            GetResult s' h <- runGet dec end s
            if s' /= s
              then
-             let goNormal = do
+             let step rest = do
                    b <- dBool
                    if b
-                     then (:) <$> dec <*> goNormal
+                     then (:) <$> dec <*> rest
                      else pure []
+                 {-# INLINE step #-}
+                 -- Two steps per call reduce loop overhead for cheap decoders such as 'dBool'.
+                 goNormal = step (step goNormal)
                  {-# INLINE goNormal #-}
              in runGet ((h:) <$> goNormal) end s'
              else
