@@ -38,6 +38,7 @@ open import Builtin.Signature using (Sig;sig;Args;_⊢♯;args♯;fv)
 open _⊢♯
 open Sig
 open import RawU using (TmCon;tmCon;TyTag;decTyTag;⟦_⟧tag)
+import Builtin.ByteString as BS
 import Builtin.CInteger as CInt
 open CInt using (CInteger; cInt)
 open import Data.Integer using (_≤?_)
@@ -158,6 +159,11 @@ mkCInteger i | _ | _ = inj₁ userError
 The BUILTIN function provides the semantics of builtin functions.
 -}
 
+-- The result of a builtin that can fail: a constant, or an error if it is `nothing`.
+constant : (ty : TyTag) → Maybe ⟦ ty ⟧tag → Either RuntimeError Value
+constant ty (just x) = inj₂ (V-con ty x)
+constant _  nothing  = inj₁ userError
+
 BUILTIN : ∀ b → fullyAppliedBuiltin b → Either RuntimeError Value
 BUILTIN addInteger = λ
   { (app (app base (V-con integer i)) (V-con integer i')) -> do
@@ -232,48 +238,48 @@ BUILTIN equalsInteger = λ
   ; _ -> inj₁ userError
   }
 BUILTIN appendByteString = λ
-  { (app (app base (V-con bytestring b)) (V-con bytestring b')) -> inj₂ (V-con bytestring (concat b b'))
+  { (app (app base (V-con bytestring b)) (V-con bytestring b')) →
+      constant bytestring (BS.appendByteString b b')
   ; _ -> inj₁ userError
   }
 BUILTIN lessThanByteString = λ
-  { (app (app base (V-con bytestring b)) (V-con bytestring b')) -> inj₂ (V-con bool (B< b b'))
+  { (app (app base (V-con bytestring b)) (V-con bytestring b')) →
+      constant bool (BS.lessThanByteString b b')
   ; _ -> inj₁ userError
   }
 BUILTIN lessThanEqualsByteString = λ
-  { (app (app base (V-con bytestring b)) (V-con bytestring b')) -> inj₂ (V-con bool (B<= b b'))
+  { (app (app base (V-con bytestring b)) (V-con bytestring b')) →
+      constant bool (BS.lessThanEqualsByteString b b')
   ; _ -> inj₁ userError
   }
 BUILTIN sha2-256 = λ
-  { (app base (V-con bytestring b)) -> inj₂ (V-con bytestring (SHA2-256 b))
+  { (app base (V-con bytestring b)) →
+      constant bytestring (SHA2-256 b)
   ; _ -> inj₁ userError
   }
 BUILTIN sha3-256 = λ
-  { (app base (V-con bytestring b)) -> inj₂ (V-con bytestring (SHA3-256 b))
+  { (app base (V-con bytestring b)) →
+      constant bytestring (SHA3-256 b)
   ; _ -> inj₁ userError
   }
 BUILTIN blake2b-256 = λ
-  { (app base (V-con bytestring b)) -> inj₂ (V-con bytestring (BLAKE2B-256 b))
+  { (app base (V-con bytestring b)) →
+      constant bytestring (BLAKE2B-256 b)
   ; _ -> inj₁ userError
   }
 BUILTIN verifyEd25519Signature = λ
-  { (app (app (app base (V-con bytestring k)) (V-con bytestring d)) (V-con bytestring c)) -> case verifyEd25519Sig k d c of λ
-      { (just b) -> inj₂ (V-con bool b)
-      ; nothing -> inj₁ userError
-      }
+  { (app (app (app base (V-con bytestring k)) (V-con bytestring d)) (V-con bytestring c)) →
+      constant bool (verifyEd25519Sig k d c)
   ; _ -> inj₁ userError
   }
 BUILTIN verifyEcdsaSecp256k1Signature = λ
-  { (app (app (app base (V-con bytestring k)) (V-con bytestring d)) (V-con bytestring c)) -> case verifyEcdsaSecp256k1Sig k d c of λ
-      { (just b) -> inj₂ (V-con bool b)
-      ; nothing -> inj₁ userError
-      }
+  { (app (app (app base (V-con bytestring k)) (V-con bytestring d)) (V-con bytestring c)) →
+      constant bool (verifyEcdsaSecp256k1Sig k d c)
   ; _ -> inj₁ userError
   }
 BUILTIN verifySchnorrSecp256k1Signature = λ
-  { (app (app (app base (V-con bytestring k)) (V-con bytestring d)) (V-con bytestring c)) -> case verifySchnorrSecp256k1Sig k d c of λ
-      { (just b) -> inj₂ (V-con bool b)
-      ; nothing -> inj₁ userError
-      }
+  { (app (app (app base (V-con bytestring k)) (V-con bytestring d)) (V-con bytestring c)) →
+      constant bool (verifySchnorrSecp256k1Sig k d c)
   ; _ -> inj₁ userError
   }
 BUILTIN encodeUtf8 = λ
@@ -282,15 +288,13 @@ BUILTIN encodeUtf8 = λ
   ; _ -> inj₁ userError
   }
 BUILTIN decodeUtf8 = λ
-  { (app base (V-con bytestring b)) ->
-      case DECODEUTF8 b of λ
-        { (just s) -> inj₂ (V-con string s)
-        ; nothing -> inj₁ userError
-        }
+  { (app base (V-con bytestring b)) →
+      constant string (DECODEUTF8 b)
   ; _ -> inj₁ userError
   }
 BUILTIN equalsByteString = λ
-  { (app (app base (V-con bytestring b)) (V-con bytestring b')) -> inj₂ (V-con bool (equals b b'))
+  { (app (app base (V-con bytestring b)) (V-con bytestring b')) →
+      constant bool (BS.equalsByteString b b')
   ; _ -> inj₁ userError
   }
 BUILTIN ifThenElse = λ
@@ -313,27 +317,23 @@ BUILTIN bData = λ
   { (app base (V-con bytestring b)) -> inj₂ (V-con pdata (bDATA b))
   ; _ -> inj₁ userError
   }
-BUILTIN consByteString (app (app base (V-con integer i)) (V-con bytestring b))  with cons i b
-... | just b' = inj₂ (V-con bytestring b')
-... | nothing = inj₁ userError
-BUILTIN consByteString _ = inj₁ userError
+BUILTIN consByteString = λ
+  { (app (app base (V-con integer i)) (V-con bytestring b)) →
+      constant bytestring (BS.consByteStringV2 i b)
+  ; _ -> inj₁ userError
+  }
 BUILTIN sliceByteString = λ
-  { (app (app (app base (V-con integer st)) (V-con integer n)) (V-con bytestring b)) -> inj₂ (V-con bytestring (slice st n b))
+  { (app (app (app base (V-con integer st)) (V-con integer n)) (V-con bytestring b)) →
+      constant bytestring (BS.sliceByteString st n b)
   ; _ -> inj₁ userError
   }
 BUILTIN lengthOfByteString = λ
-  { (app base (V-con bytestring b)) -> inj₂ (V-con integer (lengthBS b))
+  { (app base (V-con bytestring b)) -> inj₂ (V-con integer (BS.lengthOfByteString b))
   ; _ -> inj₁ userError
   }
 BUILTIN indexByteString = λ
-  { (app (app base (V-con bytestring b)) (V-con integer i)) ->
-      case Data.Integer.ℤ.pos 0 ≤? i of λ
-        { (no  _) -> inj₁ userError
-        ; (yes _) -> case i <? lengthBS b of λ
-          { (no _)  -> inj₁ userError
-          ; (yes _) -> inj₂ (V-con integer (index b i))
-          }
-        }
+  { (app (app base (V-con bytestring b)) (V-con integer i)) →
+      constant integer (BS.indexByteString b i)
   ; _ -> inj₁ userError
   }
 BUILTIN equalsString = λ
@@ -509,10 +509,8 @@ BUILTIN bls12-381-G1-equal = λ
   ; _ -> inj₁ userError
   }
 BUILTIN bls12-381-G1-hashToGroup = λ
-  { (app (app base (V-con bytestring msg)) (V-con bytestring dst)) -> case BLS12-381-G1-hashToGroup msg dst of λ
-     { (just p) -> inj₂ (V-con bls12-381-g1-element p)
-     ; nothing  -> inj₁ userError
-     }
+  { (app (app base (V-con bytestring msg)) (V-con bytestring dst)) →
+      constant bls12-381-g1-element (BLS12-381-G1-hashToGroup msg dst)
   ; _ -> inj₁ userError
   }
 BUILTIN bls12-381-G1-compress = λ
@@ -543,10 +541,8 @@ BUILTIN bls12-381-G2-equal = λ
   ; _ -> inj₁ userError
   }
 BUILTIN bls12-381-G2-hashToGroup = λ
-  { (app (app base (V-con bytestring msg)) (V-con bytestring dst)) -> case BLS12-381-G2-hashToGroup msg dst of λ
-     { (just p) -> inj₂ (V-con bls12-381-g2-element p)
-     ; nothing  -> inj₁ userError
-     }
+  { (app (app base (V-con bytestring msg)) (V-con bytestring dst)) →
+      constant bls12-381-g2-element (BLS12-381-G2-hashToGroup msg dst)
   ; _ -> inj₁ userError
   }
 BUILTIN bls12-381-G2-compress = λ
@@ -573,86 +569,83 @@ BUILTIN bls12-381-finalVerify = λ
   ; _ -> inj₁ userError
   }
 BUILTIN keccak-256 = λ
-  { (app base (V-con bytestring b)) -> inj₂ (V-con bytestring (KECCAK-256 b))
+  { (app base (V-con bytestring b)) →
+      constant bytestring (KECCAK-256 b)
   ; _ -> inj₁ userError
   }
 BUILTIN blake2b-224 = λ
-  { (app base (V-con bytestring b)) -> inj₂ (V-con bytestring (BLAKE2B-224 b))
+  { (app base (V-con bytestring b)) →
+      constant bytestring (BLAKE2B-224 b)
   ; _ -> inj₁ userError
   }
 BUILTIN byteStringToInteger = λ
-  { (app (app base (V-con bool e)) (V-con bytestring s)) -> inj₂ (V-con integer (BStoI e s))
+  { (app (app base (V-con bool e)) (V-con bytestring b)) →
+      constant integer (BS.byteStringToInteger e b)
   ; _ -> inj₁ userError
   }
 BUILTIN integerToByteString = λ
-  { (app (app (app base (V-con bool e)) (V-con integer w)) (V-con integer n)) -> case ItoBS e w n of λ
-      { (just s) -> inj₂ (V-con bytestring s)
-      ; nothing -> inj₁ userError
-      }
+  { (app (app (app base (V-con bool e)) (V-con integer w)) (V-con integer n)) →
+      constant bytestring (BS.integerToByteString e w n)
   ; _ -> inj₁ userError
   }
 BUILTIN andByteString = λ
-  { (app (app (app base (V-con bool b)) (V-con bytestring s)) (V-con bytestring s')) -> inj₂ (V-con bytestring (andBYTESTRING b s s'))
+  { (app (app (app base (V-con bool e)) (V-con bytestring b)) (V-con bytestring b')) →
+      constant bytestring (BS.andByteString e b b')
   ; _ -> inj₁ userError
   }
 BUILTIN orByteString = λ
-  { (app (app (app base (V-con bool b)) (V-con bytestring s)) (V-con bytestring s')) -> inj₂ (V-con bytestring (orBYTESTRING b s s'))
+  { (app (app (app base (V-con bool e)) (V-con bytestring b)) (V-con bytestring b')) →
+      constant bytestring (BS.orByteString e b b')
   ; _ -> inj₁ userError
   }
 BUILTIN xorByteString = λ
-  { (app (app (app base (V-con bool b)) (V-con bytestring s)) (V-con bytestring s')) -> inj₂ (V-con bytestring (xorBYTESTRING b s s'))
+  { (app (app (app base (V-con bool e)) (V-con bytestring b)) (V-con bytestring b')) →
+      constant bytestring (BS.xorByteString e b b')
   ; _ -> inj₁ userError
   }
 BUILTIN complementByteString = λ
-  { (app base (V-con bytestring s)) -> inj₂ (V-con bytestring (complementBYTESTRING s))
+  { (app base (V-con bytestring b)) →
+      constant bytestring (BS.complementByteString b)
   ; _ -> inj₁ userError
   }
 BUILTIN readBit = λ
-  { (app (app base (V-con bytestring s)) (V-con integer i)) -> case readBIT s i of λ
-     { (just r) -> inj₂ (V-con bool r)
-     ; nothing  -> inj₁ userError
-     }
+  { (app (app base (V-con bytestring b)) (V-con integer i)) →
+      constant bool (BS.readBit b i)
   ; _ -> inj₁ userError
   }
 BUILTIN writeBits = λ
-  { (app (app (app base (V-con bytestring s)) (V-con (list integer) ps)) (V-con bool u)) ->
-     case writeBITS s (toList ps) u of λ
-       { (just r) -> inj₂ (V-con bytestring r)
-       ; nothing  -> inj₁ userError
-       }
+  { (app (app (app base (V-con bytestring b)) (V-con (list integer) is)) (V-con bool u)) →
+      constant bytestring (BS.writeBits b is u)
   ; _ -> inj₁ userError
   }
 BUILTIN replicateByte = λ
-  { (app (app base (V-con integer l)) (V-con integer w)) -> case replicateBYTE l w of λ
-     { (just r) -> inj₂ (V-con bytestring r)
-     ; nothing  -> inj₁ userError
-     }
+  { (app (app base (V-con integer l)) (V-con integer w)) →
+      constant bytestring (BS.replicateByte l w)
   ; _ -> inj₁ userError
   }
 BUILTIN shiftByteString = λ
-  { (app (app base (V-con bytestring s)) (V-con integer i)) -> case shiftBYTESTRING s i of λ
-     { (just r) -> inj₂ (V-con bytestring r)
-     ; nothing  -> inj₁ userError
-     }
+  { (app (app base (V-con bytestring b)) (V-con integer i)) →
+      constant bytestring (BS.shiftByteString b i)
   ; _ -> inj₁ userError
   }
 BUILTIN rotateByteString = λ
-  { (app (app base (V-con bytestring s)) (V-con integer i)) -> case rotateBYTESTRING s i of λ
-     { (just r) -> inj₂ (V-con bytestring r)
-     ; nothing  -> inj₁ userError
-     }
+  { (app (app base (V-con bytestring b)) (V-con integer i)) →
+      constant bytestring (BS.rotateByteString b i)
   ; _ -> inj₁ userError
   }
-BUILTIN countSetBits  = λ
-  { (app base (V-con bytestring s)) -> inj₂ (V-con integer (countSetBITS s))
+BUILTIN countSetBits = λ
+  { (app base (V-con bytestring b)) →
+      constant integer (BS.countSetBits b)
   ; _ -> inj₁ userError
   }
-BUILTIN findFirstSetBit  = λ
-  { (app base (V-con bytestring s)) -> inj₂ (V-con integer (findFirstSetBIT s))
+BUILTIN findFirstSetBit = λ
+  { (app base (V-con bytestring b)) →
+      constant integer (BS.findFirstSetBit b)
   ; _ -> inj₁ userError
   }
 BUILTIN ripemd-160 = λ
-  { (app base (V-con bytestring b)) -> inj₂ (V-con bytestring (RIPEMD-160 b))
+  { (app base (V-con bytestring b)) →
+      constant bytestring (RIPEMD-160 b)
   ; _ -> inj₁ userError
   }
 BUILTIN expModInteger = λ

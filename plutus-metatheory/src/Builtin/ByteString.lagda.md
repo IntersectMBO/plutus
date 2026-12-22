@@ -16,19 +16,19 @@ bounds and failure conditions of each builtin.
 
 ```
 open import Builtin.ByteString.Base
-  using (ByteString; []; _∷_; _≟_; _++_; length; take; drop; index; map; replicate;
+  using (ByteString; []; _∷_; _≟_; _++_; length; take; drop; index; replicate;
          natToByteStringLE; natToByteStringBE; natToByteStringLenLE;
          natToByteStringLenBE; byteStringToNatLE; byteStringToNatBE;
-         toBits; fromBits; onBits; zipWithExtend;
-         shiftLeft; shiftRight; rotateLeft; rotateRight;
-         popCount; findFirstSet; setBits)
+         toBits; fromBits; setBits;
+         bitAnd; bitOr; bitXor; complement; shift; rotate; countBits; findFirstBit)
+open import Builtin.CByteString using (cBS; mkCByteString)
 open import Builtin.Binary hiding (_≟_)
-open import Data.Maybe using (Maybe; just; nothing)
+open import Data.Maybe using (Maybe; just; nothing; _>>=_)
 open import Data.Integer using (ℤ; +_)
 open import Data.Nat using (ℕ; suc; _*_; _∸_; _^_; _<ᵇ_)
 open import Relation.Nullary.Decidable using (yes; no; does)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl)
-open import Data.Bool using (Bool; true; false; not; T; _∧_; _∨_; _xor_; if_then_else_)
+open import Data.Bool using (Bool; true; false; T; _∧_; if_then_else_)
 open import Function.Base using (_∘_; _$_)
 open import Utils using (List; []; _∷_; toList; mapM; MaybeMonad; intToFin)
 
@@ -46,14 +46,33 @@ import Builtin.ByteString.Order as Order
 The builtins are grouped by the batch that introduced them. A builtin that can fail
 returns a `Maybe`, where `nothing` signals an error; the others are total.
 
+Most builtins fail if one of their ByteString arguments is longer than 65536 bytes. They
+check this with `mkCByteString` from `Builtin.CByteString`. The exceptions, which are
+pointed out below, are `lengthOfByteString`, `writeBits`, `shiftByteString` and
+`rotateByteString`. The bound applies to arguments only, so a builtin can return a longer
+ByteString.
+
+Some builtins require an integer argument to fit in a signed 64-bit integer, that is, to
+lie in `[-2⁶³, 2⁶³ - 1]`. `fitsInt64` checks this range.
+
+```
+private
+  fitsInt64 : ℤ → Bool
+  fitsInt64 (ℤ.pos n)    = n <ᵇ 2 ^ 63
+  fitsInt64 (ℤ.negsuc n) = n <ᵇ 2 ^ 63
+```
+
 ### Batch 1
 
 `appendByteString` concatenates two ByteStrings: `[c₁, …, cₘ]` and `[d₁, …, dₙ]` give
 `[c₁, …, cₘ, d₁, …, dₙ]`.
 
 ```
-appendByteString : ByteString → ByteString → ByteString
-appendByteString = _++_
+appendByteString : ByteString → ByteString → Maybe ByteString
+appendByteString b₁ b₂ = do
+  cBS bs₁ _ ← mkCByteString b₁
+  cBS bs₂ _ ← mkCByteString b₂
+  just (bs₁ ++ bs₂)
 ```
 
 `consByteString c s` prepends the byte `c` to `s`. It requires `0 ≤ c ≤ 255`, and fails
@@ -62,10 +81,12 @@ never fails; only the current variant is defined here.
 
 ```
 consByteStringV2 : ℤ → ByteString → Maybe ByteString
-consByteStringV2 (ℤ.pos n) bs with n ℕ.<? 2 ^ 8
-... | yes p = just (natToByte n p ∷ bs)
-... | no _ = nothing
-consByteStringV2 (ℤ.negsuc n) _ = nothing
+consByteStringV2 (ℤ.negsuc _) _ = nothing
+consByteStringV2 (ℤ.pos n)    b with n ℕ.<? 2 ^ 8
+... | no _  = nothing
+... | yes p = do
+  cBS bs _ ← mkCByteString b
+  just (natToByte n p ∷ bs)
 ```
 
 `sliceByteString s k b` returns the substring of `b` of length `k` starting at the
@@ -76,43 +97,54 @@ arguments are treated as zero, and the substring stops at the end of `b`. That i
 with length `5` gives `"TheCa"`.
 
 Both arguments must, however, fit in a signed 64-bit integer, that is, lie in
-`[-2⁶³, 2⁶³ - 1]`; otherwise the builtin fails. `fitsInt` checks this range.
+`[-2⁶³, 2⁶³ - 1]`; otherwise the builtin fails.
 
 ```
 sliceByteString : ℤ → ℤ → ByteString → Maybe ByteString
-sliceByteString start subStrLen bs =
-  if fitsInt start ∧ fitsInt subStrLen
+sliceByteString start subStrLen b = do
+  cBS bs _ ← mkCByteString b
+  if fitsInt64 start ∧ fitsInt64 subStrLen
     then just (take (clamp subStrLen) (drop (clamp start) bs))
     else nothing
   where
     clamp : ℤ → ℕ
     clamp (ℤ.pos n)    = n
     clamp (ℤ.negsuc _) = 0
-    fitsInt : ℤ → Bool
-    fitsInt (ℤ.pos n)    = n <ᵇ 2 ^ 63
-    fitsInt (ℤ.negsuc n) = n <ᵇ 2 ^ 63
 ```
 
-`lengthOfByteString` returns the number of bytes in a ByteString. `indexByteString s i`
-returns the byte at the zero-based position `i` of `s`, and fails unless
-`0 ≤ i < length s`.
+`lengthOfByteString` returns the number of bytes in a ByteString, which can have any
+length. `indexByteString s i` returns the byte at the zero-based position `i` of `s`, as an
+integer between 0 and 255, and fails unless `0 ≤ i < length s`. The comparisons use the
+lexicographic order defined in `Builtin.ByteString.Order`.
 
 ```
 lengthOfByteString : ByteString → ℤ
 lengthOfByteString = (+_) ∘ length
 
-indexByteString : ByteString → ℤ → Maybe Byte
-indexByteString bs (ℤ.pos i)    = index i bs
-indexByteString _  (ℤ.negsuc _) = nothing
+indexByteString : ByteString → ℤ → Maybe ℤ
+indexByteString _ (ℤ.negsuc _) = nothing
+indexByteString b (ℤ.pos i)    = do
+  cBS bs _ ← mkCByteString b
+  c        ← index i bs
+  just (+ byteToNat c)
 
-equalsByteString : ByteString → ByteString → Bool
-equalsByteString bs₁ bs₂ = does (bs₁ ≟ bs₂)
+equalsByteString : ByteString → ByteString → Maybe Bool
+equalsByteString b₁ b₂ = do
+  cBS bs₁ _ ← mkCByteString b₁
+  cBS bs₂ _ ← mkCByteString b₂
+  just (does (bs₁ ≟ bs₂))
 
-lessThanByteString : ByteString → ByteString → Bool
-lessThanByteString = Order._<ᵇ_
+lessThanByteString : ByteString → ByteString → Maybe Bool
+lessThanByteString b₁ b₂ = do
+  cBS bs₁ _ ← mkCByteString b₁
+  cBS bs₂ _ ← mkCByteString b₂
+  just (bs₁ Order.<ᵇ bs₂)
 
-lessThanEqualsByteString : ByteString → ByteString → Bool
-lessThanEqualsByteString = Order._≤ᵇ_
+lessThanEqualsByteString : ByteString → ByteString → Maybe Bool
+lessThanEqualsByteString b₁ b₂ = do
+  cBS bs₁ _ ← mkCByteString b₁
+  cBS bs₂ _ ← mkCByteString b₂
+  just (bs₁ Order.≤ᵇ bs₂)
 ```
 
 ### Batch 4
@@ -158,13 +190,14 @@ integerToByteString _ _ _   = nothing
 
 `byteStringToInteger e s` converts a ByteString to a non-negative integer. For
 `s = [c₀, …, cₙ₋₁]` the result is `c₀ + 256c₁ + ⋯ + 256ⁿ⁻¹cₙ₋₁` in little-endian
-order, and `256ⁿ⁻¹c₀ + ⋯ + 256cₙ₋₂ + cₙ₋₁` in big-endian order. Every ByteString is a
-valid input, whatever its length, and the empty ByteString is converted to `0`.
+order, and `256ⁿ⁻¹c₀ + ⋯ + 256cₙ₋₂ + cₙ₋₁` in big-endian order. The empty ByteString is
+converted to `0`.
 
 ```
-byteStringToInteger : Bool → ByteString → ℤ
-byteStringToInteger endianness bs =
-  + (if endianness then byteStringToNatBE bs else byteStringToNatLE bs)
+byteStringToInteger : Bool → ByteString → Maybe ℤ
+byteStringToInteger endianness b = do
+  cBS bs _ ← mkCByteString b
+  just (+ (if endianness then byteStringToNatBE bs else byteStringToNatLE bs))
 ```
 
 ### Batch 5
@@ -182,52 +215,75 @@ the longer one, with 𝟷 bits for `andByteString` and 𝟶 bits for `orByteStri
 `complementByteString` flips every bit.
 
 ```
-andByteString : Bool → ByteString → ByteString → ByteString
-andByteString extend = zipWithExtend (zipWithByte _∧_) extend (fillByte true)
+andByteString : Bool → ByteString → ByteString → Maybe ByteString
+andByteString extend b₁ b₂ = do
+  cBS bs₁ _ ← mkCByteString b₁
+  cBS bs₂ _ ← mkCByteString b₂
+  just (bitAnd extend bs₁ bs₂)
 
-orByteString : Bool → ByteString → ByteString → ByteString
-orByteString extend = zipWithExtend (zipWithByte _∨_) extend (fillByte false)
+orByteString : Bool → ByteString → ByteString → Maybe ByteString
+orByteString extend b₁ b₂ = do
+  cBS bs₁ _ ← mkCByteString b₁
+  cBS bs₂ _ ← mkCByteString b₂
+  just (bitOr extend bs₁ bs₂)
 
-xorByteString : Bool → ByteString → ByteString → ByteString
-xorByteString extend = zipWithExtend (zipWithByte _xor_) extend (fillByte false)
+xorByteString : Bool → ByteString → ByteString → Maybe ByteString
+xorByteString extend b₁ b₂ = do
+  cBS bs₁ _ ← mkCByteString b₁
+  cBS bs₂ _ ← mkCByteString b₂
+  just (bitXor extend bs₁ bs₂)
 
-complementByteString : ByteString → ByteString
-complementByteString = map (mapByte not)
+complementByteString : ByteString → Maybe ByteString
+complementByteString b = do
+  cBS bs _ ← mkCByteString b
+  just (complement bs)
 ```
 
-The following builtins are defined using the operations in the "Operations on Bits"
-section of `Builtin.ByteString.Base`.
+`shiftByteString s k` and `rotateByteString s k` move the bits of `s` by `k` places, towards
+the most significant end if `k` is positive and towards the least significant end if it is
+negative. They accept a ByteString of any length, but fail if `k` does not fit in a signed
+64-bit integer.
 
 ```
-shiftByteString : ByteString → ℤ → ByteString
-shiftByteString bs (ℤ.pos k)    = onBits (shiftLeft k) bs
-shiftByteString bs (ℤ.negsuc k) = onBits (shiftRight (suc k)) bs
+shiftByteString : ByteString → ℤ → Maybe ByteString
+shiftByteString bs k = if fitsInt64 k then just (shift bs k) else nothing
 
-rotateByteString : ByteString → ℤ → ByteString
-rotateByteString bs (ℤ.pos k)    = onBits (rotateLeft k) bs
-rotateByteString bs (ℤ.negsuc k) = onBits (rotateRight (suc k)) bs
+rotateByteString : ByteString → ℤ → Maybe ByteString
+rotateByteString bs k = if fitsInt64 k then just (rotate bs k) else nothing
+```
 
-countSetBits : ByteString → ℤ
-countSetBits bs = + popCount (toBits bs)
+`countSetBits` returns the number of bits that are 𝟷, and `findFirstSetBit` the index of the
+lowest one, or `-1` if there is none.
 
-findFirstSetBit : ByteString → ℤ
-findFirstSetBit bs with findFirstSet (toBits bs)
-... | just i  = + Fin.toℕ i
-... | nothing = ℤ.-[1+ 0 ]
+```
+countSetBits : ByteString → Maybe ℤ
+countSetBits b = do
+  cBS bs _ ← mkCByteString b
+  just (countBits bs)
+
+findFirstSetBit : ByteString → Maybe ℤ
+findFirstSetBit b = do
+  cBS bs _ ← mkCByteString b
+  just (findFirstBit bs)
 ```
 
 `readBit s i` returns the bit `bᵢ` of `s`, and fails unless `0 ≤ i < 8 * length s`.
 `writeBits s J u` sets every bit of `s` whose index occurs in the list `J` to `u` (𝟷 for
 `true`, 𝟶 for `false`), and leaves the other bits unchanged. `J` may contain repetitions,
-and the builtin fails if any index in `J` is out of bounds. Integer indices are converted
-with `intToFin`, which fails on out-of-range values.
+and the builtin fails if any index in `J` is out of bounds. It also fails if `s` is longer
+than 4096 bytes. Integer indices are converted with `intToFin`, which fails on out-of-range
+values.
 
 ```
 readBit : ByteString → ℤ → Maybe Bool
-readBit bs j = Maybe.map (Vec.lookup (toBits bs)) (intToFin j)
+readBit b j = do
+  cBS bs _ ← mkCByteString b
+  Maybe.map (Vec.lookup (toBits bs)) (intToFin j)
 
 writeBits : ByteString → List ℤ → Bool → Maybe ByteString
-writeBits bs js u =
+writeBits bs js u with length bs ℕ.≤? 4096
+... | no _  = nothing
+... | yes _ =
   Maybe.map (λ is → fromBits (length bs) (setBits (toList is) u (toBits bs)))
             (mapM intToFin js)
 ```
@@ -243,6 +299,35 @@ replicateByte (ℤ.pos l) (ℤ.pos b) with l ℕ.≤? 8192 | b ℕ.<? 2 ^ 8
 replicateByte _ _ = nothing
 ```
 
+## Exported Names
+
+These give the compiled functions stable names, so that they can be tested against their
+Haskell counterparts.
+
+```
+{-# COMPILE GHC appendByteString as agdaAppendByteString #-}
+{-# COMPILE GHC consByteStringV2 as agdaConsByteStringV2 #-}
+{-# COMPILE GHC sliceByteString as agdaSliceByteString #-}
+{-# COMPILE GHC lengthOfByteString as agdaLengthOfByteString #-}
+{-# COMPILE GHC indexByteString as agdaIndexByteString #-}
+{-# COMPILE GHC equalsByteString as agdaEqualsByteString #-}
+{-# COMPILE GHC lessThanByteString as agdaLessThanByteString #-}
+{-# COMPILE GHC lessThanEqualsByteString as agdaLessThanEqualsByteString #-}
+{-# COMPILE GHC integerToByteString as agdaIntegerToByteString #-}
+{-# COMPILE GHC byteStringToInteger as agdaByteStringToInteger #-}
+{-# COMPILE GHC andByteString as agdaAndByteString #-}
+{-# COMPILE GHC orByteString as agdaOrByteString #-}
+{-# COMPILE GHC xorByteString as agdaXorByteString #-}
+{-# COMPILE GHC complementByteString as agdaComplementByteString #-}
+{-# COMPILE GHC shiftByteString as agdaShiftByteString #-}
+{-# COMPILE GHC rotateByteString as agdaRotateByteString #-}
+{-# COMPILE GHC countSetBits as agdaCountSetBits #-}
+{-# COMPILE GHC findFirstSetBit as agdaFindFirstSetBit #-}
+{-# COMPILE GHC readBit as agdaReadBit #-}
+{-# COMPILE GHC writeBits as agdaWriteBits #-}
+{-# COMPILE GHC replicateByte as agdaReplicateByte #-}
+```
+
 Some tests, including the examples from CIP-122 and CIP-123:
 
 ```
@@ -255,55 +340,65 @@ private
   bsEBFC = w 0xEB ∷ w 0xFC ∷ []
 
   -- Logical operations: truncation vs. extension.
-  _ : andByteString false (w 0xF0 ∷ w 0xFF ∷ []) (w 0x0F ∷ []) ≡ w 0x00 ∷ []
+  _ : andByteString false (w 0xF0 ∷ w 0xFF ∷ []) (w 0x0F ∷ []) ≡ just (w 0x00 ∷ [])
   _ = refl
 
-  _ : andByteString true (w 0xF0 ∷ w 0xFF ∷ []) (w 0x0F ∷ []) ≡ w 0x00 ∷ w 0xFF ∷ []
+  _ : andByteString true (w 0xF0 ∷ w 0xFF ∷ []) (w 0x0F ∷ []) ≡ just (w 0x00 ∷ w 0xFF ∷ [])
   _ = refl
 
-  _ : orByteString true (w 0x0F ∷ []) (w 0xF0 ∷ w 0x12 ∷ []) ≡ w 0xFF ∷ w 0x12 ∷ []
+  _ : orByteString true (w 0x0F ∷ []) (w 0xF0 ∷ w 0x12 ∷ []) ≡ just (w 0xFF ∷ w 0x12 ∷ [])
   _ = refl
 
-  _ : xorByteString false (w 0xFF ∷ w 0x12 ∷ []) (w 0x0F ∷ []) ≡ w 0xF0 ∷ []
+  _ : xorByteString false (w 0xFF ∷ w 0x12 ∷ []) (w 0x0F ∷ []) ≡ just (w 0xF0 ∷ [])
   _ = refl
 
-  _ : complementByteString (w 0xF0 ∷ w 0x00 ∷ []) ≡ w 0x0F ∷ w 0xFF ∷ []
+  _ : complementByteString (w 0xF0 ∷ w 0x00 ∷ []) ≡ just (w 0x0F ∷ w 0xFF ∷ [])
   _ = refl
 
   -- Shifts.
-  _ : shiftByteString bsEBFC (+ 5) ≡ w 0x7F ∷ w 0x80 ∷ []
+  _ : shiftByteString bsEBFC (+ 5) ≡ just (w 0x7F ∷ w 0x80 ∷ [])
   _ = refl
 
-  _ : shiftByteString bsEBFC ℤ.-[1+ 4 ] ≡ w 0x07 ∷ w 0x5F ∷ []
+  _ : shiftByteString bsEBFC ℤ.-[1+ 4 ] ≡ just (w 0x07 ∷ w 0x5F ∷ [])
   _ = refl
 
-  _ : shiftByteString bsEBFC (+ 16) ≡ w 0x00 ∷ w 0x00 ∷ []
+  _ : shiftByteString bsEBFC (+ 16) ≡ just (w 0x00 ∷ w 0x00 ∷ [])
   _ = refl
 
-  _ : shiftByteString bsEBFC (+ 0) ≡ bsEBFC
+  _ : shiftByteString bsEBFC (+ 0) ≡ just bsEBFC
   _ = refl
 
   -- Rotations.
-  _ : rotateByteString bsEBFC (+ 5) ≡ w 0x7F ∷ w 0x9D ∷ []
+  _ : rotateByteString bsEBFC (+ 5) ≡ just (w 0x7F ∷ w 0x9D ∷ [])
   _ = refl
 
-  _ : rotateByteString bsEBFC ℤ.-[1+ 4 ] ≡ w 0xE7 ∷ w 0x5F ∷ []
+  _ : rotateByteString bsEBFC ℤ.-[1+ 4 ] ≡ just (w 0xE7 ∷ w 0x5F ∷ [])
   _ = refl
 
-  _ : rotateByteString bsEBFC (+ 21) ≡ w 0x7F ∷ w 0x9D ∷ []
+  _ : rotateByteString bsEBFC (+ 21) ≡ just (w 0x7F ∷ w 0x9D ∷ [])
   _ = refl
 
-  _ : rotateByteString bsEBFC (+ 16) ≡ bsEBFC
+  _ : rotateByteString bsEBFC (+ 16) ≡ just bsEBFC
+  _ = refl
+
+  -- The amount must fit in a signed 64-bit integer.
+  _ : shiftByteString bsEBFC (+ (2 ^ 63 ∸ 1)) ≡ just (w 0x00 ∷ w 0x00 ∷ [])
+  _ = refl
+
+  _ : shiftByteString bsEBFC (+ (2 ^ 63)) ≡ nothing
+  _ = refl
+
+  _ : rotateByteString bsEBFC ℤ.-[1+ 2 ^ 63 ] ≡ nothing
   _ = refl
 
   -- Counting and searching.
-  _ : countSetBits bsEBFC ≡ + 12
+  _ : countSetBits bsEBFC ≡ just (+ 12)
   _ = refl
 
-  _ : findFirstSetBit bsEBFC ≡ + 2
+  _ : findFirstSetBit bsEBFC ≡ just (+ 2)
   _ = refl
 
-  _ : findFirstSetBit (w 0x00 ∷ w 0x00 ∷ []) ≡ ℤ.-[1+ 0 ]
+  _ : findFirstSetBit (w 0x00 ∷ w 0x00 ∷ []) ≡ just (ℤ.-[1+ 0 ])
   _ = refl
 
   -- Reading and writing bits; bit 0 is in the last byte.
@@ -334,7 +429,7 @@ private
   _ = refl
 
   -- Indexing takes the ByteString first.
-  _ : indexByteString bsEBFC (+ 1) ≡ just (w 0xFC)
+  _ : indexByteString bsEBFC (+ 1) ≡ just (+ 0xFC)
   _ = refl
 
   -- Zero is encoded in exactly `w` bytes.

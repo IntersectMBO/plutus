@@ -106,6 +106,8 @@ library
     Certifier
     Data.List.NonEmptySep
     FFI.AgdaUnparse
+    FFI.ByteString
+    FFI.Constant
     FFI.CostInfo
     FFI.OptimizerTrace
     FFI.Opts
@@ -164,6 +166,11 @@ library
     MAlonzo.Code.Algorithmic.RenamingSubstitution
     MAlonzo.Code.Algorithmic.Signature
     MAlonzo.Code.Builtin
+    MAlonzo.Code.Builtin.Binary
+    MAlonzo.Code.Builtin.ByteString
+    MAlonzo.Code.Builtin.ByteString.Base
+    MAlonzo.Code.Builtin.ByteString.Order
+    MAlonzo.Code.Builtin.CByteString
     MAlonzo.Code.Builtin.CInteger
     MAlonzo.Code.Builtin.Constant.AtomicType
     MAlonzo.Code.Builtin.Constant.Type
@@ -261,6 +268,7 @@ library
     MAlonzo.Code.Data.Unit.Properties
     MAlonzo.Code.Data.Vec.Base
     MAlonzo.Code.Data.Vec.Bounded.Base
+    MAlonzo.Code.Data.Vec.Properties
     MAlonzo.Code.Data.Word64.Properties
     MAlonzo.Code.Declarative
     MAlonzo.Code.Effect.Applicative
@@ -330,6 +338,7 @@ library
     MAlonzo.Code.Relation.Binary.Construct.NaturalOrder.Left
     MAlonzo.Code.Relation.Binary.Construct.NonStrictToStrict
     MAlonzo.Code.Relation.Binary.Construct.On
+    MAlonzo.Code.Relation.Binary.Construct.StrictToNonStrict
     MAlonzo.Code.Relation.Binary.Definitions
     MAlonzo.Code.Relation.Binary.HeterogeneousEquality.Core
     MAlonzo.Code.Relation.Binary.Indexed.Heterogeneous.Bundles
@@ -453,6 +462,27 @@ test-suite test-integer-division
     , base
     , plutus-core:untyped-plutus-core-testlib
     , plutus-metatheory                        ^>=1.73
+    , tasty
+    , tasty-quickcheck
+
+-- Differential property tests of the compiled Agda bytestring builtins
+-- (exported from Builtin.ByteString via COMPILE GHC pragmas) against the
+-- Haskell implementations of the same builtins.
+test-suite test-bytestring
+  import:         lang, os-support, ghc-version-support
+
+  if !flag(with-crypto)
+    buildable: False
+
+  type:           exitcode-stdio-1.0
+  main-is:        Spec.hs
+  hs-source-dirs: test/bytestring
+  build-depends:
+    , base
+    , bytestring
+    , plutus-core                      ^>=1.73
+    , plutus-core:plutus-core-testlib
+    , plutus-metatheory                ^>=1.73
     , tasty
     , tasty-quickcheck
 
