@@ -167,10 +167,9 @@ wordSize = finiteBitSize (0 :: Word)
 
 {-# INLINE ensureBits #-}
 
--- | Fails with @NotEnoughSpace@ if fewer than the requested number of bits remain.
+-- | Ensure that the specified number of bits is available
 ensureBits :: Ptr Word8 -> S -> Int -> IO ()
-ensureBits end s n =
-  when ((end `minusPtr` currPtr s) * 8 - usedBits s < n) $ notEnoughSpace end s
+ensureBits endPtr s n = when ((endPtr `minusPtr` currPtr s) * 8 - usedBits s < n) $ notEnoughSpace endPtr s
 
 {-# INLINE dropBits #-}
 

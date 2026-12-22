@@ -123,18 +123,31 @@ data DecodeException
 
 type Env = (Ptr Word8, S)
 
--- Matching on 'S' and rebuilding it in the exception lets GHC pass the cursor fields
--- separately to the failure handler. If we store the original cursor in the exception,
--- callers such as @dWord64@ keep it boxed even on successful reads. A bang on the
--- cursor alone still left it boxed on GHC 9.6.7.
+{- Note [Unboxing the cursor in decoder exceptions]
+The way we record the cursor in an exception affects successful reads too. Consider
+the bounds check at the start of @dWord64@. With the following definition, GHC 9.6.7
+made the caller allocate an 'S' for every read, just in case the bounds check failed.
+
+    notEnoughSpace end s = throwIO $ NotEnoughSpace (end, s)
+
+Forcing @s@ with a bang still leaves a use of the original box in the exception.
+Matching on @S p b@ and rebuilding it in the exception lets GHC generate a worker
+that takes the address and bit offset separately. Only the failure path needs to
+allocate the box. The buffer end stays the same across reads, so callers can reuse
+the same 'Ptr' throughout.
+-}
+
+-- See Note [Unboxing the cursor in decoder exceptions].
 notEnoughSpace :: Ptr Word8 -> S -> IO a
 notEnoughSpace end (S p b) = throwIO $ NotEnoughSpace (end, S p b)
 
+-- See Note [Unboxing the cursor in decoder exceptions].
 tooMuchSpace :: Ptr Word8 -> S -> IO a
-tooMuchSpace endPtr s = throwIO $ TooMuchSpace (endPtr, s)
+tooMuchSpace end (S p b) = throwIO $ TooMuchSpace (end, S p b)
 
+-- See Note [Unboxing the cursor in decoder exceptions].
 badEncoding :: Ptr Word8 -> S -> String -> IO a
-badEncoding endPtr s msg = throwIO $ BadEncoding (endPtr, s) msg
+badEncoding end (S p b) msg = throwIO $ BadEncoding (end, S p b) msg
 
 badOp :: String -> IO a
 badOp msg = throwIO $ BadOp msg

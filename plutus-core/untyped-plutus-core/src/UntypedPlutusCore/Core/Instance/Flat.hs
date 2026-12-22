@@ -202,13 +202,11 @@ GHC 9.6.7 produced thunks for 'Apply'. Passing the buffer end on each call also 
 respect the bounds supplied by its caller. Capturing the initial end in a custom recursive
 decoder saved very little and assumed that those bounds never change.
 
-GHC also needs to unbox the cursor on the way into @loop@. The first thing @loop@ does
-is read the term tag. If the bounds check fails, @notEnoughSpace@ in
-"PlutusCore.Flat.Decoder.Types" records the cursor in the exception. Storing the original
-cursor there made GHC keep it boxed on every recursive call. Matching on the cursor and
-rebuilding it in the exception lets GHC pass the address and bit offset separately even
-when we pass @s@ directly to @loop@. This also avoids allocating a cursor when reading a
-variable index or builtin.
+GHC also needs to unbox the cursor on the way into @loop@. The bounds check when reading
+the term tag used to keep the cursor boxed on every recursive call. The definition of
+@notEnoughSpace@ now lets us pass @s@ directly to @loop@ while GHC passes the address
+and bit offset separately. See Note [Unboxing the cursor in decoder exceptions] in
+"PlutusCore.Flat.Decoder.Types".
 
 This depends on GHC's optimizer. In the final STG for the on-chain 'decodeTerm' method,
 both recursive calls in the 'Apply' case should take the cursor fields separately and
