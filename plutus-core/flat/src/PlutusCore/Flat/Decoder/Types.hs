@@ -124,17 +124,23 @@ data DecodeException
 type Env = (Ptr Word8, S)
 
 {- Note [Unboxing the cursor in decoder exceptions]
-The way we record the cursor in an exception affects successful reads too. Consider
-the bounds check at the start of @dWord64@. With the following definition, GHC 9.6.7
-made the caller allocate an 'S' for every read, just in case the bounds check failed.
+Why do we take @S p b@ apart just to put it back together? We used to write
 
     notEnoughSpace end s = throwIO $ NotEnoughSpace (end, s)
 
-Forcing @s@ with a bang still leaves a use of the original box in the exception.
-Matching on @S p b@ and rebuilding it in the exception lets GHC generate a worker
-that takes the address and bit offset separately. Only the failure path needs to
-allocate the box. The buffer end stays the same across reads, so callers can reuse
-the same 'Ptr' throughout.
+For example, when the UPLC decoder calls @dWord64@ to read a variable index, it
+already has the byte address and bit offset. With the definition above, GHC 9.6.7
+made the caller put them in an 'S' and @dWord64@ immediately took it apart again.
+The only reason to keep that 'S' around was to put it in the exception if the
+bounds check failed.
+
+We tried @!s@ too. That forces @s@, but we still put @s@ in the exception, so the
+caller still had to allocate it. By writing @S p b@ on both sides of the equation
+we get GHC to pass @p@ and @b@ separately and build the 'S' only if the read fails.
+
+We also tried doing this for @end@. It made no difference to allocation. The caller
+already has a 'Ptr' to the end of the input when it starts decoding the term, and
+GHC just passes that 'Ptr' to @dWord64@ each time.
 -}
 
 -- See Note [Unboxing the cursor in decoder exceptions].
