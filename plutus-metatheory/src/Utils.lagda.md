@@ -18,17 +18,19 @@ open import Data.Nat.Properties
 open import Relation.Binary using (Decidable)
 import Data.Integer as I
 import Data.List as L
-import Data.Bool.ListAction as ListAction
 open import Data.Sum using (_⊎_;inj₁;inj₂)
-open import Relation.Nullary using (Dec;yes;no;¬_)
+open import Relation.Nullary using (Dec;yes;no;¬_;isYes)
 open import Data.Empty using (⊥;⊥-elim)
 open import Data.Integer using (ℤ; +_)
 open import Data.String using (String)
-open import Data.Bool using (Bool; true; false)
+open import Data.Bool using (Bool; true; false; _∧_)
 open import Data.Maybe using (Maybe; just; nothing; maybe)
                            renaming (_>>=_ to mbind) public
 open import Data.Unit using (⊤)
 open import Level using (_⊔_)
+
+open import Builtin.ByteString.Base using (ByteString)
+import Builtin.ByteString.Base as BS
 
 {-# FOREIGN GHC import Raw #-}
 
@@ -198,7 +200,7 @@ module WriterMonad {M : Set}(e : M)(_∙_ : M → M → M) where
   tell w = _ , w
 
 ```
-## Errors and ByteStrings
+## Errors
 
 ```
 data RuntimeError : Set where
@@ -207,20 +209,6 @@ data RuntimeError : Set where
   runtimeTypeError : RuntimeError
 
 {-# COMPILE GHC RuntimeError = data RuntimeError (GasError | UserError | RuntimeTypeError) #-}
-
-postulate ByteString : Set
-{-# FOREIGN GHC import qualified Data.ByteString as BS #-}
-{-# COMPILE GHC ByteString = type BS.ByteString #-}
-
-postulate
-  mkByteString : String → ByteString
-
--- Agda implementation should only be used as part of deciding builtin equality.
--- See "Decidable Equality of Builtins" in "VerifiedCompilation.Equality".
-eqByteString : ByteString → ByteString → Bool
-eqByteString _ _ = Bool.true
-{-# COMPILE GHC eqByteString = (==) #-}
-
 ```
 ## Record Types
 ```
@@ -303,8 +291,7 @@ postulate Array : Set → Set
 {-# COMPILE GHC Array = type Strict.Vector #-}
 
 
--- This only exists for literal arrays in certificates,
--- much like mkBytestring above.
+-- This only exists for literal arrays in certificates.
 postulate
   mkArray : {A : Set} → List A → Array A
 ```
@@ -318,51 +305,59 @@ data DATA : Set where
   iDATA : I.ℤ → DATA
   bDATA : ByteString → DATA
 
-{-# FOREIGN GHC import PlutusCore.Data as D #-}
-{-# COMPILE GHC DATA = data Data (D.Constr | D.Map | D.List | D.I | D.B)   #-}
+{-# FOREIGN GHC import qualified FFI.Constant as C #-}
+{-# COMPILE GHC DATA = data C.DATA (C.ConstrDATA
+                                  | C.MapDATA
+                                  | C.ListDATA
+                                  | C.IDATA
+                                  | C.BDATA) #-}
 
--- Agda implementation should only be used as part of deciding builtin equality.
--- See "Decidable Equality of Builtins" in "VerifiedCompilation.Equality".
-{-# TERMINATING #-}
 eqDATA : DATA → DATA → Bool
-eqDATA (ConstrDATA i₁ l₁) (ConstrDATA i₂ l₂) =
-    (Relation.Nullary.isYes (i₁ Data.Integer.≟ i₂))
-  Data.Bool.∧
-    ListAction.and (L.zipWith eqDATA (toList l₁) (toList l₂))
-eqDATA (ConstrDATA x x₁) (MapDATA x₂) = Bool.false
-eqDATA (ConstrDATA x x₁) (ListDATA x₂) = Bool.false
-eqDATA (ConstrDATA x x₁) (iDATA x₂) = Bool.false
-eqDATA (ConstrDATA x x₁) (bDATA x₂) = Bool.false
-eqDATA (MapDATA x) (ConstrDATA x₁ x₂) = Bool.false
-eqDATA (MapDATA m₁) (MapDATA m₂) =
-  ListAction.and
-    (L.zipWith
-      (λ (x₁ , y₁) (x₂ , y₂) → eqDATA x₁ x₂ Data.Bool.∧ eqDATA y₁ y₂)
-      (toList m₁)
-      (toList m₂)
-    )
-eqDATA (MapDATA x) (ListDATA x₁) = Bool.false
-eqDATA (MapDATA x) (iDATA x₁) = Bool.false
-eqDATA (MapDATA x) (bDATA x₁) = Bool.false
-eqDATA (ListDATA x) (ConstrDATA x₁ x₂) = Bool.false
-eqDATA (ListDATA x) (MapDATA x₁) = Bool.false
-eqDATA (ListDATA x) (ListDATA x₁) = ListAction.and (L.zipWith eqDATA (toList x) (toList x₁))
-eqDATA (ListDATA x) (iDATA x₁) = Bool.false
-eqDATA (ListDATA x) (bDATA x₁) = Bool.false
-eqDATA (iDATA x) (ConstrDATA x₁ x₂) = Bool.false
-eqDATA (iDATA x) (MapDATA x₁) = Bool.false
-eqDATA (iDATA x) (ListDATA x₁) = Bool.false
-eqDATA (iDATA i₁) (iDATA i₂) = Relation.Nullary.isYes (i₁ Data.Integer.≟ i₂)
-eqDATA (iDATA x) (bDATA x₁) = Bool.false
-eqDATA (bDATA x) (ConstrDATA x₁ x₂) = Bool.false
-eqDATA (bDATA x) (MapDATA x₁) = Bool.false
-eqDATA (bDATA x) (ListDATA x₁) = Bool.false
-eqDATA (bDATA x) (iDATA x₁) = Bool.false
--- Warning: eqByteString is always trivially true at the Agda level.
--- See "Decidable Equality of Builtins" in "VerifiedCompilation.Equality".
-eqDATA (bDATA b₁) (bDATA b₂) = eqByteString b₁ b₂
-{-# COMPILE GHC eqDATA = (==) #-}
+eqListDATA : List DATA → List DATA → Bool
+eqListPairDATA : List (DATA × DATA) → List (DATA × DATA) → Bool
 
+eqDATA (ConstrDATA i₁ l₁) (ConstrDATA i₂ l₂) = isYes (i₁ I.≟ i₂) ∧ eqListDATA l₁ l₂
+eqDATA (MapDATA m₁)       (MapDATA m₂)       = eqListPairDATA m₁ m₂
+eqDATA (ListDATA l₁)      (ListDATA l₂)      = eqListDATA l₁ l₂
+eqDATA (iDATA i₁)         (iDATA i₂)         = isYes (i₁ I.≟ i₂)
+eqDATA (bDATA b₁)         (bDATA b₂)         = isYes (b₁ BS.≟ b₂)
+eqDATA _                  _                  = false
+
+eqListDATA []        []        = true
+eqListDATA (x₁ ∷ l₁) (x₂ ∷ l₂) = eqDATA x₁ x₂ ∧ eqListDATA l₁ l₂
+eqListDATA _         _         = false
+
+eqListPairDATA []               []               = true
+eqListPairDATA ((x₁ , y₁) ∷ m₁) ((x₂ , y₂) ∷ m₂) =
+  eqDATA x₁ x₂ ∧ eqDATA y₁ y₂ ∧ eqListPairDATA m₁ m₂
+eqListPairDATA _                _                = false
+{-# COMPILE GHC eqDATA as agdaEqDATA #-}
+```
+
+Lists and maps of different lengths are not equal, even if one is a prefix of the other,
+and different ByteStrings are not equal:
+
+```
+private
+  _ : eqDATA (ListDATA (iDATA (+ 0) ∷ [])) (ListDATA []) ≡ false
+  _ = refl
+
+  _ : eqDATA (ConstrDATA (+ 0) (iDATA (+ 1) ∷ []))
+             (ConstrDATA (+ 0) (iDATA (+ 1) ∷ iDATA (+ 2) ∷ [])) ≡ false
+  _ = refl
+
+  _ : eqDATA (MapDATA ((iDATA (+ 0) , iDATA (+ 1)) ∷ [])) (MapDATA []) ≡ false
+  _ = refl
+
+  _ : eqDATA (bDATA (BS.mkByteString "00")) (bDATA (BS.mkByteString "01")) ≡ false
+  _ = refl
+
+  _ : eqDATA (MapDATA ((iDATA (+ 0) , bDATA (BS.mkByteString "ff")) ∷ []))
+             (MapDATA ((iDATA (+ 0) , bDATA (BS.mkByteString "ff")) ∷ [])) ≡ true
+  _ = refl
+```
+
+```
 postulate Bls12-381-G1-Element : Set
 {-# FOREIGN GHC import qualified PlutusCore.Crypto.BLS12_381.G1 as G1 #-}
 {-# COMPILE GHC Bls12-381-G1-Element = type G1.Element #-}

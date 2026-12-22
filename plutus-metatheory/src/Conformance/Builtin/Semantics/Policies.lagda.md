@@ -40,12 +40,12 @@ pending-policies-01 = Pending (evalRaw test-policies-01 ≡ expected-policies-01
 -- builtin/semantics/policies/policies-02
 -- Single asset
 test-policies-02 : Untyped
-test-policies-02 = (UApp (UBuiltin policies) (UCon (tagCon value (valueFromList (((mkByteString "\170") , (((mkByteString "\SOH") , (ℤ.pos 42)) ∷ [])) ∷ [])))))
+test-policies-02 = (UApp (UBuiltin policies) (UCon (tagCon value (valueFromList (((mkByteString "aa") , (((mkByteString "01") , (ℤ.pos 42)) ∷ [])) ∷ [])))))
 
 expected-policies-02 : Result
-expected-policies-02 = success (UCon (tagCon (list bytestring) ((mkByteString "\170") ∷ [])))
+expected-policies-02 = success (UCon (tagCon (list bytestring) ((mkByteString "aa") ∷ [])))
 
--- Pending: value constant; bytestring constant; postulated builtin `policies`.
+-- Pending: value constant; postulated builtin `policies`.
 pending-policies-02 : Set
 pending-policies-02 = Pending (evalRaw test-policies-02 ≡ expected-policies-02)
 ```
@@ -61,7 +61,7 @@ test-policies-03 = (UApp (UBuiltin policies) (UCon (tagCon value (valueFromList 
 expected-policies-03 : Result
 expected-policies-03 = success (UCon (tagCon (list bytestring) ((mkByteString "") ∷ [])))
 
--- Pending: value constant; bytestring constant; postulated builtin `policies`.
+-- Pending: value constant; postulated builtin `policies`.
 pending-policies-03 : Set
 pending-policies-03 = Pending (evalRaw test-policies-03 ≡ expected-policies-03)
 ```
@@ -72,12 +72,12 @@ pending-policies-03 = Pending (evalRaw test-policies-03 ≡ expected-policies-03
 -- builtin/semantics/policies/policies-04
 -- Multiple assets per policy
 test-policies-04 : Untyped
-test-policies-04 = (UApp (UBuiltin policies) (UCon (tagCon value (valueFromList (((mkByteString "") , (((mkByteString "") , (ℤ.pos 1000000)) ∷ [])) ∷ ((mkByteString "\170") , (((mkByteString "\SOH") , (ℤ.pos 5)) ∷ ((mkByteString "\STX") , (ℤ.negsuc 6)) ∷ [])) ∷ ((mkByteString "\187") , (((mkByteString "") , (ℤ.negsuc 1)) ∷ ((mkByteString "\255") , (ℤ.pos 9)) ∷ [])) ∷ ((mkByteString "\204") , (((mkByteString "\SOH") , (ℤ.pos 1)) ∷ [])) ∷ [])))))
+test-policies-04 = (UApp (UBuiltin policies) (UCon (tagCon value (valueFromList (((mkByteString "") , (((mkByteString "") , (ℤ.pos 1000000)) ∷ [])) ∷ ((mkByteString "aa") , (((mkByteString "01") , (ℤ.pos 5)) ∷ ((mkByteString "02") , (ℤ.negsuc 6)) ∷ [])) ∷ ((mkByteString "bb") , (((mkByteString "") , (ℤ.negsuc 1)) ∷ ((mkByteString "ff") , (ℤ.pos 9)) ∷ [])) ∷ ((mkByteString "cc") , (((mkByteString "01") , (ℤ.pos 1)) ∷ [])) ∷ [])))))
 
 expected-policies-04 : Result
-expected-policies-04 = success (UCon (tagCon (list bytestring) ((mkByteString "") ∷ (mkByteString "\170") ∷ (mkByteString "\187") ∷ (mkByteString "\204") ∷ [])))
+expected-policies-04 = success (UCon (tagCon (list bytestring) ((mkByteString "") ∷ (mkByteString "aa") ∷ (mkByteString "bb") ∷ (mkByteString "cc") ∷ [])))
 
--- Pending: value constant; bytestring constant; postulated builtin `policies`.
+-- Pending: value constant; postulated builtin `policies`.
 pending-policies-04 : Set
 pending-policies-04 = Pending (evalRaw test-policies-04 ≡ expected-policies-04)
 ```
@@ -88,12 +88,12 @@ pending-policies-04 = Pending (evalRaw test-policies-04 ≡ expected-policies-04
 -- builtin/semantics/policies/policies-05
 -- Bytewise ordering and maximum keys
 test-policies-05 : Untyped
-test-policies-05 = (UApp (UBuiltin policies) (UCon (tagCon value (valueFromList (((mkByteString "\NUL") , (((mkByteString "") , (ℤ.negsuc 170141183460469231731687303715884105727)) ∷ [])) ∷ ((mkByteString "\NUL\NUL") , (((mkByteString "\SOH") , (ℤ.pos 170141183460469231731687303715884105727)) ∷ [])) ∷ ((mkByteString "\SOH") , (((mkByteString "") , (ℤ.pos 1)) ∷ [])) ∷ ((mkByteString "\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255") , (((mkByteString "\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255") , (ℤ.negsuc 0)) ∷ [])) ∷ [])))))
+test-policies-05 = (UApp (UBuiltin policies) (UCon (tagCon value (valueFromList (((mkByteString "00") , (((mkByteString "") , (ℤ.negsuc 170141183460469231731687303715884105727)) ∷ [])) ∷ ((mkByteString "0000") , (((mkByteString "01") , (ℤ.pos 170141183460469231731687303715884105727)) ∷ [])) ∷ ((mkByteString "01") , (((mkByteString "") , (ℤ.pos 1)) ∷ [])) ∷ ((mkByteString "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff") , (((mkByteString "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff") , (ℤ.negsuc 0)) ∷ [])) ∷ [])))))
 
 expected-policies-05 : Result
-expected-policies-05 = success (UCon (tagCon (list bytestring) ((mkByteString "\NUL") ∷ (mkByteString "\NUL\NUL") ∷ (mkByteString "\SOH") ∷ (mkByteString "\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255") ∷ [])))
+expected-policies-05 = success (UCon (tagCon (list bytestring) ((mkByteString "00") ∷ (mkByteString "0000") ∷ (mkByteString "01") ∷ (mkByteString "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff") ∷ [])))
 
--- Pending: value constant; bytestring constant; postulated builtin `policies`.
+-- Pending: value constant; postulated builtin `policies`.
 pending-policies-05 : Set
 pending-policies-05 = Pending (evalRaw test-policies-05 ≡ expected-policies-05)
 ```

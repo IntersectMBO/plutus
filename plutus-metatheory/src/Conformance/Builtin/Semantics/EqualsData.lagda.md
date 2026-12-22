@@ -65,12 +65,26 @@ _ = refl
 ```
 -- builtin/semantics/equalsData/equalsData-04
 test-equalsData-04 : Untyped
-test-equalsData-04 = (UApp (UApp (UBuiltin equalsData) (UCon (tagCon pdata (ConstrDATA (ℤ.pos 17) ((iDATA (ℤ.pos 0)) ∷ []))))) (UCon (tagCon pdata (ConstrDATA (ℤ.pos 17) ((bDATA (mkByteString "\NUL")) ∷ [])))))
+test-equalsData-04 = (UApp (UApp (UBuiltin equalsData) (UCon (tagCon pdata (ConstrDATA (ℤ.pos 17) ((iDATA (ℤ.pos 0)) ∷ []))))) (UCon (tagCon pdata (ConstrDATA (ℤ.pos 17) ((bDATA (mkByteString "00")) ∷ [])))))
 
 expected-equalsData-04 : Result
 expected-equalsData-04 = success (UCon (tagCon bool false))
 
--- Pending: bytestring inside a `data` constant.
-pending-equalsData-04 : Set
-pending-equalsData-04 = Pending (evalRaw test-equalsData-04 ≡ expected-equalsData-04)
+_ : evalRaw test-equalsData-04 ≡ expected-equalsData-04
+_ = refl
+```
+
+## equalsData-05
+
+```
+-- builtin/semantics/equalsData/equalsData-05
+-- Lists of different lengths are not equal, even if one is a prefix of the other
+test-equalsData-05 : Untyped
+test-equalsData-05 = (UApp (UApp (UBuiltin equalsData) (UCon (tagCon pdata (ListDATA ((iDATA (ℤ.pos 0)) ∷ (iDATA (ℤ.pos 1)) ∷ []))))) (UCon (tagCon pdata (ListDATA ((iDATA (ℤ.pos 0)) ∷ [])))))
+
+expected-equalsData-05 : Result
+expected-equalsData-05 = success (UCon (tagCon bool false))
+
+_ : evalRaw test-equalsData-05 ≡ expected-equalsData-05
+_ = refl
 ```

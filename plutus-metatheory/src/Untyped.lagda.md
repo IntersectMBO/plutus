@@ -15,7 +15,7 @@ open Monad {{...}}
 import Data.List as L
 
 open import Scoped using (ScopeError;deBError)
-open import Builtin using (Builtin;equals;decBuiltin)
+open import Builtin using (Builtin;decBuiltin)
 open Builtin.Builtin
 
 open import Agda.Builtin.String using (primStringFromList; primStringAppend; primStringEquality)

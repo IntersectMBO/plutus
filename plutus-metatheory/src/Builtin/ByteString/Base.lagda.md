@@ -19,28 +19,33 @@ module Builtin.ByteString.Base where
 ## Imports
 
 ```
-open import Data.Bool using (Bool; true; false; T; _∧_; _∨_; if_then_else_)
+open import Data.Bool using (Bool; true; false; T; not; _∧_; _∨_; _xor_; if_then_else_)
+open import Data.Char using (Char)
 open import Data.Fin using (Fin)
-open import Data.Maybe using (Maybe; just; nothing)
+open import Data.Integer using (ℤ; +_)
+open import Data.Maybe using (Maybe; just; nothing; fromMaybe; _>>=_)
+open import Data.String using (String)
 open import Data.Vec using (Vec; _∷_; [])
 open import Data.Nat using (ℕ; zero; suc; _+_; _∸_; _*_; _^_; _<_; _%_)
-open import Data.Nat.Properties using (<ᵇ⇒<; m∸n≤m; ≤-<-trans)
-open import Data.Nat.DivMod using (m%n<n)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong)
+open import Data.Nat.Properties using (<ᵇ⇒<)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; cong; trans)
 open import Function.Base using (_∘_)
 open import Relation.Nullary using (Dec; yes; no)
 
+import Data.Char as Char
 import Data.Fin as Fin
-import Data.Fin.Properties as Fin
+import Data.Integer as ℤ
 import Data.List as L
 import Data.Nat as ℕ
+import Data.Nat.Properties as ℕ
+import Data.String as String
 import Data.Vec as Vec
 import Relation.Nullary.Decidable as Dec
 import Builtin.Binary as Byte
 
 open import Builtin.Binary
   using (Byte; Bits; bitVal; bitsToByte; byteToBits; byteToNat; natToByte;
-         BinaryOf; binaryOf; binaryOfLen)
+         fillByte; mapByte; zipWithByte; BinaryOf; binaryOf; binaryOfLen)
 ```
 
 ## ByteString
@@ -57,6 +62,60 @@ infixr 5 _∷_
 data ByteString : Set where
   []  : ByteString
   _∷_ : Byte → ByteString → ByteString
+```
+
+In compiled code a ByteString is a value of the Haskell type of the same name in the module
+`FFI.ByteString`, which also defines the conversions to and from Haskell's own ByteStrings.
+
+```
+{-# FOREIGN GHC import FFI.ByteString #-}
+{-# COMPILE GHC ByteString = data ByteString (BSNil | BSCons) #-}
+```
+
+### Literals
+
+`mkByteString` builds a ByteString from its hexadecimal notation, which has two digits per
+byte, the most significant digit first. Upper and lower case digits are both accepted. For
+example, `mkByteString "0aFF"` is the ByteString `[0x0A, 0xFF]`. `fromHex` fails if the
+string contains any other character, or an odd number of digits; `mkByteString` then
+returns the empty ByteString.
+
+```
+private
+  hexDigit : Char → Maybe ℕ
+  hexDigit c =
+    if between '0' '9'      then just (Char.toℕ c ∸ Char.toℕ '0')
+    else if between 'a' 'f' then just (10 + (Char.toℕ c ∸ Char.toℕ 'a'))
+    else if between 'A' 'F' then just (10 + (Char.toℕ c ∸ Char.toℕ 'A'))
+    else nothing
+    where
+      between : Char → Char → Bool
+      between l h = (Char.toℕ l ℕ.≤ᵇ Char.toℕ c) ∧ (Char.toℕ c ℕ.≤ᵇ Char.toℕ h)
+
+  hexByte : Char → Char → Maybe Byte
+  hexByte c₁ c₂ = do
+    d₁ ← hexDigit c₁
+    d₂ ← hexDigit c₂
+    toByte (16 * d₁ + d₂)
+    where
+      toByte : ℕ → Maybe Byte
+      toByte n with n ℕ.<? 2 ^ 8
+      ... | yes p = just (natToByte n p)
+      ... | no _  = nothing
+
+  fromHexDigits : L.List Char → Maybe ByteString
+  fromHexDigits L.[]              = just []
+  fromHexDigits (_ L.∷ L.[])      = nothing
+  fromHexDigits (c₁ L.∷ c₂ L.∷ cs) = do
+    b  ← hexByte c₁ c₂
+    bs ← fromHexDigits cs
+    just (b ∷ bs)
+
+fromHex : String → Maybe ByteString
+fromHex s = fromHexDigits (String.toList s)
+
+mkByteString : String → ByteString
+mkByteString s = fromMaybe [] (fromHex s)
 ```
 
 ### Decidable Equality
@@ -193,7 +252,20 @@ the first byte.
 the vector holds `bᵢ`, and `fromBits` is its inverse. `toVec` and `fromVec` convert
 between ByteStrings and vectors of bytes.
 
+`reverseVec` reverses a vector in a single pass. `reverse` from the standard library gives
+the same result, but its compiled form takes quadratic time. The equation in the type of
+`reverseVecAcc` relates the lengths of the two inputs to that of the result; it is
+irrelevant, so it is never evaluated.
+
 ```
+reverseVecAcc : ∀ {A : Set} {m n k} → .(m + n ≡ k) → Vec A m → Vec A n → Vec A k
+reverseVecAcc         eq []       acc = Vec.cast eq acc
+reverseVecAcc {n = n} eq (x ∷ xs) acc =
+  reverseVecAcc (trans (ℕ.+-suc _ n) eq) xs (x ∷ acc)
+
+reverseVec : ∀ {A : Set} {n} → Vec A n → Vec A n
+reverseVec {n = n} xs = reverseVecAcc (ℕ.+-identityʳ n) xs []
+
 toVec : (bs : ByteString) → Vec Byte (length bs)
 toVec []       = []
 toVec (b ∷ bs) = b ∷ toVec bs
@@ -203,7 +275,7 @@ fromVec []       = []
 fromVec (b ∷ bs) = b ∷ fromVec bs
 
 toBits : (bs : ByteString) → Bits (length bs * 8)
-toBits bs = Vec.concat (Vec.map byteToBits (Vec.reverse (toVec bs)))
+toBits bs = Vec.concat (Vec.map byteToBits (reverseVec (toVec bs)))
 
 groupBytes : ∀ n → Bits (n * 8) → Vec Byte n
 groupBytes zero    []                                    = []
@@ -211,7 +283,7 @@ groupBytes (suc n) (b₁ ∷ b₂ ∷ b₃ ∷ b₄ ∷ b₅ ∷ b₆ ∷ b₇ �
   bitsToByte (b₁ ∷ b₂ ∷ b₃ ∷ b₄ ∷ b₅ ∷ b₆ ∷ b₇ ∷ b₈ ∷ []) ∷ groupBytes n bs
 
 fromBits : ∀ n → Bits (n * 8) → ByteString
-fromBits n bs = fromVec (Vec.reverse (groupBytes n bs))
+fromBits n bs = fromVec (reverseVec (groupBytes n bs))
 ```
 
 `onBits f` applies a length-preserving operation `f` on bits to a ByteString, by going
@@ -232,42 +304,35 @@ Shifting by an integer `k` moves every bit `k` places towards the most significa
 positions with 𝟶: `dᵢ = bᵢ₋ₖ` if `0 ≤ i - k ≤ n - 1`, and `dᵢ = 𝟶` otherwise.
 
 `shiftLeft k` is the shift by `k`, and `shiftRight k` the shift by `-k`, so that
-`dᵢ = bᵢ₊ₖ`. `shiftRightAt` computes a single bit of a right shift; it is exported so that
-its properties can be proved.
+`dᵢ = bᵢ₊ₖ`. Both are defined on the whole vector rather than bit by bit, which takes a
+single pass over it. `shiftLeft` puts `k` zeros in front of `b₀` and `shiftRight` drops the
+`k` lowest bits; `padTo` then restores the length. `Builtin.ByteString.Properties` proves
+that the result satisfies the equations above.
 
 ```
-shiftLeft : ∀ {n} → ℕ → Bits n → Bits n
-shiftLeft k bs = Vec.tabulate λ i →
-  if k ℕ.≤ᵇ Fin.toℕ i
-    then
-      Vec.lookup
-        bs
-        (Fin.fromℕ<
-          (≤-<-trans (m∸n≤m (Fin.toℕ i) k) (Fin.toℕ<n i))
-        )
-    else false
+dropBits : ∀ {n} (k : ℕ) → Bits n → Bits (n ∸ k)
+dropBits zero    bs       = bs
+dropBits (suc _) []       = []
+dropBits (suc k) (_ ∷ bs) = dropBits k bs
 
-shiftRightAt : ∀ {n} → ℕ → Bits n → Fin n → Bool
-shiftRightAt {n} k bs i with Fin.toℕ i + k ℕ.<? n
-... | yes p = Vec.lookup bs (Fin.fromℕ< p)
-... | no _  = false
+shiftLeft : ∀ {n} → ℕ → Bits n → Bits n
+shiftLeft {n} k bs = padTo n (Vec.replicate k false Vec.++ bs)
 
 shiftRight : ∀ {n} → ℕ → Bits n → Bits n
-shiftRight k bs = Vec.tabulate (shiftRightAt k bs)
+shiftRight {n} k bs = padTo n (dropBits k bs)
 ```
 
 Rotating by an integer `k` is like shifting, except that bits moving past one end re-enter
 at the other: `dᵢ = b₍ᵢ₋ₖ₎ mod n`, where `x mod n` is the least non-negative remainder.
 
-`rotateRight m` is the rotation by `-m`, with `dᵢ = b₍ᵢ₊ₘ₎ mod n`. `rotateLeft k` is the
+`rotateRight m` is the rotation by `-m`, with `dᵢ = b₍ᵢ₊ₘ₎ mod n`. It drops the `m mod n`
+lowest bits and continues with `b₀, b₁, …`, up to `n` bits in total. `rotateLeft k` is the
 rotation by `k`, which is the same as a right rotation by `n ∸ k % n`.
 
 ```
 rotateRight : ∀ {n} → ℕ → Bits n → Bits n
 rotateRight {zero}      _ bs = bs
-rotateRight {n@(suc _)} m bs =
-  Vec.tabulate λ i →
-    Vec.lookup bs (Fin.fromℕ< (m%n<n (Fin.toℕ i + m) n))
+rotateRight {n@(suc _)} m bs = padTo n (dropBits (m % n) bs Vec.++ bs)
 
 rotateLeft : ∀ {n} → ℕ → Bits n → Bits n
 rotateLeft {zero}      _ bs = bs
@@ -318,6 +383,54 @@ zipWithExtend f true  p []       (y ∷ ys) = f p y ∷ zipWithExtend f true p [
 zipWithExtend f true  p (x ∷ xs) []       = f x p ∷ zipWithExtend f true p xs []
 ```
 
+### Operations on Whole ByteStrings
+
+The operations above, lifted to ByteStrings. They are total, and accept ByteStrings of any
+length and integers of any size.
+
+`bitAnd`, `bitOr` and `bitXor` extend the bitwise operations ∧, ∨ and ⊕ to ByteStrings.
+When the inputs have different lengths, the first argument decides what happens. If it is
+`false`, the longer input is truncated on the right to the length of the shorter one. If
+it is `true`, the shorter input is extended on the right to the length of the longer one,
+with 𝟷 bits for `bitAnd` and 𝟶 bits for `bitOr` and `bitXor`, so that the extra bytes of
+the longer input are copied unchanged. `complement` flips every bit.
+
+```
+bitAnd : Bool → ByteString → ByteString → ByteString
+bitAnd extend = zipWithExtend (zipWithByte _∧_) extend (fillByte true)
+
+bitOr : Bool → ByteString → ByteString → ByteString
+bitOr extend = zipWithExtend (zipWithByte _∨_) extend (fillByte false)
+
+bitXor : Bool → ByteString → ByteString → ByteString
+bitXor extend = zipWithExtend (zipWithByte _xor_) extend (fillByte false)
+
+complement : ByteString → ByteString
+complement = map (mapByte not)
+```
+
+`shift` and `rotate` move bits towards the most significant end if the integer is positive,
+and towards the least significant end if it is negative. `countBits` returns the number of
+bits that are 𝟷, and `findFirstBit` the index of the lowest one, or `-1` if there is none.
+
+```
+shift : ByteString → ℤ → ByteString
+shift bs (ℤ.pos k)    = onBits (shiftLeft k) bs
+shift bs (ℤ.negsuc k) = onBits (shiftRight (suc k)) bs
+
+rotate : ByteString → ℤ → ByteString
+rotate bs (ℤ.pos k)    = onBits (rotateLeft k) bs
+rotate bs (ℤ.negsuc k) = onBits (rotateRight (suc k)) bs
+
+countBits : ByteString → ℤ
+countBits bs = + popCount (toBits bs)
+
+findFirstBit : ByteString → ℤ
+findFirstBit bs with findFirstSet (toBits bs)
+... | just i  = + Fin.toℕ i
+... | nothing = ℤ.-[1+ 0 ]
+```
+
 Some tests:
 
 ```
@@ -342,4 +455,17 @@ private
   _ : byteStringToNatBE [] ≡ 0
   _ = refl
 
+
+  -- Hexadecimal literals: digit order, both cases, malformed input.
+  _ : fromHex "01fF" ≡ just (w 0x01 ∷ w 0xFF ∷ [])
+  _ = refl
+
+  _ : fromHex "" ≡ just []
+  _ = refl
+
+  _ : fromHex "123" ≡ nothing
+  _ = refl
+
+  _ : fromHex "0g" ≡ nothing
+  _ = refl
 ```

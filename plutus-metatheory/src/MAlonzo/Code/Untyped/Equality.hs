@@ -20,6 +20,7 @@ import qualified Data.Text
 import qualified MAlonzo.Code.Agda.Builtin.Bool
 import qualified MAlonzo.Code.Agda.Primitive
 import qualified MAlonzo.Code.Builtin
+import qualified MAlonzo.Code.Builtin.ByteString.Base
 import qualified MAlonzo.Code.Builtin.Constant.AtomicType
 import qualified MAlonzo.Code.Builtin.Signature
 import qualified MAlonzo.Code.Data.Bool.Properties
@@ -83,8 +84,8 @@ d_eqArray_46 ::
   forall xA.
     () ->
     T_HasEq_20 xA ->
-    MAlonzo.Code.Utils.T_Array_608 xA ->
-    MAlonzo.Code.Utils.T_Array_608 xA -> Bool
+    MAlonzo.Code.Utils.T_Array_602 xA ->
+    MAlonzo.Code.Utils.T_Array_602 xA -> Bool
 d_eqArray_46 = \ _ HasEq -> (==)
 -- Untyped.Equality.decEq-TmCon
 d_decEq'45'TmCon_48 ::
@@ -147,7 +148,7 @@ d_decEq'45''10214'_'10215'tag_52 v0
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aInteger_8
                -> coe MAlonzo.Code.Data.Integer.Properties.d__'8799'__2800
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aBytestring_10
-               -> coe du_builtinEq_492 (coe d_HsEqBytestring_432)
+               -> coe MAlonzo.Code.Builtin.ByteString.Base.d__'8799'__78
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aString_12
                -> coe MAlonzo.Code.Data.String.Properties.d__'8799'__54
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aUnit_14
@@ -170,32 +171,32 @@ d_decEq'45''10214'_'10215'tag_52 v0
         -> coe
              (\ v3 ->
                 case coe v3 of
-                  MAlonzo.Code.Utils.C_'91''93'_464
+                  MAlonzo.Code.Utils.C_'91''93'_458
                     -> coe
                          (\ v4 ->
                             case coe v4 of
-                              MAlonzo.Code.Utils.C_'91''93'_464
+                              MAlonzo.Code.Utils.C_'91''93'_458
                                 -> coe
                                      MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32
                                      (coe MAlonzo.Code.Agda.Builtin.Bool.C_true_10)
                                      (coe
                                         MAlonzo.Code.Relation.Nullary.Reflects.C_of'696'_22 erased)
-                              MAlonzo.Code.Utils.C__'8759'__466 v5 v6
+                              MAlonzo.Code.Utils.C__'8759'__460 v5 v6
                                 -> coe
                                      MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32
                                      (coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8)
                                      (coe MAlonzo.Code.Relation.Nullary.Reflects.C_of'8319'_26)
                               _ -> MAlonzo.RTE.mazUnreachableError)
-                  MAlonzo.Code.Utils.C__'8759'__466 v4 v5
+                  MAlonzo.Code.Utils.C__'8759'__460 v4 v5
                     -> coe
                          (\ v6 ->
                             case coe v6 of
-                              MAlonzo.Code.Utils.C_'91''93'_464
+                              MAlonzo.Code.Utils.C_'91''93'_458
                                 -> coe
                                      MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32
                                      (coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8)
                                      (coe MAlonzo.Code.Relation.Nullary.Reflects.C_of'8319'_26)
-                              MAlonzo.Code.Utils.C__'8759'__466 v7 v8
+                              MAlonzo.Code.Utils.C__'8759'__460 v7 v8
                                 -> let v9 = coe d_decEq'45''10214'_'10215'tag_52 v2 v4 v7 in
                                    coe
                                      (case coe v9 of
@@ -241,16 +242,16 @@ d_decEq'45''10214'_'10215'tag_52 v0
                               _ -> MAlonzo.RTE.mazUnreachableError)
                   _ -> MAlonzo.RTE.mazUnreachableError)
       MAlonzo.Code.Builtin.Signature.C_array_20 v2
-        -> coe du_decEq'45'Array'45''10214'_'10215'tag_536
+        -> coe du_decEq'45'Array'45''10214'_'10215'tag_540
       MAlonzo.Code.Builtin.Signature.C_pair_24 v2 v3
         -> coe
              (\ v4 ->
                 case coe v4 of
-                  MAlonzo.Code.Utils.C__'44'__456 v5 v6
+                  MAlonzo.Code.Utils.C__'44'__450 v5 v6
                     -> coe
                          (\ v7 ->
                             case coe v7 of
-                              MAlonzo.Code.Utils.C__'44'__456 v8 v9
+                              MAlonzo.Code.Utils.C__'44'__450 v8 v9
                                 -> let v10
                                          = coe
                                              MAlonzo.Code.Relation.Nullary.Decidable.Core.du__'215''45'dec__84
@@ -955,17 +956,17 @@ d_decEq'45''8866'_56 v0 v1 v2
                             (\ v5 ->
                                coe
                                  MAlonzo.Code.Data.Nat.Properties.du_'8801''8658''8801''7495'_2786
-                                 (coe MAlonzo.Code.Builtin.d_enumBuiltin_478 (coe v3)))
+                                 (coe MAlonzo.Code.Builtin.d_enumBuiltin_536 (coe v3)))
                             (coe
                                MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32
                                (coe
-                                  eqInt (coe MAlonzo.Code.Builtin.d_enumBuiltin_478 (coe v3))
-                                  (coe MAlonzo.Code.Builtin.d_enumBuiltin_478 (coe v4)))
+                                  eqInt (coe MAlonzo.Code.Builtin.d_enumBuiltin_536 (coe v3))
+                                  (coe MAlonzo.Code.Builtin.d_enumBuiltin_536 (coe v4)))
                                (coe
                                   MAlonzo.Code.Relation.Nullary.Reflects.d_T'45'reflects_70
                                   (coe
-                                     eqInt (coe MAlonzo.Code.Builtin.d_enumBuiltin_478 (coe v3))
-                                     (coe MAlonzo.Code.Builtin.d_enumBuiltin_478 (coe v4))))) in
+                                     eqInt (coe MAlonzo.Code.Builtin.d_enumBuiltin_536 (coe v3))
+                                     (coe MAlonzo.Code.Builtin.d_enumBuiltin_536 (coe v4))))) in
                   coe
                     (case coe v5 of
                        MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32 v6 v7
@@ -1270,7 +1271,7 @@ du_DecEq'45'List_160 v0
 -- Untyped.Equality.DecEq-Builtin
 d_DecEq'45'Builtin_164 :: T_DecEq_6
 d_DecEq'45'Builtin_164
-  = coe C_constructor_14 (coe MAlonzo.Code.Builtin.d_decBuiltin_492)
+  = coe C_constructor_14 (coe MAlonzo.Code.Builtin.d_decBuiltin_550)
 -- Untyped.Equality.DecEq-ℕ
 d_DecEq'45'ℕ_166 :: T_DecEq_6
 d_DecEq'45'ℕ_166
@@ -1297,68 +1298,74 @@ d_DecEq'45'String_174
   = coe
       C_constructor_14
       (coe MAlonzo.Code.Data.String.Properties.d__'8799'__54)
+-- Untyped.Equality.DecEq-ByteString
+d_DecEq'45'ByteString_176 :: T_DecEq_6
+d_DecEq'45'ByteString_176
+  = coe
+      C_constructor_14
+      (coe MAlonzo.Code.Builtin.ByteString.Base.d__'8799'__78)
 -- Untyped.Equality.DecEq-Unit
-d_DecEq'45'Unit_176 :: T_DecEq_6
-d_DecEq'45'Unit_176
+d_DecEq'45'Unit_178 :: T_DecEq_6
+d_DecEq'45'Unit_178
   = coe
       C_constructor_14
       (\ v0 v1 -> coe MAlonzo.Code.Data.Unit.Properties.du__'8799'__8)
 -- Untyped.Equality.DecEq-Bool
-d_DecEq'45'Bool_178 :: T_DecEq_6
-d_DecEq'45'Bool_178
+d_DecEq'45'Bool_180 :: T_DecEq_6
+d_DecEq'45'Bool_180
   = coe
       C_constructor_14
       (coe MAlonzo.Code.Data.Bool.Properties.d__'8799'__3196)
 -- Untyped.Equality.DecEq-TyTag
-d_DecEq'45'TyTag_180 :: T_DecEq_6
-d_DecEq'45'TyTag_180
+d_DecEq'45'TyTag_182 :: T_DecEq_6
+d_DecEq'45'TyTag_182
   = coe C_constructor_14 (coe MAlonzo.Code.RawU.d_decTyTag_70)
 -- Untyped.Equality.DecEq-⟦_⟧tag
-d_DecEq'45''10214'_'10215'tag_184 ::
+d_DecEq'45''10214'_'10215'tag_186 ::
   MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4 -> T_DecEq_6
-d_DecEq'45''10214'_'10215'tag_184 v0
+d_DecEq'45''10214'_'10215'tag_186 v0
   = coe
       C_constructor_14 (coe d_decEq'45''10214'_'10215'tag_52 (coe v0))
 -- Untyped.Equality.listDec
-d_listDec_190 ::
+d_listDec_192 ::
   () ->
   (AgdaAny ->
    AgdaAny ->
    MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20) ->
-  MAlonzo.Code.Utils.T_List_460 AgdaAny ->
-  MAlonzo.Code.Utils.T_List_460 AgdaAny ->
+  MAlonzo.Code.Utils.T_List_454 AgdaAny ->
+  MAlonzo.Code.Utils.T_List_454 AgdaAny ->
   MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20
-d_listDec_190 ~v0 v1 v2 v3 = du_listDec_190 v1 v2 v3
-du_listDec_190 ::
+d_listDec_192 ~v0 v1 v2 v3 = du_listDec_192 v1 v2 v3
+du_listDec_192 ::
   (AgdaAny ->
    AgdaAny ->
    MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20) ->
-  MAlonzo.Code.Utils.T_List_460 AgdaAny ->
-  MAlonzo.Code.Utils.T_List_460 AgdaAny ->
+  MAlonzo.Code.Utils.T_List_454 AgdaAny ->
+  MAlonzo.Code.Utils.T_List_454 AgdaAny ->
   MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20
-du_listDec_190 v0 v1 v2
+du_listDec_192 v0 v1 v2
   = case coe v1 of
-      MAlonzo.Code.Utils.C_'91''93'_464
+      MAlonzo.Code.Utils.C_'91''93'_458
         -> case coe v2 of
-             MAlonzo.Code.Utils.C_'91''93'_464
+             MAlonzo.Code.Utils.C_'91''93'_458
                -> coe
                     MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32
                     (coe MAlonzo.Code.Agda.Builtin.Bool.C_true_10)
                     (coe MAlonzo.Code.Relation.Nullary.Reflects.C_of'696'_22 erased)
-             MAlonzo.Code.Utils.C__'8759'__466 v3 v4
+             MAlonzo.Code.Utils.C__'8759'__460 v3 v4
                -> coe
                     MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32
                     (coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8)
                     (coe MAlonzo.Code.Relation.Nullary.Reflects.C_of'8319'_26)
              _ -> MAlonzo.RTE.mazUnreachableError
-      MAlonzo.Code.Utils.C__'8759'__466 v3 v4
+      MAlonzo.Code.Utils.C__'8759'__460 v3 v4
         -> case coe v2 of
-             MAlonzo.Code.Utils.C_'91''93'_464
+             MAlonzo.Code.Utils.C_'91''93'_458
                -> coe
                     MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32
                     (coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8)
                     (coe MAlonzo.Code.Relation.Nullary.Reflects.C_of'8319'_26)
-             MAlonzo.Code.Utils.C__'8759'__466 v5 v6
+             MAlonzo.Code.Utils.C__'8759'__460 v5 v6
                -> let v7 = coe v0 v3 v5 in
                   coe
                     (case coe v7 of
@@ -1366,7 +1373,7 @@ du_listDec_190 v0 v1 v2
                          -> if coe v8
                               then coe
                                      seq (coe v9)
-                                     (let v10 = coe du_listDec_190 (coe v0) (coe v4) (coe v6) in
+                                     (let v10 = coe du_listDec_192 (coe v0) (coe v4) (coe v6) in
                                       coe
                                         (case coe v10 of
                                            MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32 v11 v12
@@ -1397,7 +1404,7 @@ du_listDec_190 v0 v1 v2
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Equality.pairDec
-d_pairDec_278 ::
+d_pairDec_280 ::
   () ->
   () ->
   (AgdaAny ->
@@ -1406,25 +1413,25 @@ d_pairDec_278 ::
   (AgdaAny ->
    AgdaAny ->
    MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20) ->
-  MAlonzo.Code.Utils.T__'215'__442 AgdaAny AgdaAny ->
-  MAlonzo.Code.Utils.T__'215'__442 AgdaAny AgdaAny ->
+  MAlonzo.Code.Utils.T__'215'__436 AgdaAny AgdaAny ->
+  MAlonzo.Code.Utils.T__'215'__436 AgdaAny AgdaAny ->
   MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20
-d_pairDec_278 ~v0 ~v1 v2 v3 v4 v5 = du_pairDec_278 v2 v3 v4 v5
-du_pairDec_278 ::
+d_pairDec_280 ~v0 ~v1 v2 v3 v4 v5 = du_pairDec_280 v2 v3 v4 v5
+du_pairDec_280 ::
   (AgdaAny ->
    AgdaAny ->
    MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20) ->
   (AgdaAny ->
    AgdaAny ->
    MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20) ->
-  MAlonzo.Code.Utils.T__'215'__442 AgdaAny AgdaAny ->
-  MAlonzo.Code.Utils.T__'215'__442 AgdaAny AgdaAny ->
+  MAlonzo.Code.Utils.T__'215'__436 AgdaAny AgdaAny ->
+  MAlonzo.Code.Utils.T__'215'__436 AgdaAny AgdaAny ->
   MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20
-du_pairDec_278 v0 v1 v2 v3
+du_pairDec_280 v0 v1 v2 v3
   = case coe v2 of
-      MAlonzo.Code.Utils.C__'44'__456 v4 v5
+      MAlonzo.Code.Utils.C__'44'__450 v4 v5
         -> case coe v3 of
-             MAlonzo.Code.Utils.C__'44'__456 v6 v7
+             MAlonzo.Code.Utils.C__'44'__450 v6 v7
                -> let v8 = coe v0 v4 v6 in
                   coe
                     (let v9 = coe v1 v5 v7 in
@@ -1492,28 +1499,28 @@ du_pairDec_278 v0 v1 v2 v3
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Equality.DecEq-UList
-d_DecEq'45'UList_404 :: () -> T_DecEq_6 -> T_DecEq_6
-d_DecEq'45'UList_404 ~v0 v1 = du_DecEq'45'UList_404 v1
-du_DecEq'45'UList_404 :: T_DecEq_6 -> T_DecEq_6
-du_DecEq'45'UList_404 v0
+d_DecEq'45'UList_406 :: () -> T_DecEq_6 -> T_DecEq_6
+d_DecEq'45'UList_406 ~v0 v1 = du_DecEq'45'UList_406 v1
+du_DecEq'45'UList_406 :: T_DecEq_6 -> T_DecEq_6
+du_DecEq'45'UList_406 v0
   = coe
-      C_constructor_14 (coe du_listDec_190 (coe d__'8799'__12 (coe v0)))
+      C_constructor_14 (coe du_listDec_192 (coe d__'8799'__12 (coe v0)))
 -- Untyped.Equality.DecEq-Pair
-d_DecEq'45'Pair_416 ::
+d_DecEq'45'Pair_418 ::
   () -> () -> T_DecEq_6 -> T_DecEq_6 -> T_DecEq_6
-d_DecEq'45'Pair_416 ~v0 ~v1 v2 v3 = du_DecEq'45'Pair_416 v2 v3
-du_DecEq'45'Pair_416 :: T_DecEq_6 -> T_DecEq_6 -> T_DecEq_6
-du_DecEq'45'Pair_416 v0 v1
+d_DecEq'45'Pair_418 ~v0 ~v1 v2 v3 = du_DecEq'45'Pair_418 v2 v3
+du_DecEq'45'Pair_418 :: T_DecEq_6 -> T_DecEq_6 -> T_DecEq_6
+du_DecEq'45'Pair_418 v0 v1
   = coe
       C_constructor_14
       (coe
-         du_pairDec_278 (coe d__'8799'__12 (coe v0))
+         du_pairDec_280 (coe d__'8799'__12 (coe v0))
          (coe d__'8799'__12 (coe v1)))
 -- Untyped.Equality.fromDec
-d_fromDec_426 :: () -> T_DecEq_6 -> T_HsEq_28
-d_fromDec_426 ~v0 v1 = du_fromDec_426 v1
-du_fromDec_426 :: T_DecEq_6 -> T_HsEq_28
-du_fromDec_426 v0
+d_fromDec_428 :: () -> T_DecEq_6 -> T_HsEq_28
+d_fromDec_428 ~v0 v1 = du_fromDec_428 v1
+du_fromDec_428 :: T_DecEq_6 -> T_HsEq_28
+du_fromDec_428 v0
   = coe
       C_constructor_36
       (coe
@@ -1521,10 +1528,6 @@ du_fromDec_426 v0
             coe
               MAlonzo.Code.Relation.Nullary.Decidable.Core.du_isYes_132
               (coe d__'8799'__12 v0 v1 v2)))
--- Untyped.Equality.HsEqBytestring
-d_HsEqBytestring_432 :: T_HsEq_28
-d_HsEqBytestring_432
-  = coe C_constructor_36 (coe MAlonzo.Code.Utils.d_eqByteString_436)
 -- Untyped.Equality.HsEqArray
 d_HsEqArray_438 :: () -> T_HasEq_20 AgdaAny -> T_HsEq_28
 d_HsEqArray_438 ~v0 ~v1 = du_HsEqArray_438
@@ -1538,39 +1541,39 @@ d_HsEqList_446 :: () -> T_DecEq_6 -> T_HsEq_28
 d_HsEqList_446 ~v0 v1 = du_HsEqList_446 v1
 du_HsEqList_446 :: T_DecEq_6 -> T_HsEq_28
 du_HsEqList_446 v0
-  = coe du_fromDec_426 (coe du_DecEq'45'UList_404 (coe v0))
+  = coe du_fromDec_428 (coe du_DecEq'45'UList_406 (coe v0))
 -- Untyped.Equality.HsEqPair
 d_HsEqPair_456 :: () -> () -> T_DecEq_6 -> T_DecEq_6 -> T_HsEq_28
 d_HsEqPair_456 ~v0 ~v1 v2 v3 = du_HsEqPair_456 v2 v3
 du_HsEqPair_456 :: T_DecEq_6 -> T_DecEq_6 -> T_HsEq_28
 du_HsEqPair_456 v0 v1
-  = coe du_fromDec_426 (coe du_DecEq'45'Pair_416 (coe v0) (coe v1))
+  = coe du_fromDec_428 (coe du_DecEq'45'Pair_418 (coe v0) (coe v1))
 -- Untyped.Equality.HsEqBlsG1
 d_HsEqBlsG1_458 :: T_HsEq_28
 d_HsEqBlsG1_458
   = coe
       C_constructor_36
-      (coe MAlonzo.Code.Utils.d_eqBls12'45'381'45'G1'45'Element_762)
+      (coe MAlonzo.Code.Utils.d_eqBls12'45'381'45'G1'45'Element_682)
 -- Untyped.Equality.HsEqBlsG2
 d_HsEqBlsG2_460 :: T_HsEq_28
 d_HsEqBlsG2_460
   = coe
       C_constructor_36
-      (coe MAlonzo.Code.Utils.d_eqBls12'45'381'45'G2'45'Element_766)
+      (coe MAlonzo.Code.Utils.d_eqBls12'45'381'45'G2'45'Element_686)
 -- Untyped.Equality.HsEqBlsMlResult
 d_HsEqBlsMlResult_462 :: T_HsEq_28
 d_HsEqBlsMlResult_462
   = coe
       C_constructor_36
-      (coe MAlonzo.Code.Utils.d_eqBls12'45'381'45'MlResult_770)
+      (coe MAlonzo.Code.Utils.d_eqBls12'45'381'45'MlResult_690)
 -- Untyped.Equality.HsEqDATA
 d_HsEqDATA_464 :: T_HsEq_28
 d_HsEqDATA_464
-  = coe C_constructor_36 (coe MAlonzo.Code.Utils.d_eqDATA_626)
+  = coe C_constructor_36 (coe MAlonzo.Code.Utils.d_eqDATA_620)
 -- Untyped.Equality.HsEqValue
 d_HsEqValue_466 :: T_HsEq_28
 d_HsEqValue_466
-  = coe C_constructor_36 (coe MAlonzo.Code.Utils.d_eqValue_774)
+  = coe C_constructor_36 (coe MAlonzo.Code.Utils.d_eqValue_694)
 -- Untyped.Equality.HsEq-⟦_⟧tag
 d_HsEq'45''10214'_'10215'tag_470 ::
   MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4 -> T_HsEq_28
@@ -1579,15 +1582,15 @@ d_HsEq'45''10214'_'10215'tag_470 v0
       MAlonzo.Code.Builtin.Signature.C_atomic_12 v2
         -> case coe v2 of
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aInteger_8
-               -> coe du_fromDec_426 (coe d_DecEq'45'ℤ_168)
+               -> coe du_fromDec_428 (coe d_DecEq'45'ℤ_168)
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aBytestring_10
-               -> coe d_HsEqBytestring_432
+               -> coe du_fromDec_428 (coe d_DecEq'45'ByteString_176)
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aString_12
-               -> coe du_fromDec_426 (coe d_DecEq'45'String_174)
+               -> coe du_fromDec_428 (coe d_DecEq'45'String_174)
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aUnit_14
-               -> coe du_fromDec_426 (coe d_DecEq'45'Unit_176)
+               -> coe du_fromDec_428 (coe d_DecEq'45'Unit_178)
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aBool_16
-               -> coe du_fromDec_426 (coe d_DecEq'45'Bool_178)
+               -> coe du_fromDec_428 (coe d_DecEq'45'Bool_180)
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18
                -> coe d_HsEqDATA_464
              MAlonzo.Code.Builtin.Constant.AtomicType.C_aValue_20
@@ -1601,13 +1604,13 @@ d_HsEq'45''10214'_'10215'tag_470 v0
              _ -> MAlonzo.RTE.mazUnreachableError
       MAlonzo.Code.Builtin.Signature.C_list_16 v2
         -> coe
-             du_HsEqList_446 (coe d_DecEq'45''10214'_'10215'tag_184 (coe v2))
+             du_HsEqList_446 (coe d_DecEq'45''10214'_'10215'tag_186 (coe v2))
       MAlonzo.Code.Builtin.Signature.C_array_20 v2
         -> coe du_HsEqArray_438
       MAlonzo.Code.Builtin.Signature.C_pair_24 v2 v3
         -> coe
-             du_HsEqPair_456 (coe d_DecEq'45''10214'_'10215'tag_184 (coe v2))
-             (coe d_DecEq'45''10214'_'10215'tag_184 (coe v3))
+             du_HsEqPair_456 (coe d_DecEq'45''10214'_'10215'tag_186 (coe v2))
+             (coe d_DecEq'45''10214'_'10215'tag_186 (coe v3))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Equality.magicNeg
 d_magicNeg_486
@@ -1637,22 +1640,22 @@ du_builtinEq_492 v0 v1 v2
                 (coe v3)
                 (coe MAlonzo.Code.Relation.Nullary.Reflects.C_of'8319'_26))
 -- Untyped.Equality.hsEqArrayHelper
-d_hsEqArrayHelper_530 ::
+d_hsEqArrayHelper_534 ::
   MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4 -> T_HsEq_28
-d_hsEqArrayHelper_530 ~v0 = du_hsEqArrayHelper_530
-du_hsEqArrayHelper_530 :: T_HsEq_28
-du_hsEqArrayHelper_530 = coe du_HsEqArray_438
+d_hsEqArrayHelper_534 ~v0 = du_hsEqArrayHelper_534
+du_hsEqArrayHelper_534 :: T_HsEq_28
+du_hsEqArrayHelper_534 = coe du_HsEqArray_438
 -- Untyped.Equality.decEq-Array-⟦_⟧tag
-d_decEq'45'Array'45''10214'_'10215'tag_536 ::
+d_decEq'45'Array'45''10214'_'10215'tag_540 ::
   MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4 ->
-  MAlonzo.Code.Utils.T_Array_608 AgdaAny ->
-  MAlonzo.Code.Utils.T_Array_608 AgdaAny ->
+  MAlonzo.Code.Utils.T_Array_602 AgdaAny ->
+  MAlonzo.Code.Utils.T_Array_602 AgdaAny ->
   MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20
-d_decEq'45'Array'45''10214'_'10215'tag_536 ~v0
-  = du_decEq'45'Array'45''10214'_'10215'tag_536
-du_decEq'45'Array'45''10214'_'10215'tag_536 ::
-  MAlonzo.Code.Utils.T_Array_608 AgdaAny ->
-  MAlonzo.Code.Utils.T_Array_608 AgdaAny ->
+d_decEq'45'Array'45''10214'_'10215'tag_540 ~v0
+  = du_decEq'45'Array'45''10214'_'10215'tag_540
+du_decEq'45'Array'45''10214'_'10215'tag_540 ::
+  MAlonzo.Code.Utils.T_Array_602 AgdaAny ->
+  MAlonzo.Code.Utils.T_Array_602 AgdaAny ->
   MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20
-du_decEq'45'Array'45''10214'_'10215'tag_536
-  = coe du_builtinEq_492 (coe du_hsEqArrayHelper_530)
+du_decEq'45'Array'45''10214'_'10215'tag_540
+  = coe du_builtinEq_492 (coe du_hsEqArrayHelper_534)

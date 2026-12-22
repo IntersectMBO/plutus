@@ -16,7 +16,7 @@ open import Relation.Nullary using (Reflects;Dec;ofʸ;ofⁿ;_because_;yes;no;doe
 open import Relation.Binary.PropositionalEquality using (_≡_;cong;cong₂;refl)
 open import Data.Bool using (Bool;false;true;_∧_)
 
-open import Builtin using (Builtin;equals;decBuiltin)
+open import Builtin using (Builtin;decBuiltin)
 open Builtin.Builtin
 
 open import Builtin.Constant.AtomicType using (AtomicTyCon;decAtomicTyCon)

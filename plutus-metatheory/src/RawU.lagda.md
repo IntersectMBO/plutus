@@ -36,10 +36,12 @@ open import Relation.Nullary using (does;yes;no;¬_)
 open import Data.Unit using (⊤;tt)
 open import Data.Product using (Σ;proj₁;proj₂) renaming (_,_ to _,,_)
 
-open import Utils using (♯;ByteString;DATA;Value;List;Array;[];_∷_;_×_;_,_;eqDATA;Bls12-381-G1-Element;Bls12-381-G2-Element;Bls12-381-MlResult)
+open import Builtin.ByteString.Base using (ByteString)
+import Builtin.ByteString.Base as BS
+open import Utils using (♯;DATA;Value;List;Array;[];_∷_;_×_;_,_;eqDATA;Bls12-381-G1-Element;Bls12-381-G2-Element;Bls12-381-MlResult)
 open import Utils.Decidable using (dcong;dcong₂)
 import Builtin as B
-open import Builtin using (Builtin;equals)
+open import Builtin using (Builtin)
 open Builtin.Builtin
 
 
@@ -70,6 +72,10 @@ of the default universe.
 Tags are indexed by the real type they represent.
 The `Esc` datatype is used in the Haskell implementation to "escape" any kind into Type.
 For constants, we only care about kind *, but we need it to match the Haskell implementation.
+
+At runtime, tags and constants are the Haskell types `Tag` and `TagCon` in `FFI.Constant`.
+That module also converts them to and from the constants of Plutus Core, which happens when
+a term is passed between Haskell and Agda.
 ```
 data Esc (a : Set) : Set where
 {-# INJECTIVE Esc #-}
@@ -90,33 +96,20 @@ data Tag : Set → Set where
   bls12-381-g2-element : Tag (Esc Bls12-381-G2-Element)
   bls12-381-mlresult   : Tag (Esc Bls12-381-MlResult)
 
-{-# FOREIGN GHC type Tag = DefaultUni #-}
-{-# FOREIGN GHC pattern TagInt                  = DefaultUniInteger  #-}
-{-# FOREIGN GHC pattern TagBS                   = DefaultUniByteString #-}
-{-# FOREIGN GHC pattern TagStr                  = DefaultUniString #-}
-{-# FOREIGN GHC pattern TagBool                 = DefaultUniBool #-}
-{-# FOREIGN GHC pattern TagUnit                 = DefaultUniUnit #-}
-{-# FOREIGN GHC pattern TagData                 = DefaultUniData #-}
-{-# FOREIGN GHC pattern TagValue                = DefaultUniValue #-}
-{-# FOREIGN GHC pattern TagPair ta tb           = DefaultUniPair ta tb #-}
-{-# FOREIGN GHC pattern TagList ta              = DefaultUniList ta #-}
-{-# FOREIGN GHC pattern TagArray ta              = DefaultUniArray ta #-}
-{-# FOREIGN GHC pattern TagBLS12_381_G1_Element = DefaultUniBLS12_381_G1_Element #-}
-{-# FOREIGN GHC pattern TagBLS12_381_G2_Element = DefaultUniBLS12_381_G2_Element #-}
-{-# FOREIGN GHC pattern TagBLS12_381_MlResult   = DefaultUniBLS12_381_MlResult #-}
-{-# COMPILE GHC Tag                             = data Tag (TagInt
-                                                           | TagBS
-                                                           | TagStr
-                                                           | TagBool
-                                                           | TagUnit
-                                                           | TagData
-                                                           | TagValue
-                                                           | TagPair
-                                                           | TagList
-                                                           | TagArray
-                                                           | TagBLS12_381_G1_Element
-                                                           | TagBLS12_381_G2_Element
-                                                           | TagBLS12_381_MlResult)
+{-# FOREIGN GHC import qualified FFI.Constant as C #-}
+{-# COMPILE GHC Tag = data C.Tag (C.TagInteger
+                                | C.TagByteString
+                                | C.TagString
+                                | C.TagBool
+                                | C.TagUnit
+                                | C.TagData
+                                | C.TagValue
+                                | C.TagPair
+                                | C.TagList
+                                | C.TagArray
+                                | C.TagBLS12_381_G1_Element
+                                | C.TagBLS12_381_G2_Element
+                                | C.TagBLS12_381_MlResult)
 #-}
 
 ```
@@ -174,13 +167,11 @@ Term constants are pairs of a tag and the corresponding type.
 data TagCon : Set where
   tagCon : ∀{A} → Tag (Esc A) → A → TagCon
 
-{-# FOREIGN GHC type TagCon = Some (ValueOf DefaultUni) #-}
-{-# FOREIGN GHC pattern TagCon t x = Some (ValueOf t x) #-}
-{-# COMPILE GHC TagCon = data TagCon (TagCon) #-}
+{-# COMPILE GHC TagCon = data C.TagCon (C.TagCon) #-}
 
 decTagCon' : ∀{A B} → (t : Tag (Esc A)) → (x : A) → (t' : Tag (Esc B)) → (y : B) → Bool
 decTagCon' integer i integer i'                          = does (i Data.Integer.≟ i')
-decTagCon' bytestring b bytestring b'                    = equals b b'
+decTagCon' bytestring b bytestring b'                    = does (b BS.≟ b')
 decTagCon' string s string s'                            = does (s Data.String.≟ s')
 decTagCon' bool b bool b'                                = does (b Data.Bool.≟ b')
 decTagCon' unit ⊤ unit ⊤                                = true

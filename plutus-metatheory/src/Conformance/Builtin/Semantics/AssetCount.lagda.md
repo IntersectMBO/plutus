@@ -40,7 +40,7 @@ pending-assetCount-01 = Pending (evalRaw test-assetCount-01 ≡ expected-assetCo
 -- builtin/semantics/assetCount/assetCount-02
 -- Lovelace and native assets
 test-assetCount-02 : Untyped
-test-assetCount-02 = (UApp (UBuiltin assetCount) (UCon (tagCon value (valueFromList (((mkByteString "") , (((mkByteString "") , (ℤ.pos 1000000)) ∷ [])) ∷ ((mkByteString "\170") , (((mkByteString "\SOH") , (ℤ.pos 42)) ∷ ((mkByteString "\STX") , (ℤ.pos 7)) ∷ [])) ∷ [])))))
+test-assetCount-02 = (UApp (UBuiltin assetCount) (UCon (tagCon value (valueFromList (((mkByteString "") , (((mkByteString "") , (ℤ.pos 1000000)) ∷ [])) ∷ ((mkByteString "aa") , (((mkByteString "01") , (ℤ.pos 42)) ∷ ((mkByteString "02") , (ℤ.pos 7)) ∷ [])) ∷ [])))))
 
 expected-assetCount-02 : Result
 expected-assetCount-02 = success (UCon (tagCon integer (ℤ.pos 3)))
@@ -72,7 +72,7 @@ pending-assetCount-03 = Pending (evalRaw test-assetCount-03 ≡ expected-assetCo
 -- builtin/semantics/assetCount/assetCount-04
 -- Several token names under one policy
 test-assetCount-04 : Untyped
-test-assetCount-04 = (UApp (UBuiltin assetCount) (UCon (tagCon value (valueFromList (((mkByteString "\170") , (((mkByteString "") , (ℤ.pos 1)) ∷ ((mkByteString "\NUL") , (ℤ.pos 2)) ∷ ((mkByteString "\SOH") , (ℤ.pos 3)) ∷ [])) ∷ [])))))
+test-assetCount-04 = (UApp (UBuiltin assetCount) (UCon (tagCon value (valueFromList (((mkByteString "aa") , (((mkByteString "") , (ℤ.pos 1)) ∷ ((mkByteString "00") , (ℤ.pos 2)) ∷ ((mkByteString "01") , (ℤ.pos 3)) ∷ [])) ∷ [])))))
 
 expected-assetCount-04 : Result
 expected-assetCount-04 = success (UCon (tagCon integer (ℤ.pos 3)))
@@ -88,7 +88,7 @@ pending-assetCount-04 = Pending (evalRaw test-assetCount-04 ≡ expected-assetCo
 -- builtin/semantics/assetCount/assetCount-05
 -- Multiple policies and signed quantities
 test-assetCount-05 : Untyped
-test-assetCount-05 = (UApp (UBuiltin assetCount) (UCon (tagCon value (valueFromList (((mkByteString "") , (((mkByteString "") , (ℤ.pos 1000000)) ∷ [])) ∷ ((mkByteString "\170") , (((mkByteString "\SOH") , (ℤ.pos 5)) ∷ ((mkByteString "\STX") , (ℤ.negsuc 6)) ∷ [])) ∷ ((mkByteString "\187") , (((mkByteString "") , (ℤ.negsuc 1)) ∷ ((mkByteString "\255") , (ℤ.pos 9)) ∷ [])) ∷ ((mkByteString "\204") , (((mkByteString "\SOH") , (ℤ.pos 1)) ∷ [])) ∷ [])))))
+test-assetCount-05 = (UApp (UBuiltin assetCount) (UCon (tagCon value (valueFromList (((mkByteString "") , (((mkByteString "") , (ℤ.pos 1000000)) ∷ [])) ∷ ((mkByteString "aa") , (((mkByteString "01") , (ℤ.pos 5)) ∷ ((mkByteString "02") , (ℤ.negsuc 6)) ∷ [])) ∷ ((mkByteString "bb") , (((mkByteString "") , (ℤ.negsuc 1)) ∷ ((mkByteString "ff") , (ℤ.pos 9)) ∷ [])) ∷ ((mkByteString "cc") , (((mkByteString "01") , (ℤ.pos 1)) ∷ [])) ∷ [])))))
 
 expected-assetCount-05 : Result
 expected-assetCount-05 = success (UCon (tagCon integer (ℤ.pos 6)))
@@ -104,7 +104,7 @@ pending-assetCount-05 = Pending (evalRaw test-assetCount-05 ≡ expected-assetCo
 -- builtin/semantics/assetCount/assetCount-06
 -- Quantity and key boundaries
 test-assetCount-06 : Untyped
-test-assetCount-06 = (UApp (UBuiltin assetCount) (UCon (tagCon value (valueFromList (((mkByteString "\NUL") , (((mkByteString "") , (ℤ.negsuc 170141183460469231731687303715884105727)) ∷ [])) ∷ ((mkByteString "\NUL\NUL") , (((mkByteString "\SOH") , (ℤ.pos 170141183460469231731687303715884105727)) ∷ [])) ∷ ((mkByteString "\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255") , (((mkByteString "\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255\255") , (ℤ.negsuc 0)) ∷ [])) ∷ [])))))
+test-assetCount-06 = (UApp (UBuiltin assetCount) (UCon (tagCon value (valueFromList (((mkByteString "00") , (((mkByteString "") , (ℤ.negsuc 170141183460469231731687303715884105727)) ∷ [])) ∷ ((mkByteString "0000") , (((mkByteString "01") , (ℤ.pos 170141183460469231731687303715884105727)) ∷ [])) ∷ ((mkByteString "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff") , (((mkByteString "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff") , (ℤ.negsuc 0)) ∷ [])) ∷ [])))))
 
 expected-assetCount-06 : Result
 expected-assetCount-06 = success (UCon (tagCon integer (ℤ.pos 3)))
