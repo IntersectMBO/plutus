@@ -16,17 +16,19 @@ import inputs.nixpkgs {
     inputs.iohk-nix.overlays.cardano-lib
     # haskell.nix's overlay, with a patched iserv-proxy. On Windows, Template
     # Haskell runs in iserv-proxy-interpreter under wine, whose runtime linker
-    # only finds CRT functions that are in iserv-proxy's symbol table. Win32's
-    # ellipse.c calls sin and cos, which GCC merges into `sincos`, which is
-    # missing from that table, so loading Win32 fails with "unknown symbol
-    # `sincos'". Remove this once haskell.nix's iserv-proxy lists sincos.
+    # can only find C runtime functions that the CRT DLLs export or that are
+    # in iserv-proxy's symbol table. MinGW-w64 provides some functions only
+    # as static members of its import libraries, and loading Win32 and time
+    # fails because these are missing: `sincos` (from GCC merging sin and
+    # cos calls), `__tzname` and `__timezone`. The patch adds them. Remove
+    # this once haskell.nix's iserv-proxy lists them.
     (import "${inputs.haskell-nix}/overlays" {
       sources = inputs.haskell-nix.inputs // {
         self = inputs.haskell-nix;
         iserv-proxy = inputs.nixpkgs.legacyPackages.${system}.applyPatches {
           name = "iserv-proxy-src";
           src = inputs.haskell-nix.inputs.iserv-proxy;
-          patches = [ ./patches/iserv-proxy-windows-sincos.patch ];
+          patches = [ ./patches/iserv-proxy-windows-crt-statics.patch ];
         };
       };
     }).combined
