@@ -8,9 +8,16 @@ let
     pname = "plutus-metatheory";
     src = lib.cleanSource (self + /plutus-metatheory);
     buildInputs = [ agda-tools.agda-stdlib ];
-    # The everythingFile is the compilation target for Agda, and is assumed
-    # to transitively reference all other .agda files in the project.
-    everythingFile = "./src/index.lagda.md";
+    # Type-check src/index.lagda.md and the modules it imports. Without this,
+    # the nixpkgs Agda builder runs `agda --build-library`, which checks every
+    # module under src, including ones that index.lagda.md deliberately leaves
+    # out because they do not type-check yet. (It also no longer supports the
+    # `everythingFile` attribute that used to select the file to check.)
+    buildPhase = ''
+      runHook preBuild
+      agda ./src/index.lagda.md
+      runHook postBuild
+    '';
     meta = { };
   };
 

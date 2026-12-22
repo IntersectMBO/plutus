@@ -31,7 +31,11 @@
     pre-commit-hooks.url = "github:cachix/git-hooks.nix";
   };
 
-  outputs = inputs: inputs.flake-utils.lib.eachDefaultSystem (system:
+  # Nixpkgs 26.11 has dropped x86_64-darwin, so list the supported systems
+  # explicitly rather than using `eachDefaultSystem`.
+  outputs = inputs: inputs.flake-utils.lib.eachSystem
+    [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ]
+    (system:
     import ./nix/outputs.nix { inherit inputs system; }
   );
 

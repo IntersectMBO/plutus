@@ -124,6 +124,7 @@ let
     default = ghc96;
     ghc96 = mkShell "ghc96";
     ghc912 = mkShell "ghc912";
+    ghc914 = mkShell "ghc914";
     ghc96-profiled = mkShell "ghc96-profiled";
     ghc912-profiled = mkShell "ghc912-profiled";
     metatheory-jailbreak = metatheory-jailbreak-shell;

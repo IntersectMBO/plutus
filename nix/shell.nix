@@ -20,6 +20,12 @@ let
     "ghc912".fourmolu = mkFourmolu "ghc912";
     "ghc912".hlint = project.projectVariants.ghc912.tool "hlint" "latest";
 
+    # Only HLS has to be built with the same GHC as the project. The other tools
+    # behave the same whichever GHC builds them, so reuse the GHC 9.12 builds.
+    "ghc914" = ghc912 // {
+      haskell-language-server = project.projectVariants.ghc914.tool "haskell-language-server" "latest";
+    };
+
     "ghc96-profiled" = ghc96;
     "ghc912-profiled" = ghc912;
   };
@@ -134,7 +140,7 @@ let
     pkgs.bash
     pkgs.git
     pkgs.which
-    pkgs.nodejs_20
+    pkgs.nodejs_22
   ];
 
   # Locale archive setup for glibc hosts. Needed to fix cabal build issues on some hosts.
@@ -197,6 +203,7 @@ let
   shell = {
     ghc96 = full-shell;
     ghc912 = full-shell;
+    ghc914 = full-shell;
     ghc96-profiled = full-shell;
     ghc912-profiled = full-shell;
   }.${ghc};
