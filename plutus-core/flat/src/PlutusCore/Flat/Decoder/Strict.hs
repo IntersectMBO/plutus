@@ -58,26 +58,24 @@ import Numeric.Natural (Natural)
 import PlutusCore.Flat.Data.ZigZag
 #include "MachDeps.h"
 
--- See Note [Unboxed decoder results] in "PlutusCore.Flat.Decoder.Types".
 decodeListWith :: Get a -> Get [a]
 decodeListWith decoder = do
   b <- dBool
   if b
     then Get $
          \end s -> do
-           -- The loop reuses the evaluated function. Empty lists never need it.
+           -- Only a nonempty list needs the element decoder. The loop reuses the function
+           -- returned by 'evaluate'. On GHC 9.6.7, @let !dec = decoder@ generated the same
+           -- code as the lazy binding and was slower for UPLC lists of Booleans.
            dec <- evaluate decoder
            GetResult s' h <- runGet dec end s
            if s' /= s
              then
-             let step rest = do
+             let goNormal = do
                    b <- dBool
                    if b
-                     then (:) <$> dec <*> rest
+                     then (:) <$> dec <*> goNormal
                      else pure []
-                 {-# INLINE step #-}
-                 -- Two steps per call reduce loop overhead for cheap decoders such as 'dBool'.
-                 goNormal = step (step goNormal)
                  {-# INLINE goNormal #-}
              in runGet ((h:) <$> goNormal) end s'
              else

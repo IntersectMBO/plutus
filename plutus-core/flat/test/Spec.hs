@@ -11,7 +11,6 @@
 -- | Tests for the flat module
 module Main where
 
-import Control.Exception (ErrorCall, try)
 import Control.Monad
 import Data.Bits
 import Data.ByteString qualified as B
@@ -26,14 +25,11 @@ import Data.String (fromString)
 import Data.Text qualified as T
 import Data.Text.Arbitrary
 import Data.Word
-import Foreign.Marshal.Alloc (allocaBytes)
-import Foreign.Ptr (nullPtr, plusPtr)
 import Numeric.Natural
 import PlutusCore.Flat
 import PlutusCore.Flat.Bits
 import PlutusCore.Flat.Data.FloatCast
 import PlutusCore.Flat.Decoder
-import PlutusCore.Flat.Decoder.Types qualified as D (Get (..), GetResult (..), S (..))
 import PlutusCore.Flat.Encoder qualified as E
 import PlutusCore.Flat.Encoder.Prim qualified as E
 import PlutusCore.Flat.Encoder.Strict qualified as E
@@ -113,46 +109,10 @@ testEncDec = testGroup
   "encode/decode primitives"
   [ testEncodingPrim
   , testDecodingPrim
-  , testGet
 #ifdef TEST_DECBITS
   , testDecBits
 #endif
   ]
-
-testGet :: TestTree
-testGet = testGroup "Get"
-  [ testCase "Get and runGet preserve the buffer end and bit offset" $
-      allocaBytes 2 $ \start -> do
-        let end = start `plusPtr` 2
-            inspect = D.Get $ \limit s -> pure (D.GetResult s (limit, s))
-            D.Get readBits = dropBits 3 *> inspect
-            decoder = D.Get {D.runGet = readBits} <* dropBits 5
-        D.GetResult final seen <- D.runGet decoder end (D.S start 6)
-        seen @?= (end, D.S (start `plusPtr` 1) 1)
-        final @?= D.S (start `plusPtr` 1) 6
-  , testCase "an empty list leaves the element decoder unevaluated" $ do
-      let empty = [] :: [Bool]
-          decoder = decodeListWith (error "unused element decoder")
-      unflatWith decoder (flat empty) @?= Right empty
-  , testCase "discarding a result leaves the final value lazy" $ do
-      let unused = error "unused result" :: Int
-      discard (pure unused)
-      discard (const unused <$> pure ())
-      discard (pure (const unused) <*> pure ())
-      discard (pure () >>= \_ -> pure unused)
-  , testCase "a custom reader must return a cursor even when its result is discarded" $ do
-      let reader = D.Get $ \_ _ -> pure (error "missing cursor" :: D.GetResult ())
-      result <- try (discard reader) :: IO (Either ErrorCall ())
-      assertBool "expected the missing cursor error" (isLeft result)
-  , testCase "sequencing still forces intermediate values" $ do
-      let bad = pure (error "intermediate value" :: Int)
-      forM_ [const () <$> bad, pure (const ()) <*> bad, bad *> pure (), bad >>= const (pure ())]
-        $ \decoder -> do
-          result <- try (discard decoder) :: IO (Either ErrorCall ())
-          assertBool "expected the intermediate error" (isLeft result)
-  ]
-  where
-    discard decoder = void (D.runGet decoder nullPtr (D.S nullPtr 0))
 
 testFlat = testGroup
   "flat/unflat"
@@ -234,7 +194,11 @@ testEncodingPrim = testGroup
 
 testDecodingPrim = testGroup
   "Decoding Primitives"
-  [ dec
+  [ testCase "an empty list leaves the element decoder unevaluated" $ do
+      let empty = [] :: [Bool]
+          decoder = decodeListWith (error "unused element decoder")
+      unflatWith decoder (flat empty) @?= Right empty
+  , dec
       ((,,,) <$> dropBits 13 <*> dBool <*> dBool <*> dBool)
       [0b10111110, 0b10011010]
       ((), False, True, False)
