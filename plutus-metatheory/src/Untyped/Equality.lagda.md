@@ -290,30 +290,31 @@ builtinEq {A} x y with hsEq x y
 ...             | refl = yes refl
 ```
 
-Let's look at the behavior of `builtinEq v v` vs `builtinEq v w` for two different
-constants `v` and `w` of type `Value`.
+Let's look at the behavior of `builtinEq p p` vs `builtinEq p q`, where `p` and `q` are
+elements of the BLS12-381 group G1. The type of these elements is postulated, so there is no
+way to write down a concrete one in Agda, and we use variables instead.
 
-At type-checking time, if the two constants are definitionally equal unification will succeed,
+At type-checking time, if the two elements are definitionally equal unification will succeed,
 and the function will return `yes refl`.
 
 ```
-_ : (v : U.Value) → isYes (builtinEq v v) ≡ true
+_ : (p : U.Bls12-381-G1-Element) → isYes (builtinEq p p) ≡ true
 _ = λ _ → refl
 ```
 
 There is no way to return `no` because there is no way to prove that the two
-terms are not equal without extra information about the `Value` type. But
+terms are not equal without extra information about the `Bls12-381-G1-Element` type. But
 this is enough to make Agda not succesfully type-check the program, since it
 gets stuck while trying to normalize `primTrustMe`:
 
 ```
 -- The following does not type check because reduction gets stuck
--- _ : (v w : U.Value) → isNo (builtinEq v w) ≡ false
+-- _ : (p q : U.Bls12-381-G1-Element) → isNo (builtinEq p q) ≡ true
 -- _ = λ _ _ → refl
 ```
 
-At runtime, `hsEq` will defer to the Haskell implementation of equality on `Value`s, and return
-the correct result based on that. In the `yes` case, matching on `refl` will be a no-op,
+At runtime, `hsEq` will defer to the Haskell implementation of equality on G1 elements, and
+return the correct result based on that. In the `yes` case, matching on `refl` will be a no-op,
 while in the `no` case, we return a phony negative proof. This is safe to do because we're
 at runtime and the proof gets erased anyway.
 
