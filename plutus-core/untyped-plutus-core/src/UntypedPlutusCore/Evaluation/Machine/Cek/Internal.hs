@@ -877,6 +877,38 @@ runCekM
     pure $ CekReport res st logs
 {-# INLINE runCekM #-}
 
+{- Note [Forcing CEK values before pattern matching]
+The first equations of 'returnCek' and 'applyEvaluate' use pattern guards so that
+the bang on the last argument takes effect before we match on a constructor. Even
+when the guard fails, the value is already in WHNF for the remaining equations.
+
+For example, consider what happens if we match on the context first in 'returnCek'.
+
+    returnCek (FrameAwaitFunTerm env arg ctx) fun =
+      computeCek (FrameAwaitArg fun ctx) env arg
+
+'FrameAwaitArg' is strict in @fun@. By the time we force @fun@, we have unpacked
+the frame and need to keep @env@, @arg@ and @ctx@ live across a possible call.
+GHC 9.6.7 saves all three on the stack before it even checks whether @fun@ is
+already evaluated. Forcing the value first lets us keep just the pointer to the
+frame across that call. When the caller has just constructed the value, GHC can
+also eliminate the check altogether.
+
+Every caller of 'applyEvaluate' already has an evaluated @arg@. So why does
+it help to put a bang on @arg@? The placement of the bang determines where
+GHC checks whether @arg@ is evaluated.
+
+Suppose we put @!arg@ only in the 'VLamAbs' and 'VBuiltin' equations.
+The error case ignores @arg@, so GHC can't require callers to evaluate it.
+It generates a check inside each of the two equations that need @arg@,
+even though those checks always succeed.
+
+With @!arg@ before the guard, we force @arg@ even if the guard fails.
+GHC can now require callers to pass an evaluated @arg@, so it drops both
+checks inside 'applyEvaluate'. At each call site, GHC can see that @arg@
+is already evaluated, so it generates no check there either.
+-}
+
 -- See Note [Compilation peculiarities].
 -- | The entering point to the CEK machine's engine.
 enterComputeCek
@@ -959,7 +991,8 @@ enterComputeCek = computeCek
       -> CekM uni fun s (DischargeResult uni fun)
     --- Instantiate all the free variable of the resulting term in case there are any.
     -- . ◅ V           ↦  [] V
-    returnCek NoFrame val = do
+    -- The pattern guard is explained in Note [Forcing CEK values before pattern matching].
+    returnCek ctx !val | NoFrame <- ctx = do
       spendAccumulatedBudget
       pure $ dischargeCekValue val
     -- s , {_ A} ◅ abs α M  ↦  s ; ρ ▻ M [ α / A ]*
@@ -1050,7 +1083,8 @@ enterComputeCek = computeCek
       -> CekValue uni fun ann -- lhs of application
       -> CekValue uni fun ann -- rhs of application
       -> CekM uni fun s (DischargeResult uni fun)
-    applyEvaluate !ctx (VLamAbs _ body env) arg =
+    -- The pattern guard is explained in Note [Forcing CEK values before pattern matching].
+    applyEvaluate !ctx fun !arg | VLamAbs _ body env <- fun =
       computeCek ctx (Env.cons arg env) body
     -- Annotating @f@ and @exF@ with bangs gave us some speed-up, but only until we added a bang to
     -- 'VCon'. After that the bangs here were making things a tiny bit slower and so we removed them.
