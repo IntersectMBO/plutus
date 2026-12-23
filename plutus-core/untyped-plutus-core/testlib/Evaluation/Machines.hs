@@ -147,7 +147,7 @@ testCaseBranches machine eval =
     unused = Error ()
 
 testBudget
-  :: (Ord fun, Show fun, RunCek (TallyingSt fun) DefaultUni fun)
+  :: (Ord fun, Show fun, Hashable fun, Pretty fun, Typeable fun)
   => BuiltinsRuntime fun (CekValue DefaultUni fun ())
   -> TestName
   -> Term Name DefaultUni fun ()

@@ -632,6 +632,8 @@ test_TrackCostsRestricting =
 newtype RetainedBudgets = RetainedBudgets (DList.DList ExBudget)
   deriving newtype (Semigroup, Monoid)
 
+instance RunCek RetainedBudgets DefaultUni
+
 instance InitBudgeting RetainedBudgets DefaultUni ExtensionFun where
   -- An 'ExBudgetMode' that retains all the individual budgets in a 'DList.DList'.
   data ExBudgetMode RetainedBudgets DefaultUni ExtensionFun = Retaining

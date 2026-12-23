@@ -150,7 +150,7 @@ Now clearly 'computeCek' cannot be inlined in 'runCek' whether it's exported or 
    'computeCek' for a particular invocation in 'runCek'
 
 Hence 'computeCek' is local to 'enterComputeCek'. We inline the enclosing functions so
-that GHC sees the entire loop when compiling 'runCekDeBruijnInline' at the default types.
+that GHC sees the entire loop when compiling 'runCekDeBruijnInline' at @RestrictingSt@ and @DefaultUni@.
 
 Another problem is handling mutual recursion in the 'computeCek'/'returnCek'/'forceEvaluate'/etc
 family. If we keep these functions at the top level, GHC won't be able to pull the constraints out
@@ -1208,12 +1208,12 @@ type MachineRunner cost uni fun ann =
   -> NTerm uni fun ann
   -> CekReport cost NamedDeBruijn uni fun
 
-{-| Specialize the CEK machine at a budgeting mode, universe and set of built-in functions.
+{-| Specialize the CEK machine at a budgeting mode and universe.
 An empty instance uses the shared generic evaluator.
 See Note [Passing specialized functions in class dictionaries]. -}
-class InitBudgeting cost uni fun => RunCek cost uni fun where
+class RunCek cost uni where
   -- | Evaluate a de Bruijn term and report the result, final budget state and logs.
-  runCekDeBruijn :: MachineRunner cost uni fun ann
+  runCekDeBruijn :: InitBudgeting cost uni fun => MachineRunner cost uni fun ann
   runCekDeBruijn = GHC.noinline runCekDeBruijnInline
 
 -- See Note [Compilation peculiarities].

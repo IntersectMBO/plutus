@@ -131,7 +131,10 @@ data BudgetMode
 
 data SomeBudgetMode
   = forall cost.
-    (Cek.RunCek cost PLC.DefaultUni PLC.DefaultFun, PrintBudgetState cost) =>
+    ( Cek.RunCek cost PLC.DefaultUni
+    , Cek.InitBudgeting cost PLC.DefaultUni PLC.DefaultFun
+    , PrintBudgetState cost
+    ) =>
     SomeBudgetMode (Cek.ExBudgetMode cost PLC.DefaultUni PLC.DefaultFun)
 
 data EvalOptions
