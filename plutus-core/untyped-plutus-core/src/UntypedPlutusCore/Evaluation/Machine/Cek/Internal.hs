@@ -952,11 +952,36 @@ can recur with the builtin fields and remaining argument stack, without intermed
 or frame boxes. This retains specialization of repeated partial applications while sharing
 the larger returning code after saturated results.
 
-The computing and returning workers use NOINLINE [0]: they cannot inline before phase 0 but remain
-eligible for SpecConstr. Nine specializations permit the seven nonempty context shapes and
-the known-lambda and known-builtin argument contexts in computing. Their definitions fully
-apply the step functions; partial applications can retain higher-order calls instead of
-recursive jumps. The workers stay local, sharing the machine parameters across transitions.
+The computing and returning workers use @NOINLINE [0]@ so they remain eligible for SpecConstr
+but cannot inline before phase 0. They fully apply the step functions because partial
+applications can retain higher-order calls instead of recursive jumps. The workers stay
+local, sharing the machine parameters across transitions.
+
+In the final STG for the restricting loop in "PlutusCore.Default.Cek", GHC 9.6.7 specializes
+'computeCekRec' for nine context patterns. These cover all seven nonempty frames, with two
+additional cases where the function in 'FrameAwaitArg' is known.
+
+    FrameAwaitArg _ _
+    FrameAwaitArg (VLamAbs _ _ _) _
+    FrameAwaitArg (VBuiltin _ _ _) _
+    FrameAwaitFunTerm _ _ _
+    FrameAwaitFunConN _ _
+    FrameAwaitFunValueN _ _
+    FrameForce _
+    FrameConstr _ _ _ _ _
+    FrameCases _ _ _
+
+The four specializations of 'returnCekRec' depend on both the context and the returned value.
+Written as @(context, value)@, their patterns are
+
+    (_, VConstr _ (MultiStack _))
+    (_, VBuiltin _ _ _)
+    (FrameAwaitFunConN _ _, VBuiltin _ _ _)
+    (FrameAwaitFunValueN _ _, VBuiltin _ _ _)
+
+The worker counts alone can hide a regression. For example, starting evaluation directly
+with 'computeCekRec' instead of 'computeStep' gave us nine computing specializations, but
+'NoFrame' displaced the 'FrameAwaitArg' specialization for a known lambda.
 -}
 
 {- Note [CEK builtin result boundary]
