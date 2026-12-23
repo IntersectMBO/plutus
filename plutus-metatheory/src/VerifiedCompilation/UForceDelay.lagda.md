@@ -185,7 +185,7 @@ ast1 : 0 ⊢
 ast1 = (_·_ (_·_ (_·_ (force (builtin ifThenElse)) (con-integer 1)) (con-integer 1)) (con-integer 2))
 
 ifThenElseProof : FD □ ast0 ast1
-ifThenElseProof = force (ifThenElse Pure.con Pure.con (Translation.match TransMatch.con) (last-delay (Translation.match TransMatch.con)) (last-delay (Translation.match TransMatch.con)))
+ifThenElseProof = force (ifThenElse (Pure.con _) (Pure.con _) (Translation.match TransMatch.con) (last-delay (Translation.match TransMatch.con)) (last-delay (Translation.match TransMatch.con)))
 ```
 
 ## FD implies pureFD
