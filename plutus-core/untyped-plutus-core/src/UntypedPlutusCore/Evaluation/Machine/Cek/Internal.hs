@@ -1209,11 +1209,13 @@ type MachineRunner cost uni fun ann =
   -> CekReport cost NamedDeBruijn uni fun
 
 {-| Specialize the CEK machine at a budgeting mode and universe.
+We include @fun@ so callers only need a single 'RunCek' constraint. Leave @fun@ polymorphic
+in the restricting instance so the costing benchmarks and the ledger use the same CEK loop.
 An empty instance uses the shared generic evaluator.
 See Note [Passing specialized functions in class dictionaries]. -}
-class RunCek cost uni where
+class InitBudgeting cost uni fun => RunCek cost uni fun where
   -- | Evaluate a de Bruijn term and report the result, final budget state and logs.
-  runCekDeBruijn :: InitBudgeting cost uni fun => MachineRunner cost uni fun ann
+  runCekDeBruijn :: MachineRunner cost uni fun ann
   runCekDeBruijn = GHC.noinline runCekDeBruijnInline
 
 -- See Note [Compilation peculiarities].

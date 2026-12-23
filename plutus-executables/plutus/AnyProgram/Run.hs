@@ -85,7 +85,7 @@ runUplc (UPLC.UnrestrictedProgram (UPLC.Program _ _ t)) =
       _ -> run counting
 
     run
-      :: (RunCek cost DefaultUni, InitBudgeting cost DefaultUni DefaultFun, Coercible cost ExBudget)
+      :: (RunCek cost DefaultUni DefaultFun, Coercible cost ExBudget)
       => ExBudgetMode cost DefaultUni DefaultFun
       -> CekReport ExBudget NamedDeBruijn DefaultUni DefaultFun
     run exBudgetMode = coerce $ UPLC.runCekDeBruijn defaultCekParametersForTesting exBudgetMode logEmitter t

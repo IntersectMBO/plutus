@@ -1,7 +1,7 @@
 {-# LANGUAGE FlexibleInstances #-}
-{-# LANGUAGE InstanceSigs #-}
 {-# LANGUAGE MonoLocalBinds #-}
 {-# LANGUAGE MultiParamTypeClasses #-}
+{-# LANGUAGE UndecidableInstances #-}
 {-# OPTIONS_GHC -Wno-orphans #-}
 
 module PlutusCore.Default.Cek () where
@@ -9,8 +9,7 @@ module PlutusCore.Default.Cek () where
 import PlutusCore.Default (DefaultUni)
 import UntypedPlutusCore.Evaluation.Machine.Cek.ExBudgetMode
 import UntypedPlutusCore.Evaluation.Machine.Cek.Internal
-  ( MachineRunner
-  , RunCek (runCekDeBruijn)
+  ( RunCek (runCekDeBruijn)
   , ThrowableBuiltins
   , runCekDeBruijnInline
   )
@@ -20,13 +19,11 @@ import GHC.Exts qualified as GHC (inline)
 -- See Note [Passing specialized functions in class dictionaries].
 -- Specializing the term annotation to () gave no measurable benefit in the validation
 -- benchmarks, so we keep it polymorphic.
-instance RunCek RestrictingSt DefaultUni where
-  -- This signature lets GHC resolve initBudgeting to the restricting instance here.
-  runCekDeBruijn :: ThrowableBuiltins DefaultUni fun => MachineRunner RestrictingSt DefaultUni fun ann
+instance ThrowableBuiltins DefaultUni fun => RunCek RestrictingSt DefaultUni fun where
   -- Eta-expand so GHC's worker/wrapper transformation can unpack the machine parameters
   -- and pass the initial CPU and memory budgets unboxed to the specialized worker.
   runCekDeBruijn params mode emit term = GHC.inline runCekDeBruijnInline params mode emit term
   {-# NOINLINE runCekDeBruijn #-}
 
-instance RunCek CountingSt DefaultUni
-instance RunCek (TallyingSt fun) DefaultUni
+instance ThrowableBuiltins DefaultUni fun => RunCek CountingSt DefaultUni fun
+instance (ThrowableBuiltins DefaultUni fun, Hashable fun) => RunCek (TallyingSt fun) DefaultUni fun

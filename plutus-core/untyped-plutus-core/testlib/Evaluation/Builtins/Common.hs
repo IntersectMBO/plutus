@@ -44,7 +44,6 @@ import PlutusCore.Evaluation.Machine.ExMemoryUsage
 import PlutusCore.Evaluation.Machine.MachineParameters
 import PlutusCore.MkPlc (builtin, mkConstant, mkIterAppNoAnn)
 import PlutusCore.Name.Unique
-import PlutusCore.Pretty
 import PlutusCore.TypeCheck
 import PlutusPrelude (def)
 
@@ -93,9 +92,7 @@ typecheckEvaluateCek
      , TPLC.Typecheckable uni fun
      , GEq uni
      , uni `Everywhere` ExMemoryUsage
-     , RunCek RestrictingSt uni
-     , PrettyUni uni
-     , Pretty fun
+     , RunCek RestrictingSt uni fun
      , CaseBuiltin uni
      )
   => BuiltinSemanticsVariant fun
@@ -112,9 +109,7 @@ typecheckEvaluateCekNoEmit
      , TPLC.Typecheckable uni fun
      , GEq uni
      , uni `Everywhere` ExMemoryUsage
-     , RunCek RestrictingSt uni
-     , PrettyUni uni
-     , Pretty fun
+     , RunCek RestrictingSt uni fun
      , CaseBuiltin uni
      )
   => BuiltinSemanticsVariant fun
@@ -131,9 +126,7 @@ typecheckReadKnownCek
      , TPLC.Typecheckable uni fun
      , GEq uni
      , uni `Everywhere` ExMemoryUsage
-     , RunCek RestrictingSt uni
-     , PrettyUni uni
-     , Pretty fun
+     , RunCek RestrictingSt uni fun
      , CaseBuiltin uni
      , ReadKnown (UPLC.Term Name uni fun ()) a
      )
