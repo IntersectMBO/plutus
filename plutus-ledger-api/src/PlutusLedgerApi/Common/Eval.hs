@@ -229,7 +229,8 @@ assertWellFormedCostModelParams = void . Plutus.applyCostModelParams Plutus.defa
 {-| Evaluate a fully-applied term using the CEK machine. Useful for mimicking the behaviour of the
 on-chain evaluator. -}
 evaluateTerm
-  :: UPLC.ExBudgetMode cost DefaultUni DefaultFun
+  :: UPLC.RunCek cost DefaultUni DefaultFun
+  => UPLC.ExBudgetMode cost DefaultUni DefaultFun
   -> MajorProtocolVersion
   -> Version
   -> VerboseMode
