@@ -57,8 +57,10 @@ import Numeric.Natural (Natural)
 import PlutusCore.Flat.Data.ZigZag
 #include "MachDeps.h"
 
+-- Forcing @dec@ on entry lets the loop call the evaluated decoder directly, saving an
+-- indirection per element. GHC 9.6.7 optimized away a local bang before the first 'runGet'.
 decodeListWith :: Get a -> Get [a]
-decodeListWith dec = do
+decodeListWith !dec = do
   b <- dBool
   if b
     then Get $

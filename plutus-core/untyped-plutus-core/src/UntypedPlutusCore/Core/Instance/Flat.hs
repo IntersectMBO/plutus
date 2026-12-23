@@ -27,6 +27,7 @@ import GHC.Exts qualified as GHC
 import GHC.IsList (fromList)
 import PlutusCore.Flat
 import PlutusCore.Flat.Decoder
+import PlutusCore.Flat.Decoder.Types (Get (..), GetResult (..))
 import PlutusCore.Flat.Encoder
 import PlutusCore.Flat.Encoder.Strict (sizeListWith)
 import PlutusCore.FlatInstances
@@ -177,13 +178,58 @@ The default method uses @GHC.noinline decodeTermInline@ so the off-chain instanc
 the generic decoder.
 -}
 
+{- Note [Unboxing recursive results in decodeTermInline]
+Consider the original definition of @go@ and the case for 'Apply'.
+
+    go = handleTerm =<< decodeTermTag
+    handleTerm 3 = Apply <$> decode <*> go <*> go
+
+Inlining 'decodeTermInline' in "PlutusCore.Default.Flat" eliminates the read of the @()@
+annotation. The two recursive calls to @go@ remain. Each child returned a 'GetResult'
+containing its final byte address, bit offset and term. The parent immediately unpacked it,
+first to start the second child at the right bit and then to return the new 'Apply'.
+Even with the cursor unpacked into 'GetResult', GHC 9.6.7 allocated the outer constructor
+for each child.
+
+The local @loop@ returns an ordinary pair of the cursor and the term. GHC's worker/wrapper
+transformation splits the pair and the cursor so the worker returns the address, bit offset
+and term separately. The small @go@ wrapper converts the pair back to 'GetResult' for the
+'Get' interface. At recursive calls the wrapper inlines and the construction and matching
+of 'GetResult' cancel. The tag handlers and the rest of Flat can use the usual 'Get' API.
+
+NOINLINE keeps @loop@ as a separate function for worker/wrapper to optimize. Without it,
+GHC 9.6.7 produced thunks for 'Apply'. Passing the buffer end on each call also lets @go@
+respect the bounds supplied by its caller. Capturing the initial end in a custom recursive
+decoder saved very little and assumed that those bounds never change.
+
+GHC also needs to unbox the cursor on the way into @loop@. The bounds check when reading
+the term tag used to keep the cursor boxed on every recursive call. The definition of
+@notEnoughSpace@ now lets us pass @s@ directly to @loop@ while GHC passes the address
+and bit offset separately. See Note [Unboxing the cursor in decoder exceptions] in
+"PlutusCore.Flat.Decoder.Types".
+
+This depends on GHC's optimizer. In the final STG for the on-chain 'decodeTerm' method,
+both recursive calls in the 'Apply' case should take the cursor fields separately and
+return them alongside the term. On GHC 9.6.7 a pass over 89 scripts in @validation-decode@
+allocated 56.31 MB originally, 48.16 MB with the pair alone, 33.26 MB with NOINLINE on
+@loop@ and explicit cursor fields, and 29.12 MB with the bounds check taking the cursor
+fields separately.
+-}
+
 decodeTermInline
   :: forall name uni fun ann
    . (Closed uni, Flat fun, Flat ann, Flat name, Flat (Binder name))
   => TermDecoder name uni fun ann
 decodeTermInline decodeValue version constantPred builtinPred constrPred = go
   where
-    go = handleTerm =<< decodeTermTag
+    -- See Note [Unboxing recursive results in decodeTermInline].
+    go = Get $ \end s -> uncurry GetResult <$> loop end s
+
+    {-# NOINLINE loop #-}
+    loop end s = do
+      GetResult s' t <- runGet (handleTerm =<< decodeTermTag) end s
+      pure (s', t)
+
     handleTerm 0 = Var <$> decode <*> decode
     handleTerm 1 = Delay <$> decode <*> go
     handleTerm 2 = LamAbs <$> decode <*> (unBinder <$> decode) <*> go

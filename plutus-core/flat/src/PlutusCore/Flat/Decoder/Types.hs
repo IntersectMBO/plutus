@@ -123,14 +123,61 @@ data DecodeException
 
 type Env = (Ptr Word8, S)
 
+{- Note [Unboxing the cursor in decoder exceptions]
+Why take @S p b@ apart just to put it back together? It changes when we allocate
+the 'S'. We used to allocate one every time we read a variable index. Now we
+only need one if the read fails.
+
+Suppose the UPLC decoder is about to call @dWord64@ to read a variable index.
+It knows which byte to read (@p@) and how many bits of that byte it has already
+read (@b@). At this point @p@ and @b@ are two separate values.
+
+We used to write
+
+    notEnoughSpace end s = throwIO $ NotEnoughSpace (end, s)
+
+The exception uses the whole cursor @s@. GHC 9.6.7 therefore made the caller
+allocate it before @dWord64@ even checked whether there was enough input.
+Here's what the generated code did, in pseudocode.
+
+    allocate s = S p b
+    call dWord64(end, s)
+        get p and b from s
+        if there aren't enough bits left
+            throw NotEnoughSpace (end, s)
+        read the index using p and b
+
+Now we write
+
+    notEnoughSpace end (S p b) = throwIO $ NotEnoughSpace (end, S p b)
+
+This tells GHC how to build the cursor from @p@ and @b@ if the check fails.
+GHC can now pass those two values straight to @dWord64@.
+
+    call dWord64(end, p, b)
+        if there aren't enough bits left
+            allocate s = S p b
+            throw NotEnoughSpace (end, s)
+        read the index using p and b
+
+We also tried @!s@. That forces evaluation of @s@, but the exception still uses
+the whole @s@, so GHC still generated the first version.
+
+Why leave @end@ alone? The decoder already has a 'Ptr' to the end of the input.
+It passes that same 'Ptr' to every call, so there's no allocation per read to save.
+-}
+
+-- See Note [Unboxing the cursor in decoder exceptions].
 notEnoughSpace :: Ptr Word8 -> S -> IO a
-notEnoughSpace endPtr s = throwIO $ NotEnoughSpace (endPtr, s)
+notEnoughSpace end (S p b) = throwIO $ NotEnoughSpace (end, S p b)
 
+-- See Note [Unboxing the cursor in decoder exceptions].
 tooMuchSpace :: Ptr Word8 -> S -> IO a
-tooMuchSpace endPtr s = throwIO $ TooMuchSpace (endPtr, s)
+tooMuchSpace end (S p b) = throwIO $ TooMuchSpace (end, S p b)
 
+-- See Note [Unboxing the cursor in decoder exceptions].
 badEncoding :: Ptr Word8 -> S -> String -> IO a
-badEncoding endPtr s msg = throwIO $ BadEncoding (endPtr, s) msg
+badEncoding end (S p b) msg = throwIO $ BadEncoding (end, S p b) msg
 
 badOp :: String -> IO a
 badOp msg = throwIO $ BadOp msg
