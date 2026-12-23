@@ -22,8 +22,7 @@
 {-# LANGUAGE UndecidableInstances #-}
 {-# LANGUAGE UndecidableSuperClasses #-}
 {-# LANGUAGE ViewPatterns #-}
--- See Note [CEK common-block elimination].
-{-# OPTIONS_GHC -O2 -fno-cmm-elim-common-blocks -fno-warn-orphans -fspec-constr-count=9 #-}
+{-# OPTIONS_GHC -fno-warn-orphans #-}
 
 -- | The CEK machine.
 module UntypedPlutusCore.Evaluation.Machine.Cek.Internal
@@ -171,48 +170,6 @@ on any changes in this file.
 
 Finally, it's important to put bang patterns on any 'Int' arguments to ensure that GHC unboxes them:
 this can make a surprisingly large difference.
--}
-
-{- Note [CEK common-block elimination]
-Cmm common-block elimination shares identical blocks by redirecting their incoming edges
-to a single copy. It normally reduces code size and is enabled by both -O1 and -O2.
-We disable it in this module because it can turn a register-only CEK transition into
-a sequence of stack stores and reloads, even when the transition makes no function call.
-
-The interaction is between context specialization, conditional budget spending and GHC's
-stack layout. For example, computing an 'Apply' increments the step counter, conditionally
-calls 'spendAccumulatedBudget', and continues with 'FrameAwaitFunTerm env arg ctx'.
-Specialization eliminates this frame allocation and passes its fields directly to a
-computing worker. Before common-block elimination, the two continuations look like:
-
-    fast:         set worker arguments; jump to specialized compute
-    budgetReturn: set worker arguments; jump to specialized compute
-
-Only budgetReturn is the return continuation of the budget call. The fast path already
-has its arguments in registers. However, the blocks contain identical assignments and
-jumps, so common-block elimination merges them. The merged block is now both an ordinary
-branch target and a call-return continuation.
-
-GHC lays out the stack after this merge. A call-return continuation must recover its live
-values from the stack, so the stack pass also makes the direct incoming branch save the
-values that the continuation expects. Thus the fast path pays for preserving state across
-a call that it did not make. These accesses survive into native code. In a GHC 9.6.7
-x86-64 build, the generic Apply fast path acquired four pointer stores and nine pointer
-loads on the GHC stack: four dynamic values were saved, and those values plus five captured
-machine inputs were reloaded. This is separate from the native register allocator's spills.
-
-Without context specialization, allocating FrameAwaitFunTerm kept these paths distinct:
-the fast path used heap space already reserved, while the budget-return path reserved
-space anew. Eliminating the allocation made the continuations identical and exposed this
-interaction. Keeping the allocation would sacrifice the benefit of specialization.
-
-Disabling common-block elimination preserves the separate continuations and lets the
-fast path retain its values in registers. The override follows -O2 because -O2 enables
-the pass. This retains Core specialization and the other Cmm optimizations. It also
-forgoes useful block sharing elsewhere in the module and can change native register
-allocation, so fewer GHC-stack accesses alone do not establish a timing improvement.
-The separate fast continuation and its lack of stack saves/reloads are properties of the
-generated Cmm and assembly to check when changing GHC or the transition workers.
 -}
 
 {-| The 'Term's that CEK can execute must have DeBruijn binders
@@ -958,9 +915,8 @@ is already evaluated, so it generates no check there either.
 -}
 
 {- Note [CEK transition continuations]
-The module enables @-O2@ because these transitions rely on SpecConstr, which is disabled
-at Cabal's default optimization level, @-O1@. Setting @-fspec-constr-count@ only changes
-the specialization limit; it does not enable the pass.
+@PlutusCore.Default.Cek@ enables SpecConstr for the restricting loop.
+See Note [Optimizing the restricting CEK loop] in that module.
 
 Each computing, returning, forcing, application and builtin step takes its outgoing
 operations as arguments. The steps inline before the recursive workers become join points,
@@ -1337,9 +1293,7 @@ enterComputeCek !ctx0 !env0 !term0 =
          )
       -> CekApply uni fun ann s
     -- The pattern guard is explained in Note [Forcing CEK values before pattern matching].
-    applyStep enterGo _ _ !ctx fun !arg
-      | VLamAbs _ body env <- fun =
-          enterGo ctx body env arg
+    applyStep enterGo _ _ !ctx fun !arg | VLamAbs _ body env <- fun = enterGo ctx body env arg
     applyStep _ returnGo resultGo !ctx builtin@(VBuiltin fun funTerm runtime) arg = do
       let argTerm = dischargeResultToTerm $ dischargeCekValue arg
           term' = Apply () funTerm argTerm
