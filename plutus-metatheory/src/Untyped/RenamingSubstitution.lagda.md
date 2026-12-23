@@ -288,10 +288,6 @@ subList-comp : ∀{n m o}(g : Sub n m)(f : Sub m o)(xs : List (n ⊢))
              → subList (sub f ∘ g) xs ≡ subList f (subList g xs)
 sub-comp : ∀{n m o}(g : Sub n m)(f : Sub m o)(t : n ⊢)
   → sub (sub f ∘ g) t ≡ sub f (sub g t)
-    --- f         : Fin m → o ⊢
-    --- sub f     : m ⊢ → o ⊢
-    --- g         : Fin n → m ⊢
-    --- sub f ∘ g : Fin n → o ⊢
 sub-comp g f (` x)       = refl
 sub-comp g f (ƛ t)       =
   cong ƛ (trans (sub-cong (lifts-comp g f) t) (sub-comp (lifts g) (lifts f) t))
@@ -306,4 +302,64 @@ sub-comp g f (case t ts)   = cong₂ case (sub-comp g f t) (subList-comp g f ts)
 
 subList-comp g f [] = refl
 subList-comp g f (x ∷ xs) = cong₂ _∷_ (sub-comp g f x) (subList-comp g f xs)
+```
+
+## Properties of extend
+
+```
+open Relation.Binary.PropositionalEquality.≡-Reasoning
+private variable
+  m n : ℕ
+  M N : n ⊢
+```
+
+Composing a singleton substitution with a lifted substitution is the same as
+extending the latter directly.
+
+```
+extend-lifts :
+    (N : m ⊢)
+    (σ : Sub n m)
+    (x : Fin (suc n))
+ →  -----------------------------------------------
+    (sub (extend ` N) ∘ lifts σ) x ≡ (extend σ N) x
+
+extend-lifts N σ zero = refl
+extend-lifts N σ (suc x) =
+  begin
+    (sub (extend ` N) ∘ lifts σ) (suc x)
+                                            ≡⟨⟩
+    sub (extend ` N) (lifts σ (suc x))
+                                            ≡⟨⟩
+    sub (extend ` N) (ren suc (σ x))
+                                            ≡⟨ sym (sub-ren _ _ (σ x)) ⟩
+    sub (extend ` N ∘ suc) (σ x)
+                                            ≡⟨ sub-cong (λ _ → refl) (σ x) ⟩
+    sub ` (σ x)
+                                            ≡⟨ sym (sub-id _) ⟩
+    σ x
+  ∎
+```
+
+Performing a singleton substitution after another lifted substitution is the
+same as substituting once with an extended substitution.
+
+```
+sub-extend :
+    (σ : Sub n m)
+    (M : suc n ⊢)
+    (N : m ⊢)
+ →  --------------------------------------------
+    (sub (lifts σ) M) [ N ] ≡ sub (extend σ N) M
+
+sub-extend σ M N =
+  begin
+    (sub (lifts σ) M) [ N ]
+                                          ≡⟨⟩
+    sub (extend ` N) (sub (lifts σ) M)
+                                          ≡⟨ sym (sub-comp _ _ M) ⟩
+    sub (sub (extend ` N) ∘ lifts σ) M
+                                          ≡⟨ sub-cong (extend-lifts _ _) M ⟩
+    sub (extend σ N) M
+  ∎
 ```

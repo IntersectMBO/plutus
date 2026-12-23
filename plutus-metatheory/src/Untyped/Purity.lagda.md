@@ -6,8 +6,8 @@ layout: page
 # Definitions of Purity for Terms
 ```
 module Untyped.Purity where
-
 ```
+
 ## Imports
 
 ```
@@ -18,39 +18,39 @@ open import RawU using (TmCon)
 open import Data.Product using (_,_; _×_ ; ∃)
 open import Data.Fin using (Fin; zero; suc)
 open import Data.Nat using (ℕ; zero; suc; _>_; _>?_)
-open import Data.Nat.Properties using (0≢1+n)
+open import Data.Nat.Properties using (0≢1+n; suc-injective)
 open import Data.List using (List; _∷_; [])
-open import Data.List.Relation.Unary.All using (All; _∷_; [])
-open import Data.Maybe using (just; nothing; from-just)
+open import Data.List.Relation.Unary.All using (All; _∷_; []; map)
+open import Data.Maybe using (just; nothing; from-just; Maybe)
 open import Data.Maybe.Properties using (just-injective)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Relation.Nullary.Negation using (contradiction)
 open import Relation.Binary.PropositionalEquality.Core using (trans; _≢_; subst; sym; cong)
-open import Data.Empty using (⊥)
+open import Data.Empty using (⊥; ⊥-elim)
 open import Function.Base using (case_of_; _∘_)
 open import Untyped.CEK using (lookup?)
 open import VerifiedCompilation.UntypedViews
-open import Untyped.Reduction using (_⟶*_)
+open import Untyped.Reduction
 open import Builtin using (signature)
 open import Builtin.Signature using (args♯; fv)
 
 private variable
-  n m i nf na : ℕ
-  M N V : n ⊢
-  Ms : List (n ⊢)
+  n m m' n' i nf na : ℕ
+  M N L V : n ⊢
+  Ms Ns Ls : List (n ⊢)
   c : TmCon
   b : Builtin
 ```
 ## Saturation
 
-A term `M` is in `BApp M nf na` when it is built-in application (forced or
+A term `M` is in `PBApp M nf na` when it is built-in application (forced or
 applied to `Pure` terms), that still expects `nf` forces and `na` pure
-arguments. Note that this differs from `BApp` in `Semantics.Value`, which
+arguments. Note that this differs from `PBApp` in `Semantics.Value`, which
 requires `Value` arguments.
 
 ```
 data Pure : (n ⊢) → Set
-data BApp : n ⊢ → (forces : ℕ) → (args : ℕ) → Set
+data PBApp : n ⊢ → (forces : ℕ) → (args : ℕ) → Set
 
 data Pure where
     force-delay :
@@ -71,17 +71,17 @@ data Pure where
         Pure (constr i Ms)
 
     bApp-force :
-        BApp (force M) nf (suc na)
+        PBApp (force M) nf (suc na)
      →  --------------------------
         Pure (force M)
 
     bApp-· :
-        BApp (M · N) nf (suc na)
+        PBApp (M · N) nf (suc na)
      →  ------------------------
         Pure (M · N)
 
     bApp-builtin :
-        BApp (builtin {n = n} b) nf na
+        PBApp (builtin {n = n} b) nf (suc na)
      →  ------------------------------
         Pure (builtin {n = n} b)
 
@@ -106,25 +106,44 @@ data Pure where
      →  --------------------
         Pure {n = n} (con c)
 
-data BApp where
+data PBApp where
   builtin :
       (b : Builtin)
    →  -------------------------------------------------------------
-      BApp (builtin {n} b) (fv (signature b)) (args♯ (signature b))
+      PBApp (builtin {n} b) (fv (signature b)) (args♯ (signature b))
 
   force :
-      BApp M (suc nf) (suc na)
+      PBApp M (suc nf) (suc na)
    →  --------------------------
-      BApp (force M) nf (suc na)
+      PBApp (force M) nf (suc na)
 
   _·_ :
-      BApp M zero (suc na)
+      PBApp M zero (suc (suc na))
    →  Pure N
-   →  --------------------
-      BApp (M · N) zero na
+   →  ---------------------------
+      PBApp (M · N) zero (suc na)
+```
 
+## Basic properties
+
+`PBApp`'s term argument determines the two counters.
+```
+PBApp-determines₁ : PBApp M m n → PBApp M m' n' → m ≡ m'
+PBApp-determines₁ (builtin b) (builtin b₁) = refl
+PBApp-determines₁ (force B) (force B') = suc-injective (PBApp-determines₁ B B')
+PBApp-determines₁ (B · M) (B' · N) = PBApp-determines₁ B B'
+
+PBApp-determines₂ : PBApp M m n → PBApp M m' n' → n ≡ n'
+PBApp-determines₂ (builtin b) (builtin b₁) = refl
+PBApp-determines₂ (force B) (force B') = PBApp-determines₂ B B'
+PBApp-determines₂ (B · x) (B' · x₁) = suc-injective (PBApp-determines₂ B B')
+```
+
+## Decision procedures
+
+```
 isPure? : (M : n ⊢) → Dec (Pure M)
-isBApp? : (M : n ⊢) → Dec (∃ λ m → ∃ λ n → BApp M m (suc n))
+isPBApp? : (M : n ⊢) → Dec (∃ λ m → ∃ λ n → PBApp M m (suc n))
 allPure? : (Ms : List (n ⊢)) → Dec (All Pure Ms)
 
 isPure? (` x) = yes (` x)
@@ -140,176 +159,52 @@ isPure? error = no λ ()
 isPure? (builtin b) = yes (bApp-builtin (builtin b))
 
 
-isPure? _ = {! !}
-allPure? = {! !}
-isBApp? = {! !}
+isPure? L@(M · N)
+  with isPBApp? L | (ƛ? ⋯) M
+... | yes (_ , _ , BL) | _ = yes (bApp-· BL)
+... | no ¬BL | no ¬ƛ = no λ { (β-redex _ _) → ¬ƛ (ƛ! (match! _))
+                            ; (bApp-· BL) → ¬BL (_ , _ , BL) }
+... | no ¬BL | yes (ƛ! (match! M'))
+  with isPure? M' ×-dec isPure? N
+... | yes (PM' , PN) = yes (β-redex PM' PN)
+... | no ¬PM',N      = no λ { (β-redex PM' PN) → ¬PM',N (PM' , PN)
+                            ; (bApp-· BL) → ¬BL (_ , _ , BL) }
 
--- isPure? (force M)
---   with (delay? ⋯) M
--- isPure? .(force (delay N)) | yes (delay! (match! N))
---   with (isPure? N)
--- ... | yes PN = yes (force-delay PN)
--- ... | no ¬PN = no λ { (force-delay PN) → ¬PN PN
---                     ; (bApp-force (force ())) }
--- isPure? (force M) | no ¬delay
---   with isBApp? M
--- ... | yes (suc _ , _ , BM) = yes (bApp-force (force BM))
--- ... | yes (zero , _ , BM) = no {! !}
--- ... | no ¬BM = no λ { (force-delay _) → ¬delay (delay! (match! _))
---                     ; (bApp-force (force BM)) → ¬BM (_ , _ , BM) }
--- 
--- isPure? (M · N)
---   with (ƛ? ⋯) M
--- isPure? (.(ƛ L) · N) | yes (ƛ! (match! L))
---   with isPure? L ×-dec isPure? N
--- ... | yes (PL , PN) = yes (β-redex PL PN)
--- ... | no ¬PL = no λ { (β-redex PL PN) → ¬PL (PL , PN)
---                     ; (bApp-· (() · _)) }
--- isPure? (M · N) | no ¬ƛ
---   with isBApp? M ×-dec isPure? N
--- ... | yes ((0 , suc n , BM) , PN) = yes (bApp-· (BM · PN))
--- ... | yes ((_ , zero , BM) , PN) = {! !}
--- ... | no ¬BM·N = no λ { (β-redex x x₁) → ¬ƛ (ƛ! (match! _))
---                       ; (bApp-· BM·N) → {! !} }
--- 
--- allPure? [] = yes []
--- allPure? (t ∷ ts) with (isPure? t) ×-dec (allPure? ts)
--- ... | yes (p , ps) = yes (p ∷ ps)
--- ... | no ¬p = no λ { (px ∷ x) → ¬p (px , x) }
--- 
--- isBApp? (M · N)
---   with isBApp? M ×-dec isPure? N
--- ... | yes ((0 , (suc n) , BM) , PN) = yes (_ , _ , BM · PN)
--- ... | no ¬BM×PN = {! !}
--- isBApp? (force M)
---   with isBApp? M
--- ... | yes (_ , _ , BM) = yes {! !}
--- ... | no ¬BM = {! !}
--- isBApp? (builtin b) = yes (_ , _ , builtin b)
--- isBApp? (` x) = no λ ()
--- isBApp? (ƛ M) = no λ ()
--- isBApp? (delay M) = no λ ()
--- isBApp? (con x) = no λ ()
--- isBApp? (constr i xs) = no λ ()
--- isBApp? (case M ts) = no λ ()
--- isBApp? error = no λ ()
-```
+isPure? L@(force M)
+  with isPBApp? L | (delay? ⋯) M
+... | yes (_ , _ , BL) | _ = yes (bApp-force BL)
+... | no ¬BL | no ¬delayM = no λ { (force-delay PM') → ¬delayM (delay! (match! _))
+                                 ; (bApp-force BL) → ¬BL (_ , _ , BL) }
+... | no ¬BL | yes (delay! (match! M'))
+  with isPure? M'
+... | yes PM' = yes (force-delay PM')
+... | no ¬PM' = no λ { (force-delay PM') → ¬PM' PM'
+                     ; (bApp-force BL) → ¬BL (_ , _ , BL) }
 
-## Soundness of `Pure`
-
-An open term is "pure" when closing it with an arbitrary value substitution
-(TODO: could be a closing one-hole context) terminates with a value.
-
-```
-open import Untyped.RenamingSubstitution using (sub)
-open import Untyped.CEK using (env2sub)
-open import Untyped.Semantics.Value using (Value)
-open import Untyped.Reduction using (_⟶_; _⟶*_)
-open import Untyped.RenamingSubstitution
-open _⟶_
-open _⟶*_
-
-data _⇓ : 0 ⊢ → Set where
-  terminates :
-      Value V
-   →  M ⟶* V
-   →  ------
-      M ⇓
-
-_⨾₀_ : (M ⟶ N) → (N ⇓) → (M ⇓)
-M⟶N ⨾₀ terminates VL N⟶*L = terminates VL (M⟶N ⨾ N⟶*L)
-
-variable
-  σ : Sub m n
-
-data Sub⇓ : Sub m 0 → Set where
-  terminates :
-      ((v : Fin n) → σ v ⇓)
-   →  ---------------------
-      Sub⇓ σ
-
-extend-Sub⇓ : Sub⇓ σ → M ⇓ → Sub⇓ (extend σ M)
-extend-Sub⇓ (terminates v→σv⇓) M⇓ =
-  terminates λ { zero → M⇓
-               ; (suc v) → v→σv⇓ v }
-
-Sub⇓-extend :
-    M ⇓
- →  Sub⇓ σ
- →  -------------------
-    Sub⇓ (extend σ M)
-Sub⇓-extend M⇓ (terminates v→⇓)
-  = terminates λ { zero → M⇓
-                 ; (suc v) → v→⇓ v }
+allPure? [] = yes []
+allPure? (M ∷ Ms)
+  with isPure? M ×-dec allPure? Ms
+... | yes (PM , PMs) = yes (PM ∷ PMs)
+... | no ¬PM,PMs = no λ { (PM ∷ PMs) → ¬PM,PMs (PM , PMs) }
 
 
-data _⇓ₙ : n ⊢ → Set where
-  terminates :
-      (∀ {σ} → Sub⇓ σ → sub σ M ⇓)
-   →  ----------------------------
-      M ⇓ₙ
-
-
-
-β-⇓ :
-     M ⇓ₙ
-  →  N ⇓
-  → ---------
-    (ƛ M · N) ⇓
-β-⇓ = {! !}
-
---    sub (singleton N) (sub (lifts σ) M)
---  ≡ sub (sub (singleton N) ∘ lifts σ) M
---  ≡ sub (extend σ N) M
-
-singleton : 0 ⊢ → Sub 1 0
-singleton M = λ { zero → M }
-
-∘-extend : sub (sub (singleton M) ∘ lifts σ) N ≡ sub (extend σ M) N
-∘-extend = {! !}
-
-Pure-⇓ₙ : Pure M → M ⇓ₙ
-Pure-⇓ₙ (force-delay PM)
-  with Pure-⇓ₙ PM
-... | terminates σ→⇓ = terminates λ { goodσ → β-force ⨾₀ σ→⇓ goodσ }
-
-Pure-⇓ₙ (β-redex PM PN)
-  with Pure-⇓ₙ PM | Pure-⇓ₙ PN
-... | terminates σ→M⇓ | terminates σ→N⇓
-  = terminates λ { goodσ →
-                     let goodσ' : Sub⇓ _
-                         goodσ' = extend-Sub⇓ goodσ (σ→N⇓ goodσ)
-                         -- Use good' like this:
-                         --
-                         --   σ→M⇓ goodσ' : sub ... M ⇓
-                         --
-                         -- TODO
-                         -- The goodσ' approach doesn't seem to require
-                         -- the β-⇓ lemma. That lemma just felt natural to prove
-                         -- but perhaps it makes things harder?
-                     in β-⇓ (terminates λ { x → {! !} }) (σ→N⇓ goodσ) }
-
-Pure-⇓ₙ (constr i x) = {! !}
-Pure-⇓ₙ (bApp-force x) = {! !}
-Pure-⇓ₙ (bApp-· x) = {! !}
-Pure-⇓ₙ (bApp-builtin x) = {! !}
-Pure-⇓ₙ (` v) = {! !}
-Pure-⇓ₙ (delay M) = {! !}
-Pure-⇓ₙ (ƛ M) = {! !}
-Pure-⇓ₙ (con c) = {! !}
-
-
-
-
---------------- OPEN TERMS --------------------------
-
-data _⟶*ᵥ : n ⊢ → Set where
-  reduce :
-      (∀ ρ → sub (env2sub ρ) M ⟶* V)
-   →  Value V
-   →  ---------
-      M ⟶*ᵥ
-
--- postulate
---   Pure-pure : ∀ {n} {M : n ⊢} → Pure M → M ⟶*ᵥ
+isPBApp? (M · N)
+  with isPBApp? M ×-dec isPure? N
+... | yes ((0 , (suc n) , BM) , PN) = yes (_ , _ , BM · PN)
+... | yes ((suc n , _ , BM) , PN) = no λ { (_ , _ , (BM' · _)) → 0≢1+n (PBApp-determines₁ BM' BM) }
+... | yes ((_ , 0 , BM) , PN) = no λ { (_ , _ , (BM' · _)) → 0≢1+n (suc-injective (PBApp-determines₂ BM BM'))}
+... | no ¬BM×PN = no λ { (_ , _ , (BM · N)) → ¬BM×PN ((_ , _ , BM) , N) }
+isPBApp? (force M)
+  with isPBApp? M
+... | yes (suc n , _ , BM) = yes (_ , _ , force BM)
+... | yes (0 , _ , BM) = no λ { (_ , _ , force BM') → 0≢1+n (PBApp-determines₁ BM BM') }
+... | no ¬BM = no λ { (_ , _ , force BM) → ¬BM (_ , _ , BM) }
+isPBApp? (builtin b) = yes (_ , _ , builtin b)
+isPBApp? (` x) = no λ ()
+isPBApp? (ƛ M) = no λ ()
+isPBApp? (delay M) = no λ ()
+isPBApp? (con x) = no λ ()
+isPBApp? (constr i xs) = no λ ()
+isPBApp? (case M ts) = no λ ()
+isPBApp? error = no λ ()
 ```

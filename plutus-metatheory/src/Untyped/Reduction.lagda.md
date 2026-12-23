@@ -15,6 +15,7 @@ open import Data.Product using (Σ; _,_; ∃; ∃-syntax; _×_)
 open import Data.Nat using (ℕ; zero; suc)
 open import Data.List using (List; []; _∷_)
 open import Data.List.Relation.Unary.All using (All; _∷_; [])
+open import Data.List.Relation.Binary.Pointwise using (Pointwise; _∷_; [])
 open import Relation.Binary.PropositionalEquality as Eq using (_≡_; refl)
 
 open import Builtin using (Builtin)
@@ -33,7 +34,7 @@ infix 5 _⟶_
 
 private variable
   n m i : ℕ
-  M N L V : n ⊢
+  M N L O V W : n ⊢
   M' N' V' : n ⊢
   Ms Ns Vs : List (n ⊢)
   Ms' : List (n ⊢)
@@ -58,12 +59,12 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
 
   -- Reduction rules (reductions)
 
-  β-·-ƛ :
+  β-ƛ :
       Value V
    →  -----------------
       ƛ M · V ⟶ M [ V ]
 
-  β-·-builtin :
+  β-builtin :
       BApp (M · N) zero zero
    →  -------------------------------
       M · N ⟶ reduceBuiltin (M · N)
@@ -216,369 +217,138 @@ data _⟶_ : 0 ⊢ → 0 ⊢ → Set where
 
 Note [Value conditions for determinism]
 
-In rules like E-·₂, there is a condition `Value V`, which is necessary.
-Otherwise there is no determinism property: ξ-·₁ could also apply on `M · error`.
-
-## Determinism
-
-```
-open import Data.Maybe.Properties using (just-injective)
-```
-
-A term that can step is not a value.
-
-```
-postulate
-  ⟶⇒¬Value : M ⟶ N → Value M → ∀{A : Set} → A
-```
-
-A partially applied builtin determines the amount of expected forces and arguments.
-
-```
-postulate
-  BApp-determinism :
-    ∀  {nf na nf' na'}
-    →  BApp M nf na
-    →  BApp M nf' na'
-    →  -------------------
-       nf ≡ nf' × na ≡ na'
-```
-
-Determinism states that a term can take at most one step.
-
-```
-postulate
-  determinism :
-      M ⟶ N
-   →  M ⟶ L
-      -----
-   →  N ≡ L
-```
-
+In rules like `E-·₂` there is a condition `Value V` which is necessary.
+Otherwise determinism does not hold, and e.g. `M · error` could step in two
+different ways.
 
 
 ## Multi-step relation
 
+A term can take zero or more steps.
+
 ```
-infix 5 _⟶*_
-infixr 5 _⨾_
+infix 5 _-*→_
+infixr 5 _∷_
 
-data _⟶*_ : 0 ⊢ → 0 ⊢ → Set where
-  refl :
+data _-*→_ : 0 ⊢ → 0 ⊢ → Set where
+  [] :
       ------
-      M ⟶* M
+      M -*→ M
 
-  _⨾_ :
+  _∷_ :
       M ⟶ L
-   →  L ⟶* N
+   →  L -*→ N
       ------
-   →  M ⟶* N
+   →  M -*→ N
 ```
 
-The mult-step relation is transitive.
+The multi-step relation is transitive.
 
 ```
-⟶*-trans :
-    M ⟶* L
- →  L ⟶* N
+-*→-trans :
+    M -*→ L
+ →  L -*→ N
     ------
- →  M ⟶* N
-⟶*-trans refl M→*N = M→*N
-⟶*-trans (M→L ⨾ L→*N) refl = M→L ⨾ L→*N
-⟶*-trans (M→Q ⨾ Q→*L) (L→R ⨾ R→*N) = M→Q ⨾ (⟶*-trans Q→*L (L→R ⨾ R→*N))
+ →  M -*→ N
+-*→-trans [] M→*N = M→*N
+-*→-trans (M→L ∷ L→*N) [] = M→L ∷ L→*N
+-*→-trans (M→Q ∷ Q→*L) (L→R ∷ R→*N) = M→Q ∷ (-*→-trans Q→*L (L→R ∷ R→*N))
 ```
 
-## Progress
-
-### Progress for a term
-
-A term can either step, be a value or be an error.
+Single-step rules admit a multi-step version. By convention, this is the rule
+name suffixed with a *.
 
 ```
-data Progress : 0 ⊢ → Set where
-  step :
-      M ⟶ N
-   →  ----------
-      Progress M
+β-ƛ* :
+    Value V
+ →  N -*→ V
+ →  M [ V ] -*→ W
+ →  --------------
+    (ƛ M) · N -*→ W
+β-ƛ* VV [] M[V]-*→
+  = β-ƛ VV
+  ∷ M[V]-*→
+β-ƛ* VV (N⟶L ∷ L-*→V) M[V]-*→
+  = ξ-·₂ (ƛ _) N⟶L
+  ∷ β-ƛ* VV L-*→V M[V]-*→
 
-  done :
+ξ-constr-here* :
+    M -*→ N
+ →  ---------------------------------------
+    constr i (M ∷ Ms) -*→ constr i (N ∷ Ms)
+ξ-constr-here* [] = []
+ξ-constr-here* (M⟶L ∷ L-*→N) = ξ-constr-here M⟶L ∷ ξ-constr-here* L-*→N
+
+constr-*→constr :
+   constr i Ms ⟶ L
+   → L -*→ constr i Ns
+   → ∃ λ Ls → L ≡ constr i Ls
+constr-*→constr step@(ξ-constr-here _) _ = _ , refl
+constr-*→constr (ξ-constr-there x step) steps = _ , refl
+constr-*→constr E-constr-here (() ∷ steps)
+constr-*→constr (E-constr-there x step) (() ∷ steps)
+
+ξ-constr-there* :
+    Value V
+ →  constr i Ms -*→ constr i Ns
+ →  --------------------------------------
+    constr i (V ∷ Ms) -*→ constr i (V ∷ Ns)
+ξ-constr-there* v [] = []
+ξ-constr-there* v (constr⟶ ∷ constr-*→)
+  with constr-*→constr constr⟶ constr-*→
+... | Ls , refl
+  with ξ-constr-there* v constr-*→
+... | steps = ξ-constr-there v constr⟶ ∷ steps
+
+
+ξ-force* :
+    M -*→ N
+ →  -------------------
+    force M -*→ force N
+ξ-force* [] = []
+ξ-force* (M→L ∷ L-*→N) = ξ-force M→L ∷ ξ-force* L-*→N
+
+ξ-·₁* :
+    M -*→ N
+ →  ----------------
+    M · L -*→ N · L
+ξ-·₁* [] = []
+ξ-·₁* (M⟶M' ∷ M-*→N) = ξ-·₁ M⟶M' ∷ ξ-·₁* M-*→N
+
+ξ-·₂* :
       Value V
-   →  ----------
-      Progress V
-
-  fail :
-
-      --------------
-      Progress error
+   →  M -*→ N
+   →  ---------------
+      V · M -*→ V · N
+ξ-·₂* VV [] = []
+ξ-·₂* VV (M⟶L ∷ L-*→N) = ξ-·₂ VV M⟶L ∷ ξ-·₂* VV L-*→N
 ```
 
-### Progress for lists of terms
 
-Fail* states that the first non-value term in the list is an error. If so, a constr will step to `error`.
+## Termination
+
+A term is terminating if it can take a sequence of steps to a `Value`.
 
 ```
-data Fail* : List (0 ⊢) → Set where
-  here :
-
-      --------------
-      Fail* (error ∷ Ms)
-
-  there :
+data _↓ : 0 ⊢ → Set where
+  terminates :
       Value V
-   →  Fail* Ms
-   →  --------------
-      Fail* (V ∷ Ms)
+   →  M -*→ V
+   →  ------
+      M ↓
 
-Fail*-constr : Fail* Ms → (constr i Ms ⟶ error)
-Fail*-constr here = E-constr-here
-Fail*-constr (there VM FMs) = E-constr-there VM (Fail*-constr FMs)
+_∷↓_ : M ⟶ N → N ↓ → M ↓
+M⟶N ∷↓ terminates VL N-*→L = terminates VL (M⟶N ∷ N-*→L)
 ```
 
-Step* states that the first non-value term is a steppable term. If so, a constr will step to some other constr term.
-```
-data Step* : List (0 ⊢) → Set where
-  here :
-      M ⟶ N
-   →  --------------
-      Step* (M ∷ Ms)
-
-  there :
-      Value V
-   →  Step* Ms
-   →  --------------
-      Step* (V ∷ Ms)
-
-Step*-constr : Step* Ms → ∃ λ Ms' → constr i Ms ⟶ constr i Ms'
-Step*-constr (here M⟶M') = _ , ξ-constr-here M⟶M'
-Step*-constr (there VM SMs)
-  with Step*-constr SMs
-... | _ , constr⟶ = _ , ξ-constr-there VM constr⟶
-```
-
-Progress* for a list of terms means: all terms are values, or the first
-non-value term can (`Step*`), or or the first non-value term is an error
-(Error*). Hence, if a `Ms` can make `Progress*`, then `constr i Ms` can make
-`Progress`.
+A term is BApp-terminating if it can take a sequence of steps to an unsaturated
+`BApp`.
 
 ```
-data Progress* : List (0 ⊢) → Set where
-  done :
-      All Value Vs
-   →  -------------
-      Progress* Vs
-
-  fail :
-      Fail* Ms
-   →  ------------
-      Progress* Ms
-
-  step :
-      Step* Ms
-   →  ------------
-      Progress* Ms
-
-progress-constr : Progress* Ms → Progress (constr i Ms)
-progress-constr (done VMs) = done (constr _ _ VMs)
-progress-constr (fail EMs) = step (Fail*-constr EMs)
-progress-constr (step SMs)
-  with Step*-constr SMs
-... | _ , constr⟶ = step constr⟶
-```
-
-Each term can make `Progress`, and any list of terms can make `Progress*`.
-
-```
-progress : (M : 0 ⊢) → Progress M
-progress* : (Ms : List (0 ⊢)) → Progress* Ms
-
-progress* [] = done []
-progress* (M ∷ Ms)
-  with progress M
-...  | step M⟶N   = step (here M⟶N)
-...  | fail       = fail here
-...  | done VM
-  with progress* Ms
-... | done VMs = done (VM ∷ VMs)
-... | fail EMs = fail (there VM EMs)
-... | step SMs = step (there VM SMs)
-
-progress (ƛ M) = done (ƛ M)
-
-progress (M · N)
-  with progress M             | progress N
-...  | step M⟶M'              | _          = step (ξ-·₁ M⟶M')
-...  | fail                   | _          = step (E-·₁)
-...  | done V                 | step N⟶*N' = step (ξ-·₂ V N⟶*N')
-...  | done V                 | fail       = step (E-·₂ V)
-...  | done (bApp {nf = 0} {na = 0} B)
-                              | done W     = step (β-·-builtin (B · W))
-...  | done (bApp {nf = 0} {na = suc _} B)
-                              | done W     = done (bApp (B · W))
-...  | done (bApp {nf = suc nf} B)
-                              | done W     = step (E-·-builtin B)
-...  | done (ƛ M)             | done W     = step (β-·-ƛ W)
-...  | done (con c)           | done W     = step E-·-con
-...  | done (constr i Ms Vs)  | done W     = step (E-·-constr Vs)
-...  | done (delay M)         | done W     = step E-·-delay
-
-progress (force M)
-  with progress M
-... | step M⟶M'                  = step (ξ-force M⟶M')
-... | done (delay t)             = step β-force
-... | done (bApp {nf = 0} B)     = step (E-force-builtin B)
-... | done (bApp {nf = suc _} B) = done (bApp (force B))
-... | fail                       = step E-force
-... | done (con _)               = step E-force-con
-... | done (ƛ _)                 = step E-force-ƛ
-... | done (constr _ _ _)        = step E-force-constr
-
-progress (delay M) = done (delay M)
-
-progress (con k) = done (con k)
-
-progress (constr i Ms) = progress-constr (progress* Ms)
-
-progress (case M Ms)
-  with progress M
-... | step M⟶*M'     = step (ξ-case M⟶*M')
-... | fail           = step E-case-error
-... | done (con t)   = step E-case-con
-... | done (delay t) = step E-case-delay
-... | done (ƛ t)     = step E-case-ƛ
-... | done (bApp B)  = step (E-case-builtin B)
-... | done (constr i Ns Vs)
-  with lookup? i Ms in lookup?≡
-... | just _  = step (β-case Vs lookup?≡)
-... | nothing = step (E-case lookup?≡)
-
-progress (builtin b) = done (bApp (builtin b))
-
-progress error = fail
-```
-
-## Confluence
-
-```
-confluence :
-      M ⟶* N
-   →  M ⟶* L
-   →  ∃ λ R → N ⟶* R × L ⟶* R
-confluence refl refl = _ , refl , refl
-confluence refl M⟶*L@(_ ⨾ _) = _ , M⟶*L , refl
-confluence M⟶*N@(_ ⨾ _) refl = _ , refl , M⟶*N
-confluence (M⟶Q ⨾ Q⟶*N) (M⟶S ⨾ S⟶*L)
-  with determinism M⟶Q M⟶S
-... | refl = confluence Q⟶*N S⟶*L
-```
-
-## Reduction Equivalence
-
-Relate two closed terms if they reduce to a common term.
-
-```
-infix 5 _~ᵣ_
-
-data _~ᵣ_ : 0 ⊢ → 0 ⊢ → Set where
-  reduce :
-      M ⟶* L
-   →  N ⟶* L
-      ------
-   →  M ~ᵣ N
-```
-
-Reduction equivalence is an equivalence relation.
-
-```
-refl-~ᵣ :
-    ------
-    M ~ᵣ M
-refl-~ᵣ = reduce refl refl
-
-sym-~ᵣ :
-    M ~ᵣ N
- →  ------
-    N ~ᵣ M
-sym-~ᵣ (reduce P Q) = reduce Q P
-
-trans-~ᵣ :
-    M ~ᵣ L
- →  L ~ᵣ N
-    ------
- →  M ~ᵣ N
-trans-~ᵣ (reduce M⟶*R L⟶*R) (reduce L⟶*Q N⟶*Q)
-  with confluence L⟶*R L⟶*Q
-... | P , R⟶*P , Q⟶*P
-  = reduce (⟶*-trans M⟶*R R⟶*P) (⟶*-trans N⟶*Q Q⟶*P)
-```
-
-Single-step and multi-step reduction are contained in reduction equivalence.
-
-```
-⟶-~ᵣ :
-    M ⟶ N
- →  ------
-    M ~ᵣ N
-⟶-~ᵣ M⟶N = reduce (M⟶N ⨾ refl) refl
-
-reduce-~ᵣ :
-    M ⟶* N
- →  ------
-    M ~ᵣ N
-reduce-~ᵣ refl = refl-~ᵣ
-reduce-~ᵣ (M⟶L ⨾ L⟶*N) = trans-~ᵣ (⟶-~ᵣ M⟶L) (reduce-~ᵣ L⟶*N)
-```
-
-## Examples
-```
-open import RawU using (tag2TyTag; tmCon)
-open import Data.Nat using (ℕ)
-open import Agda.Builtin.Int using (Int)
-open import Data.Fin using (Fin; zero; suc)
-
-integer : RawU.TyTag
-integer = tag2TyTag RawU.integer
-
-con-integer : {n : ℕ} → ℕ → n ⊢
-con-integer n = (con (tmCon integer (Int.pos n)))
-
-_ : ƛ (` zero) · con-integer 42 ⟶ con-integer 42
-_ = β-·-ƛ (con _)
-
-_ : ƛ (` zero) · con-integer 42 ⟶* con-integer 42
-_ = β-·-ƛ (con _) ⨾ refl
-
-_ : ƛ (` zero) · con-integer 42 ~ᵣ con-integer 42
-_ = reduce (β-·-ƛ (con _) ⨾ refl) refl
-
-_ :
-    (ƛ (ƛ ((` (suc zero)) · (` zero))))
-      · ƛ (` zero)
-      · con-integer 42
-  ⟶*
-    con-integer 42
-_ = ξ-·₁ (β-·-ƛ (ƛ _))
-  ⨾ β-·-ƛ (con _)
-  ⨾ β-·-ƛ (con _)
-  ⨾ refl
-```
-
-Function application is strict, so an unused `error` argument results in `error`.
-
-```
-_ : (ƛ (ƛ (` (suc zero)))) · con-integer 42 · error ⟶* error
-_ = ξ-·₁ (β-·-ƛ (con _))
-  ⨾ E-·₂ (ƛ _)
-  ⨾ refl
-```
-
-TODO: When we have semantics for built-in functions
-
-```
--- (\x. \y. x - y) 3 2 ==>  1
-M₁ : 0 ⊢
-M₁ = (ƛ (ƛ (builtin subtractInteger · ` (suc zero) · ` zero))) · con-integer 3 · con-integer 2
-  where open Builtin.Builtin
-
---_ : M₁ ~ᵣ con-integer 1
---_ = reduce (step (ξ-·₁ (β con)) (step (ξ-·₁ {!!}) refl)) (step (ξ-·₁ (β con)) (step (β con) {!!}))
+data _↓b : (n ⊢) → ℕ → ℕ → Set where
+  terminatesᵇ :
+      BApp N n (suc m)
+   →  M -*→ N
+   →  ----------------
+      (M ↓b) n (suc m)
 ```
