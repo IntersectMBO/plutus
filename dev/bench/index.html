@@ -73,6 +73,24 @@
         word-break: break-word;
         text-align: center;
       }
+      .benchmark-set details {
+        margin: 4px auto;
+        width: 100%;
+      }
+      .benchmark-set summary {
+        max-width: 1000px;
+        margin: auto;
+        padding: 12px 16px;
+        background: #f4f6f8;
+        border-radius: 4px;
+        cursor: pointer;
+        font-size: 1.25rem;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .benchmark-set summary:hover {
+        background: #e8eef6;
+      }
       .benchmark-graphs {
         display: flex;
         flex-direction: row;
@@ -138,21 +156,28 @@
           _: '#333333'
         };
 
-        function collectBenchesPerTestCase(entries) {
-          const map = new Map();
-          for (const entry of entries) {
-            const {commit, date, tool, benches} = entry;
+        function suiteName({name, extra}) {
+          // scripts/format-benchmark-output.py records the suite separately from the full name.
+          const prefix = 'Suite: ';
+          if (extra?.startsWith(prefix)) {
+            return extra.slice(prefix.length);
+          }
+          // validation-decode was the only hyphenated suite in the legacy data.
+          return name.startsWith('validation-decode-') ? 'validation-decode' : name.split('-', 1)[0];
+        }
+
+        function collectSuites(runs) {
+          const suites = new Map();
+          for (const {benches} of runs) {
             for (const bench of benches) {
-              const result = { commit, date, tool, bench };
-              const arr = map.get(bench.name);
-              if (arr === undefined) {
-                map.set(bench.name, [result]);
-              } else {
-                arr.push(result);
+              const suite = suiteName(bench);
+              if (!suites.has(suite)) {
+                suites.set(suite, new Set());
               }
+              suites.get(suite).add(bench.name);
             }
           }
-          return map;
+          return suites;
         }
 
         function init() {
@@ -177,6 +202,9 @@
           const startDate = document.getElementById('start-date');
           const main = document.getElementById('main');
           const charts = [];
+          const sets = Object.entries(data.entries).map(([name, runs]) => ({
+            name, runs, openSuites: new Set()
+          }));
 
           function render() {
             for (const chart of charts) {
@@ -186,14 +214,10 @@
             main.replaceChildren();
 
             const from = startDate.valueAsNumber;
-            for (const [name, runs] of Object.entries(data.entries)) {
-              const visibleRuns = Number.isNaN(from) ? runs : runs.filter(run => run.date >= from);
-              const benchSet = collectBenchesPerTestCase(visibleRuns);
-              if (benchSet.size > 0) {
-                renderBenchSet(name, benchSet, main, charts);
-              }
+            for (const set of sets) {
+              renderBenchSet(main, set, from, charts);
             }
-            if (charts.length === 0) {
+            if (!main.hasChildNodes()) {
               main.textContent = 'No benchmark results in this date range.';
             }
           }
@@ -206,15 +230,7 @@
           render();
         }
 
-        function renderGraph(parent, name, dataset) {
-          const graph = document.createElement('div');
-          graph.className = 'benchmark-graph';
-          parent.appendChild(graph);
-
-          const title = document.createElement('h2');
-          title.textContent = name;
-          graph.appendChild(title);
-
+        function renderGraph(graph, name, dataset) {
           const plot = document.createElement('div');
           graph.appendChild(plot);
           const canvas = document.createElement('canvas');
@@ -296,7 +312,11 @@
           });
         }
 
-        function renderBenchSet(name, benchSet, main, charts) {
+        function renderBenchSet(main, {name, runs, openSuites}, from, charts) {
+          const visibleRuns = Number.isNaN(from) ? runs : runs.filter(run => run.date >= from);
+          const suites = collectSuites(visibleRuns);
+          if (suites.size === 0) return;
+
           const setElem = document.createElement('div');
           setElem.className = 'benchmark-set';
           main.appendChild(setElem);
@@ -306,12 +326,50 @@
           nameElem.textContent = name;
           setElem.appendChild(nameElem);
 
-          const graphsElem = document.createElement('div');
-          graphsElem.className = 'benchmark-graphs';
-          setElem.appendChild(graphsElem);
+          for (const [suite, names] of suites) {
+            const details = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.textContent = `${suite} (${names.size})`;
+            const graphs = document.createElement('div');
+            graphs.className = 'benchmark-graphs';
+            details.append(summary, graphs);
+            setElem.appendChild(details);
 
-          for (const [benchName, benches] of benchSet.entries()) {
-            charts.push(renderGraph(graphsElem, benchName, benches));
+            // Keep titles available to browser Find even before the charts exist.
+            const series = new Map();
+            for (const name of names) {
+              const graph = document.createElement('div');
+              graph.className = 'benchmark-graph';
+              const title = document.createElement('h2');
+              title.textContent = name;
+              graph.appendChild(title);
+              graphs.appendChild(graph);
+              series.set(name, {graph, dataset: []});
+            }
+
+            let rendered = false;
+            details.addEventListener('toggle', () => {
+              if (!details.isConnected) return;
+              if (!details.open) {
+                openSuites.delete(suite);
+                return;
+              }
+              openSuites.add(suite);
+              if (rendered) return;
+
+              for (const {commit, tool, benches} of visibleRuns) {
+                for (const bench of benches) {
+                  if (series.has(bench.name) && suiteName(bench) === suite) {
+                    series.get(bench.name).dataset.push({commit, tool, bench});
+                  }
+                }
+              }
+              for (const [name, {graph, dataset}] of series) {
+                charts.push(renderGraph(graph, name, dataset));
+              }
+              rendered = true;
+            });
+            details.open = openSuites.has(suite);
           }
         }
 
