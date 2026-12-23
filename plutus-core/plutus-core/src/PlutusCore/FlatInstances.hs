@@ -129,8 +129,7 @@ deriving via FlatViaSerialise Data instance Flat Data
 
 decodeKindedUniFlat :: Closed uni => Get (SomeTypeIn (Kinded uni))
 decodeKindedUniFlat =
-  go . decodeKindedUni . map (fromIntegral :: Word8 -> Int)
-    =<< decodeListWith decodeConstant
+  go . decodeKindedUni =<< decodeListWith (fromIntegral <$> decodeConstant)
   where
     go Nothing = fail "Failed to decode a universe"
     go (Just uni) = pure uni
