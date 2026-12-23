@@ -123,11 +123,9 @@ READ THIS BEFORE TOUCHING ANYTHING IN THIS FILE
 
 Don't use @StrictData@, it makes the machine slower by several percent.
 
-Exporting the 'computeCek' function from this module causes the CEK machine to become slower by
-up to 25%. I repeat: just adding 'computeCek' to the export list makes the evaluator substantially
-slower. The reason for this is that with 'computeCek' exported the generated GHC Core is much worse:
-it contains more lambdas, allocates more stuff etc. While perhaps surprising, this is not an
-unusual behavior of the compiler as https://wiki.haskell.org/Performance/GHC explains:
+In an earlier version, exporting the computing worker @computeCek@ slowed the machine down
+by up to 25%. The generated Core contained more lambdas and allocated more memory.
+As https://wiki.haskell.org/Performance/GHC explains:
 
 > Indeed, generally speaking GHC will inline across modules just as much as it does within modules,
 > with a single large exception. If GHC sees that a function 'f' is called just once, it inlines it
@@ -142,10 +140,9 @@ The transition functions inline before GHC turns the recursive workers into join
 Their continuations preserve known value constructors across those recursive boundaries.
 See Note [CEK transition continuations]. For the recursive workers themselves:
 
-1. GHC is _usually_ smart enough to perform the worker/wrapper transformation and inline the wrapper
-   (however experiments have shown that sticking the internals of the CEK machine, budgeting modes
-   and the API into the same file prevents GHC from performing the worker/wrapper transformation for
-   some reason likely related to "we've been compiling this for too long, let's leave it at that"
+1. GHC usually performs the worker/wrapper transformation and inlines the wrapper.
+   In earlier experiments it stopped doing so when the CEK internals, budgeting modes
+   and public API were all in the same module.
 2. GHC can tailor local workers such as 'computeCekRec' to their particular invocation in
    'runCekDeBruijnInline', using knowledge of their callers to optimize the machine.
 
@@ -889,8 +886,8 @@ when the guard fails, the value is already in WHNF for the remaining equations.
 
 For example, consider what happens if we match on the context first in 'returnStep'.
 
-    returnStep computeCekGo _ _ _ (FrameAwaitFunTerm env arg ctx) fun =
-      computeCekGo (FrameAwaitArg fun ctx) env arg
+    returnStep computeGo _ _ _ (FrameAwaitFunTerm env arg ctx) fun =
+      computeGo (FrameAwaitArg fun ctx) env arg
 
 'FrameAwaitArg' is strict in @fun@. By the time we force @fun@, we have unpacked
 the frame and need to keep @env@, @arg@ and @ctx@ live across a possible call.
@@ -1072,9 +1069,18 @@ type CekReturn uni fun ann s =
   -> CekValue uni fun ann
   -> CekM uni fun s (DischargeResult uni fun)
 
+type CekForce uni fun ann s = CekReturn uni fun ann s
+
 type CekApply uni fun ann s =
   Context uni fun ann
   -> CekValue uni fun ann
+  -> CekValue uni fun ann
+  -> CekM uni fun s (DischargeResult uni fun)
+
+type CekEnterLambda uni fun ann s =
+  Context uni fun ann
+  -> NTerm uni fun ann
+  -> CekValEnv uni fun ann
   -> CekValue uni fun ann
   -> CekM uni fun s (DischargeResult uni fun)
 
@@ -1085,15 +1091,22 @@ type CekBuiltin uni fun ann s =
   -> BuiltinRuntime (CekValue uni fun ann)
   -> CekM uni fun s (DischargeResult uni fun)
 
+type CekBuiltinResult uni fun ann s =
+  Context uni fun ann
+  -> fun
+  -> CekCostedResult uni fun ann s
+
+-- 'builtinStep' receives this continuation with the context and builtin name already supplied.
+type CekCostedResult uni fun ann s =
+  ExBudgetStream
+  -> BuiltinResult (CekValue uni fun ann)
+  -> CekM uni fun s (DischargeResult uni fun)
+
 -- See Note [Compilation peculiarities].
--- | The entering point to the CEK machine's engine.
 enterComputeCek
   :: forall uni fun ann s
    . (ThrowableBuiltins uni fun, GivenCekReqs uni fun ann s)
-  => Context uni fun ann
-  -> CekValEnv uni fun ann
-  -> NTerm uni fun ann
-  -> CekM uni fun s (DischargeResult uni fun)
+  => CekCompute uni fun ann s
 enterComputeCek !ctx0 !env0 !term0 =
   computeStep
     computeCekRec
@@ -1125,22 +1138,16 @@ enterComputeCek !ctx0 !env0 !term0 =
 
     returnCekRec :: CekReturn uni fun ann s
     returnCekRec !ctx val =
-      ( returnStep
-          computeCekRec
-          returnCekRec
-          (forceStep computeCekRec returnCekRec builtinResultStep)
-          (applyStep enterLambda returnCekRec builtinResultStep)
-      )
+      returnStep
+        computeCekRec
+        returnCekRec
+        (forceStep computeCekRec returnCekRec builtinResultStep)
+        (applyStep enterLambda returnCekRec builtinResultStep)
         ctx
         val
     {-# NOINLINE [0] returnCekRec #-}
 
-    enterLambda
-      :: Context uni fun ann
-      -> NTerm uni fun ann
-      -> CekValEnv uni fun ann
-      -> CekValue uni fun ann
-      -> CekM uni fun s (DischargeResult uni fun)
+    enterLambda :: CekEnterLambda uni fun ann s
     enterLambda !ctx !body !env arg = computeCekRec ctx (Env.cons arg env) body
     {-# INLINE enterLambda #-}
 
@@ -1148,46 +1155,47 @@ enterComputeCek !ctx0 !env0 !term0 =
       :: CekCompute uni fun ann s
       -> CekReturn uni fun ann s
       -> CekCompute uni fun ann s
-    computeStep _ returnCekGo !ctx !env (Var _ varName) = do
+    -- s ; ρ ▻ x  ↦  s ◅ ρ(x)
+    computeStep _ returnGo !ctx !env (Var _ varName) = do
       stepAndMaybeSpend BVar
       val <- lookupVarName varName env
-      returnCekGo ctx val
+      returnGo ctx val
     -- s ; ρ ▻ con c  ↦  s ◅ con c
-    computeStep _ returnCekGo !ctx !_ (Constant _ val) = do
+    computeStep _ returnGo !ctx !_ (Constant _ val) = do
       stepAndMaybeSpend BConst
-      returnCekGo ctx (VCon val)
+      returnGo ctx (VCon val)
     -- s ; ρ ▻ lam x L  ↦  s ◅ lam x (L , ρ)
-    computeStep _ returnCekGo !ctx !env (LamAbs _ name body) = do
+    computeStep _ returnGo !ctx !env (LamAbs _ name body) = do
       stepAndMaybeSpend BLamAbs
-      returnCekGo ctx (VLamAbs name body env)
+      returnGo ctx (VLamAbs name body env)
     -- s ; ρ ▻ delay L  ↦  s ◅ delay (L , ρ)
-    computeStep _ returnCekGo !ctx !env (Delay _ body) = do
+    computeStep _ returnGo !ctx !env (Delay _ body) = do
       stepAndMaybeSpend BDelay
-      returnCekGo ctx (VDelay body env)
-    -- s ; ρ ▻ force T  ↦  s , force _ ; ρ ▻ L
-    computeStep computeCekGo _ !ctx !env (Force _ body) = do
+      returnGo ctx (VDelay body env)
+    -- s ; ρ ▻ force L  ↦  s , force _ ; ρ ▻ L
+    computeStep computeGo _ !ctx !env (Force _ body) = do
       stepAndMaybeSpend BForce
-      computeCekGo (FrameForce ctx) env body
+      computeGo (FrameForce ctx) env body
     -- s ; ρ ▻ [L M]  ↦  s , [_ (M,ρ)]  ; ρ ▻ L
-    computeStep computeCekGo _ !ctx !env (Apply _ fun arg) = do
+    computeStep computeGo _ !ctx !env (Apply _ fun arg) = do
       stepAndMaybeSpend BApply
-      computeCekGo (FrameAwaitFunTerm env arg ctx) env fun
+      computeGo (FrameAwaitFunTerm env arg ctx) env fun
     -- s ; ρ ▻ builtin bn  ↦  s ◅ builtin bn arity arity [] [] ρ
-    computeStep _ returnCekGo !ctx !_ (Builtin _ bn) = do
+    computeStep _ returnGo !ctx !_ (Builtin _ bn) = do
       stepAndMaybeSpend BBuiltin
       let meaning = lookupBuiltin bn ?cekRuntime
       -- 'Builtin' is fully discharged.
-      returnCekGo ctx (VBuiltin bn (Builtin () bn) meaning)
+      returnGo ctx (VBuiltin bn (Builtin () bn) meaning)
     -- s ; ρ ▻ constr I T0 .. Tn  ↦  s , constr I _ (T1 ... Tn, ρ) ; ρ ▻ T0
-    computeStep computeCekGo returnCekGo !ctx !env (Constr _ i es) = do
+    computeStep computeGo returnGo !ctx !env (Constr _ i es) = do
       stepAndMaybeSpend BConstr
       case es of
-        (t : rest) -> computeCekGo (FrameConstr env i rest NilStack ctx) env t
-        [] -> returnCekGo ctx (VConstr i EmptyStack)
+        (t : rest) -> computeGo (FrameConstr env i rest NilStack ctx) env t
+        [] -> returnGo ctx (VConstr i EmptyStack)
     -- s ; ρ ▻ case S C0 ... Cn  ↦  s , case _ (C0 ... Cn, ρ) ; ρ ▻ S
-    computeStep computeCekGo _ !ctx !env (Case _ scrut (Array cs)) = do
+    computeStep computeGo _ !ctx !env (Case _ scrut (Array cs)) = do
       stepAndMaybeSpend BCase
-      computeCekGo (FrameCases env (Array cs) ctx) env scrut
+      computeGo (FrameCases env (Array cs) ctx) env scrut
     -- s ; ρ ▻ error  ↦  <> A
     computeStep _ _ !_ !_ (Error _) =
       throwErrorWithCause (OperationalError CekEvaluationFailure) (Error ())
@@ -1196,18 +1204,18 @@ enterComputeCek !ctx0 !env0 !term0 =
     returnStep
       :: CekCompute uni fun ann s
       -> CekReturn uni fun ann s
-      -> CekReturn uni fun ann s
+      -> CekForce uni fun ann s
       -> CekApply uni fun ann s
       -> CekReturn uni fun ann s
     -- The pattern guard is explained in Note [Forcing CEK values before pattern matching].
     returnStep _ _ _ _ ctx !val | NoFrame <- ctx = do
       spendAccumulatedBudget
       pure $ dischargeCekValue val
-    -- s , {_ A} ◅ abs α M  ↦  s ; ρ ▻ M [ α / A ]*
+    -- s , force _ ◅ delay (L , ρ)  ↦  s ; ρ ▻ L
     returnStep _ _ forceGo _ (FrameForce ctx) fun = forceGo ctx fun
     -- s , [_ (M,ρ)] ◅ V  ↦  s , [V _] ; ρ ▻ M
-    returnStep computeCekGo _ _ _ (FrameAwaitFunTerm argVarEnv arg ctx) fun =
-      computeCekGo (FrameAwaitArg fun ctx) argVarEnv arg
+    returnStep computeGo _ _ _ (FrameAwaitFunTerm argVarEnv arg ctx) fun =
+      computeGo (FrameAwaitArg fun ctx) argVarEnv arg
     -- s , [(lam x (M,ρ)) _] ◅ V  ↦  s ; ρ [ x  ↦  V ] ▻ M
     -- FIXME (https://github.com/IntersectMBO/plutus-private/issues/1878):
     -- add rule for VBuiltin once it's in the specification.
@@ -1215,11 +1223,8 @@ enterComputeCek !ctx0 !env0 !term0 =
       applyGo ctx fun arg
     -- s , [_ V] ◅ lam x (M,ρ) ↦ s ; ρ [ x  ↦  V ] ▻ M
     returnStep _ _ _ applyGo (FrameAwaitFunConN args ctx) fun =
-      -- In the future, if we want to revert back to more general
-      -- 'FrameAwaitFunValue (CekValue uni fun ann)', we can use optimization proposed in
-      -- https://github.com/IntersectMBO/plutus/pull/7288.  #7288 have almost equivalent
-      -- performance improvement as using 'FrameAwaitFunConN' while keeping more general
-      -- 'FrameAwaitFunValue'.
+      -- An earlier implementation achieved similar performance with a more general frame.
+      -- See https://github.com/IntersectMBO/plutus/pull/7288.
       case args of
         SpineLast arg -> applyGo ctx fun (VCon arg)
         SpineCons arg rest -> applyGo (FrameAwaitFunConN rest ctx) fun (VCon arg)
@@ -1232,39 +1237,34 @@ enterComputeCek !ctx0 !env0 !term0 =
           applyGo (FrameAwaitFunValueN rest ctx) fun arg
     -- s , constr I V0 ... Vj-1 _ (Tj+1 ... Tn, ρ) ◅ Vj
     --   ↦ s , constr i V0 ... Vj _ (Tj+2 ... Tn, ρ) ; ρ ▻ Tj+1
-    returnStep computeCekGo returnCekGo _ _ (FrameConstr env i todo done ctx) e = do
+    returnStep computeGo returnGo _ _ (FrameConstr env i todo done ctx) e =
       case todo of
-        (next : todo') -> computeCekGo (FrameConstr env i todo' (ConsStack e done) ctx) env next
+        (next : todo') -> computeGo (FrameConstr env i todo' (ConsStack e done) ctx) env next
         [] ->
           let go acc NilStack = acc
               go acc (ConsStack x xs) = go (ConsStackNonEmpty x acc) xs
               !args = MultiStack $ go (LastStackNonEmpty e) done
-           in returnCekGo ctx (VConstr i args)
+           in returnGo ctx (VConstr i args)
     -- s , case _ (C0 ... CN, ρ) ◅ constr i V1 .. Vm  ↦  s , [_ V1 ... Vm] ; ρ ▻ Ci
-    returnStep computeCekGo _ _ _ (FrameCases env (Array cs) ctx) e = case e of
+    returnStep computeGo _ _ _ (FrameCases env (Array cs) ctx) e = case e of
       VConstr i args -> case indexWord64_Array# cs i of
         Just t -> case args of
-          EmptyStack -> computeCekGo ctx env t
-          MultiStack rest -> computeCekGo (FrameAwaitFunValueN rest ctx) env t
+          EmptyStack -> computeGo ctx env t
+          MultiStack rest -> computeGo (FrameAwaitFunValueN rest ctx) env t
         Nothing -> throwErrorWithValue (StructuralError $ MissingCaseBranchMachineError i) e
-      -- Proceed with caser when expression given is not Constr.
+      -- The builtin caser selects a branch for a native constant.
       VCon val -> case unCaserBuiltin ?cekCaserBuiltin val cs of
         HeadError err -> throwErrorWithValue (OperationalError $ CekCaseBuiltinError err) e
-        HeadOnly fX -> computeCekGo ctx env fX
-        HeadSpine f xs -> computeCekGo (FrameAwaitFunConN xs ctx) env f
+        HeadOnly fX -> computeGo ctx env fX
+        HeadSpine f xs -> computeGo (FrameAwaitFunConN xs ctx) env f
       _ -> throwErrorWithValue (StructuralError NonConstrScrutinizedMachineError) e
     {-# INLINE returnStep #-}
 
     forceStep
       :: CekCompute uni fun ann s
       -> CekReturn uni fun ann s
-      -> ( Context uni fun ann
-           -> fun
-           -> ExBudgetStream
-           -> BuiltinResult (CekValue uni fun ann)
-           -> CekM uni fun s (DischargeResult uni fun)
-         )
-      -> CekReturn uni fun ann s
+      -> CekBuiltinResult uni fun ann s
+      -> CekForce uni fun ann s
     forceStep computeGo _ _ !ctx (VDelay body env) = computeGo ctx env body
     forceStep _ returnGo resultGo !ctx builtin@(VBuiltin fun term runtime) = do
       let term' = Force () term
@@ -1278,19 +1278,9 @@ enterComputeCek !ctx0 !env0 !term0 =
     {-# INLINE forceStep #-}
 
     applyStep
-      :: ( Context uni fun ann
-           -> NTerm uni fun ann
-           -> CekValEnv uni fun ann
-           -> CekValue uni fun ann
-           -> CekM uni fun s (DischargeResult uni fun)
-         )
+      :: CekEnterLambda uni fun ann s
       -> CekReturn uni fun ann s
-      -> ( Context uni fun ann
-           -> fun
-           -> ExBudgetStream
-           -> BuiltinResult (CekValue uni fun ann)
-           -> CekM uni fun s (DischargeResult uni fun)
-         )
+      -> CekBuiltinResult uni fun ann s
       -> CekApply uni fun ann s
     -- The pattern guard is explained in Note [Forcing CEK values before pattern matching].
     applyStep enterGo _ _ !ctx fun !arg | VLamAbs _ body env <- fun = enterGo ctx body env arg
@@ -1308,29 +1298,21 @@ enterComputeCek !ctx0 !env0 !term0 =
 
     builtinStep
       :: CekReturn uni fun ann s
-      -> ( ExBudgetStream
-           -> BuiltinResult (CekValue uni fun ann)
-           -> CekM uni fun s (DischargeResult uni fun)
-         )
+      -> CekCostedResult uni fun ann s
       -> CekBuiltin uni fun ann s
-    builtinStep returnGo resultGo !ctx !fun term runtime = case runtime of
-      BuiltinCostedResult budgets result -> resultGo budgets result
+    builtinStep returnGo costedResultGo !ctx !fun term runtime = case runtime of
+      BuiltinCostedResult budgets result -> costedResultGo budgets result
       _ -> returnGo ctx (VBuiltin fun term runtime)
     {-# INLINE builtinStep #-}
 
-    builtinResultStep
-      :: Context uni fun ann
-      -> fun
-      -> ExBudgetStream
-      -> BuiltinResult (CekValue uni fun ann)
-      -> CekM uni fun s (DischargeResult uni fun)
-    builtinResultStep !ctx !fun !budgets0 getFXs = do
+    builtinResultStep :: CekBuiltinResult uni fun ann s
+    builtinResultStep !ctx !fun !budgets0 result = do
       let exCat = BBuiltinApp fun
           spendBudgets (ExBudgetLast budget) = spendBudget exCat budget
           spendBudgets (ExBudgetCons budget budgets) =
             spendBudget exCat budget *> spendBudgets budgets
       spendBudgets budgets0
-      builtinResultRec ctx fun getFXs
+      builtinResultRec ctx fun result
     {-# INLINE builtinResultStep #-}
 
     builtinResultRec
@@ -1339,7 +1321,7 @@ enterComputeCek !ctx0 !env0 !term0 =
       -> BuiltinResult (CekValue uni fun ann)
       -> CekM uni fun s (DischargeResult uni fun)
     -- See Note [CEK builtin result boundary].
-    builtinResultRec !ctx !fun getFXs = case getFXs of
+    builtinResultRec !ctx !fun result = case result of
       BuiltinSuccess y -> returnCekRec ctx y
       BuiltinSuccessWithLogs logs y -> do
         ?cekEmitter logs
@@ -1349,7 +1331,7 @@ enterComputeCek !ctx0 !env0 !term0 =
         throwBuiltinErrorWithCause (Builtin () fun) err
     {-# NOINLINE builtinResultRec #-}
 
-    -- Spend the budget accumulated for a number of machine steps.
+    -- We reset the counters after charging the accumulated steps so each step is charged once.
     spendAccumulatedBudget :: CekM uni fun s ()
     spendAccumulatedBudget = do
       let ctr = ?cekStepCounter
@@ -1373,7 +1355,7 @@ enterComputeCek !ctx0 !env0 !term0 =
     scaleBudget !w !budget = stimes w budget
     {-# NOINLINE scaleBudget #-}
 
-    -- Accumulate a step and spend the accumulated budget when the slippage is reached.
+    -- We charge the accumulated steps when the total reaches the slippage threshold.
     stepAndMaybeSpend :: StepKind -> CekM uni fun s ()
     stepAndMaybeSpend !kind = do
       -- See Note [Structure of the step counter]
