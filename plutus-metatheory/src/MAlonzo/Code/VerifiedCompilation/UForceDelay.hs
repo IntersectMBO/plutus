@@ -299,8 +299,8 @@ data T_FD_112
     C_abs_122 T_FD_112 |
     C_last'45'delay_124 MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8 |
     C_last'45'abs_126 MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8 |
-    C_ifThenElse_128 MAlonzo.Code.Untyped.Purity.T_Pure_6
-                     MAlonzo.Code.Untyped.Purity.T_Pure_6
+    C_ifThenElse_128 MAlonzo.Code.Untyped.Purity.T_Pure_36
+                     MAlonzo.Code.Untyped.Purity.T_Pure_36
                      MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8
                      T_FD_112 T_FD_112
 -- VerifiedCompilation.UForceDelay.ForceDelay
@@ -421,11 +421,11 @@ d_forceDelaySimpleBefore_144
                                           MAlonzo.Code.Untyped.C_'96'_18
                                           (coe MAlonzo.Code.Data.Fin.Base.C_zero_12)))))))))
                   (coe
-                     MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (1 :: Integer)))))
+                     MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (1 :: Integer)))))
             (coe
-               MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (2 :: Integer)))))
+               MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (2 :: Integer)))))
       (coe
-         MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (3 :: Integer)))
+         MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (3 :: Integer)))
 -- VerifiedCompilation.UForceDelay.forceDelaySimpleAfter
 d_forceDelaySimpleAfter_146 :: MAlonzo.Code.Untyped.T__'8866'_14
 d_forceDelaySimpleAfter_146
@@ -445,11 +445,11 @@ d_forceDelaySimpleAfter_146
                         MAlonzo.Code.Untyped.C_'96'_18
                         (coe MAlonzo.Code.Data.Fin.Base.C_zero_12)))))
             (coe
-               MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (1 :: Integer))))
+               MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (1 :: Integer))))
          (coe
-            MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (2 :: Integer))))
+            MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (2 :: Integer))))
       (coe
-         MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (3 :: Integer)))
+         MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (3 :: Integer)))
 -- VerifiedCompilation.UForceDelay.forceDelaySimple
 d_forceDelaySimple_148 :: T_FD_112
 d_forceDelaySimple_148
@@ -485,17 +485,17 @@ d_forceDelaySimple_148
                      MAlonzo.Code.VerifiedCompilation.UntypedTranslation.du_reflexive_1596
                      (coe (0 :: Integer))
                      (coe
-                        MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (1 :: Integer))))))
+                        MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (1 :: Integer))))))
             (coe
                MAlonzo.Code.VerifiedCompilation.UntypedTranslation.du_reflexive_1596
                (coe (0 :: Integer))
                (coe
-                  MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (2 :: Integer))))))
+                  MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (2 :: Integer))))))
       (coe
          MAlonzo.Code.VerifiedCompilation.UntypedTranslation.du_reflexive_1596
          (coe (0 :: Integer))
          (coe
-            MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (3 :: Integer))))
+            MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (3 :: Integer))))
 -- VerifiedCompilation.UForceDelay.lastDelayBreak
 d_lastDelayBreak_150 ::
   T_FD_112 -> MAlonzo.Code.Data.Irrelevant.T_Irrelevant_20
@@ -521,15 +521,15 @@ d_ast0_170
                      MAlonzo.Code.Untyped.C_builtin_44
                      (coe MAlonzo.Code.Builtin.C_ifThenElse_60)))
                (coe
-                  MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (1 :: Integer))))
+                  MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (1 :: Integer))))
             (coe
                MAlonzo.Code.Untyped.C_delay_26
                (coe
-                  MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (1 :: Integer)))))
+                  MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (1 :: Integer)))))
          (coe
             MAlonzo.Code.Untyped.C_delay_26
             (coe
-               MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (2 :: Integer)))))
+               MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (2 :: Integer)))))
 -- VerifiedCompilation.UForceDelay.ast1
 d_ast1_172 :: MAlonzo.Code.Untyped.T__'8866'_14
 d_ast1_172
@@ -545,19 +545,19 @@ d_ast1_172
                   MAlonzo.Code.Untyped.C_builtin_44
                   (coe MAlonzo.Code.Builtin.C_ifThenElse_60)))
             (coe
-               MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (1 :: Integer))))
+               MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (1 :: Integer))))
          (coe
-            MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (1 :: Integer))))
+            MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (1 :: Integer))))
       (coe
-         MAlonzo.Code.Untyped.du_con'45'integer_344 (coe (2 :: Integer)))
+         MAlonzo.Code.Untyped.du_con'45'integer_356 (coe (2 :: Integer)))
 -- VerifiedCompilation.UForceDelay.ifThenElseProof
 d_ifThenElseProof_174 :: T_FD_112
 d_ifThenElseProof_174
   = coe
       C_force_116
       (coe
-         C_ifThenElse_128 (coe MAlonzo.Code.Untyped.Purity.C_con_66)
-         (coe MAlonzo.Code.Untyped.Purity.C_con_66)
+         C_ifThenElse_128 (coe MAlonzo.Code.Untyped.Purity.C_con_72)
+         (coe MAlonzo.Code.Untyped.Purity.C_con_72)
          (coe
             MAlonzo.Code.VerifiedCompilation.UntypedTranslation.C_match_94
             (coe MAlonzo.Code.VerifiedCompilation.UntypedTranslation.C_con_54))
@@ -1003,14 +1003,14 @@ d_isFD'63'_184 v0 v1 v2 v3
                                                                                                                                                                                                                                                           v57 of
                                                                                                                                                                                                                                                      MAlonzo.Code.VerifiedCompilation.UntypedViews.C_isterm_780
                                                                                                                                                                                                                                                        -> let v71
-                                                                                                                                                                                                                                                                = MAlonzo.Code.Untyped.Purity.d_isPure'63'_72
+                                                                                                                                                                                                                                                                = MAlonzo.Code.Untyped.Purity.d_isPure'63'_120
                                                                                                                                                                                                                                                                     (coe
                                                                                                                                                                                                                                                                        v0)
                                                                                                                                                                                                                                                                     (coe
                                                                                                                                                                                                                                                                        v59) in
                                                                                                                                                                                                                                                           coe
                                                                                                                                                                                                                                                             (let v72
-                                                                                                                                                                                                                                                                   = MAlonzo.Code.Untyped.Purity.d_isPure'63'_72
+                                                                                                                                                                                                                                                                   = MAlonzo.Code.Untyped.Purity.d_isPure'63'_120
                                                                                                                                                                                                                                                                        (coe
                                                                                                                                                                                                                                                                           v0)
                                                                                                                                                                                                                                                                        (coe
@@ -1736,14 +1736,14 @@ d_isFD'63'_184 v0 v1 v2 v3
                                                                                                                                                                                                                                                                                                                                v68 of
                                                                                                                                                                                                                                                                                                                           MAlonzo.Code.VerifiedCompilation.UntypedViews.C_isterm_780
                                                                                                                                                                                                                                                                                                                             -> let v82
-                                                                                                                                                                                                                                                                                                                                     = MAlonzo.Code.Untyped.Purity.d_isPure'63'_72
+                                                                                                                                                                                                                                                                                                                                     = MAlonzo.Code.Untyped.Purity.d_isPure'63'_120
                                                                                                                                                                                                                                                                                                                                          (coe
                                                                                                                                                                                                                                                                                                                                             v0)
                                                                                                                                                                                                                                                                                                                                          (coe
                                                                                                                                                                                                                                                                                                                                             v70) in
                                                                                                                                                                                                                                                                                                                                coe
                                                                                                                                                                                                                                                                                                                                  (let v83
-                                                                                                                                                                                                                                                                                                                                        = MAlonzo.Code.Untyped.Purity.d_isPure'63'_72
+                                                                                                                                                                                                                                                                                                                                        = MAlonzo.Code.Untyped.Purity.d_isPure'63'_120
                                                                                                                                                                                                                                                                                                                                             (coe
                                                                                                                                                                                                                                                                                                                                                v0)
                                                                                                                                                                                                                                                                                                                                             (coe
@@ -2368,7 +2368,7 @@ d_'46'extendedlambda8_634 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T_Zipper_78 ->
-  (MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
+  (MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
    MAlonzo.Code.Data.Irrelevant.T_Irrelevant_20) ->
   MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20 ->
   MAlonzo.Code.VerifiedCompilation.Certificate.T_ProofOrCE_50 ->
@@ -2397,8 +2397,8 @@ d_'46'extendedlambda9_688 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T_Zipper_78 ->
-  MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
-  (MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
+  MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
+  (MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
    MAlonzo.Code.Data.Irrelevant.T_Irrelevant_20) ->
   MAlonzo.Code.VerifiedCompilation.Certificate.T_ProofOrCE_50 ->
   MAlonzo.Code.VerifiedCompilation.Certificate.T_ProofOrCE_50 ->
@@ -2426,8 +2426,8 @@ d_'46'extendedlambda10_750 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T_Zipper_78 ->
-  MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
-  MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
+  MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
+  MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
   (MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8 ->
    MAlonzo.Code.Data.Irrelevant.T_Irrelevant_20) ->
   () ->
@@ -2462,8 +2462,8 @@ d_'46'extendedlambda11_814 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T_Zipper_78 ->
-  MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
-  MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
+  MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
+  MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
   MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8 ->
   (T_FD_112 -> MAlonzo.Code.Data.Irrelevant.T_Irrelevant_20) ->
   () ->
@@ -2497,8 +2497,8 @@ d_'46'extendedlambda12_880 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T_Zipper_78 ->
-  MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
-  MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
+  MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
+  MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
   MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8 ->
   T_FD_112 ->
   (T_FD_112 -> MAlonzo.Code.Data.Irrelevant.T_Irrelevant_20) ->
@@ -2536,8 +2536,8 @@ d_'46'extendedlambda13_1034 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   T_Zipper_78 ->
-  MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
-  MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
+  MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
+  MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
   MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8 ->
   T_FD_112 ->
   T_FD_112 ->

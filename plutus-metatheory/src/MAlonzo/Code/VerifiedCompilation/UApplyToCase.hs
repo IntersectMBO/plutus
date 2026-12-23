@@ -23,7 +23,6 @@ import qualified MAlonzo.Code.Data.Nat.Properties
 import qualified MAlonzo.Code.Relation.Nullary.Decidable.Core
 import qualified MAlonzo.Code.Relation.Nullary.Reflects
 import qualified MAlonzo.Code.Untyped
-import qualified MAlonzo.Code.Untyped.Reduction
 import qualified MAlonzo.Code.Utils
 import qualified MAlonzo.Code.VerifiedCompilation.Certificate
 import qualified MAlonzo.Code.VerifiedCompilation.Trace
@@ -136,7 +135,7 @@ d_a2c'63'_32 v0 v1 v2
                                                                                                       v0
                                                                                                       v1
                                                                                                       (coe
-                                                                                                         MAlonzo.Code.Untyped.Reduction.du_iterApp_240
+                                                                                                         MAlonzo.Code.Untyped.du_iterApp_62
                                                                                                          (coe
                                                                                                             v27)
                                                                                                          (coe
@@ -209,7 +208,7 @@ d_a2c'63'_32 v0 v1 v2
                                                                                                                         v0
                                                                                                                         v1
                                                                                                                         (coe
-                                                                                                                           MAlonzo.Code.Untyped.Reduction.du_iterApp_240
+                                                                                                                           MAlonzo.Code.Untyped.du_iterApp_62
                                                                                                                            (coe
                                                                                                                               v32)
                                                                                                                            (coe

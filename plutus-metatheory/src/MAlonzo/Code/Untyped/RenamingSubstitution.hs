@@ -513,3 +513,23 @@ d_sub'45'comp_938 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
 d_sub'45'comp_938 = erased
+-- Untyped.RenamingSubstitution.extend-lifts
+d_extend'45'lifts_1030 ::
+  Integer ->
+  Integer ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  (MAlonzo.Code.Data.Fin.Base.T_Fin_10 ->
+   MAlonzo.Code.Untyped.T__'8866'_14) ->
+  MAlonzo.Code.Data.Fin.Base.T_Fin_10 ->
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_extend'45'lifts_1030 = erased
+-- Untyped.RenamingSubstitution.sub-extend
+d_sub'45'extend_1050 ::
+  Integer ->
+  Integer ->
+  (MAlonzo.Code.Data.Fin.Base.T_Fin_10 ->
+   MAlonzo.Code.Untyped.T__'8866'_14) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
+d_sub'45'extend_1050 = erased

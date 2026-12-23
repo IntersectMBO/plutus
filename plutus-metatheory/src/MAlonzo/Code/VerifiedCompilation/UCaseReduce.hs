@@ -32,7 +32,6 @@ import qualified MAlonzo.Code.Relation.Nullary.Reflects
 import qualified MAlonzo.Code.Untyped
 import qualified MAlonzo.Code.Untyped.CEK
 import qualified MAlonzo.Code.Untyped.Equality
-import qualified MAlonzo.Code.Untyped.Reduction
 import qualified MAlonzo.Code.Untyped.Relation.Binary.Core
 import qualified MAlonzo.Code.Untyped.Relation.Binary.Modular
 import qualified MAlonzo.Code.Untyped.Relation.Binary.Modular.Structures
@@ -225,7 +224,7 @@ du_red'45'constr_276 v0
                                                                                    (coe
                                                                                       MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32
                                                                                       (coe
-                                                                                         MAlonzo.Code.Untyped.Reduction.du_iterApp_240
+                                                                                         MAlonzo.Code.Untyped.du_iterApp_62
                                                                                          (coe v18)
                                                                                          (coe v16))
                                                                                       (coe
@@ -281,7 +280,7 @@ du_red'45'constr_276 v0
                                                                                                      (coe
                                                                                                         MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32
                                                                                                         (coe
-                                                                                                           MAlonzo.Code.Untyped.Reduction.du_iterApp_240
+                                                                                                           MAlonzo.Code.Untyped.du_iterApp_62
                                                                                                            (coe
                                                                                                               v23)
                                                                                                            (coe
@@ -2435,7 +2434,7 @@ d_decide_590 v0 v1 v2
                                                                                                                             (coe
                                                                                                                                MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32
                                                                                                                                (coe
-                                                                                                                                  MAlonzo.Code.Untyped.Reduction.du_iterApp_240
+                                                                                                                                  MAlonzo.Code.Untyped.du_iterApp_62
                                                                                                                                   (coe
                                                                                                                                      v26)
                                                                                                                                   (coe
@@ -2553,7 +2552,7 @@ d_decide_590 v0 v1 v2
                                                                                                                                               (coe
                                                                                                                                                  MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32
                                                                                                                                                  (coe
-                                                                                                                                                    MAlonzo.Code.Untyped.Reduction.du_iterApp_240
+                                                                                                                                                    MAlonzo.Code.Untyped.du_iterApp_62
                                                                                                                                                     (coe
                                                                                                                                                        v31)
                                                                                                                                                     (coe
@@ -3474,7 +3473,7 @@ du_decide'45''126'_712 v0 v1 v2
                                                                                                                             (coe
                                                                                                                                MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32
                                                                                                                                (coe
-                                                                                                                                  MAlonzo.Code.Untyped.Reduction.du_iterApp_240
+                                                                                                                                  MAlonzo.Code.Untyped.du_iterApp_62
                                                                                                                                   (coe
                                                                                                                                      v26)
                                                                                                                                   (coe
@@ -3592,7 +3591,7 @@ du_decide'45''126'_712 v0 v1 v2
                                                                                                                                               (coe
                                                                                                                                                  MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32
                                                                                                                                                  (coe
-                                                                                                                                                    MAlonzo.Code.Untyped.Reduction.du_iterApp_240
+                                                                                                                                                    MAlonzo.Code.Untyped.du_iterApp_62
                                                                                                                                                     (coe
                                                                                                                                                        v31)
                                                                                                                                                     (coe

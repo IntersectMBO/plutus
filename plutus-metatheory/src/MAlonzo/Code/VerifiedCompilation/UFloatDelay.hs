@@ -101,7 +101,7 @@ d_FlD_78 a0 a1 a2 = ()
 data T_FlD_78
   = C_floatdelay_90 MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8
                     MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8
-                    MAlonzo.Code.Untyped.Purity.T_Pure_6
+                    MAlonzo.Code.Untyped.Purity.T_Pure_36
 -- VerifiedCompilation.UFloatDelay.FloatDelay
 d_FloatDelay_98 ::
   Integer ->
@@ -246,7 +246,7 @@ d_isFlD'63'_106 v0 v1 v2
                                                                                                                                                           v34 of
                                                                                                                                                      MAlonzo.Code.VerifiedCompilation.Certificate.C_proof_56 v35
                                                                                                                                                        -> let v36
-                                                                                                                                                                = MAlonzo.Code.Untyped.Purity.d_isPure'63'_72
+                                                                                                                                                                = MAlonzo.Code.Untyped.Purity.d_isPure'63'_120
                                                                                                                                                                     (coe
                                                                                                                                                                        v0)
                                                                                                                                                                     (coe
@@ -380,7 +380,7 @@ d_'46'extendedlambda3_244 = erased
 d_'46'extendedlambda4_290 ::
   Integer ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  (MAlonzo.Code.Untyped.Purity.T_Pure_6 ->
+  (MAlonzo.Code.Untyped.Purity.T_Pure_36 ->
    MAlonzo.Code.Data.Irrelevant.T_Irrelevant_20) ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.VerifiedCompilation.UntypedTranslation.T_Translation_8 ->

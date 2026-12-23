@@ -224,7 +224,7 @@ d_checkScope_100 ::
 d_checkScope_100 v0
   = coe
       MAlonzo.Code.Utils.du_eitherToMaybe_112
-      (coe MAlonzo.Code.Untyped.d_scopeCheckU0_290 (coe v0))
+      (coe MAlonzo.Code.Untyped.d_scopeCheckU0_302 (coe v0))
 -- VerifiedCompilation.checkScopeˢ
 d_checkScope'738'_102 ::
   MAlonzo.Code.VerifiedCompilation.Trace.T_InlineHints'8314'_82
