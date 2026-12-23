@@ -150,6 +150,16 @@ The recursive workers are local to 'enterComputeCek'. We inline the enclosing fu
 that GHC sees the entire loop when compiling 'runCekDeBruijnInline' at @RestrictingSt@ and
 @DefaultUni@.
 
+The timing of two inlining decisions matters here. With @INLINE [1]@ on 'enterComputeCek',
+the unfolding of 'runCekDeBruijnInline' in the module interface still refers to
+'enterComputeCek'. Even though it is absent from the export list, GHC 9.6.7 emits a
+standalone copy of the generic loop as well as the one in 'runCekDeBruijnInline'.
+Unphased @INLINE@ lets GHC fold the loop into the unfolding and drop the standalone copy.
+
+We delay only 'builtinResultStep' until phase 1 so that 'initBudgeting' can expose the
+restricting spender first. Without this delay GHC lifts 'spendBudgets' out of the loop
+into a shared function. See Note [CEK builtin result boundary].
+
 Another problem is handling mutual recursion between the computing, returning and application
 workers. If we keep these functions at the top level, GHC cannot pull the constraints out
 of the family (confirmed by inspecting Core: GHC thinks that since the superclass constraints
@@ -1338,7 +1348,8 @@ enterComputeCek !ctx0 !env0 !term0 =
             spendBudget exCat budget *> spendBudgets budgets
       spendBudgets budgets0
       builtinResultRec ctx fun result
-    {-# INLINE builtinResultStep #-}
+    -- See Note [Compilation peculiarities].
+    {-# INLINE [1] builtinResultStep #-}
 
     builtinResultRec
       :: Context uni fun ann
@@ -1415,9 +1426,7 @@ enterComputeCek !ctx0 !env0 !term0 =
         varEnv
         (coerce varIx)
     {-# INLINE lookupVarName #-}
--- Wait until phase 1 to inline the loop so GHC can inline runCekM and initBudgeting first.
--- Then GHC can inline the restricting mode's spend function where the loop calls it.
-{-# INLINE [1] enterComputeCek #-}
+{-# INLINE enterComputeCek #-}
 
 -- The type of the machine (runner function).
 type MachineRunner cost uni fun ann =
