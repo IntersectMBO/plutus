@@ -7,8 +7,8 @@ for benchmark in os.getenv("BENCHMARKS").split():
     with open(f"{benchmark}-output.txt", "r") as file:
         name = ""
         for line in file.readlines():
-            if line.startswith("benchmarking"):
-                name = line.split()[1]
+            if line.startswith("benchmarking "):
+                name = line.split(maxsplit=1)[1].strip()
             elif line.startswith("mean"):
                 parts = line.split()
                 mean = float(parts[1])
