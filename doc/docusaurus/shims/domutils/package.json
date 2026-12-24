@@ -1,0 +1,12 @@
+{
+  "name": "domutils",
+  "version": "4.1.0",
+  "private": true,
+  "description": "domutils 4 plus the helpers it dropped, which cheerio and css-select 4/5 still use",
+  "main": "index.js",
+  "license": "BSD-2-Clause",
+  "dependencies": {
+    "domhandler": "^5.0.3",
+    "domutils-v4": "npm:domutils@4.1.0"
+  }
+}
