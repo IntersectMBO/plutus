@@ -11,13 +11,14 @@ open import Untyped.Purity
 ## Soundness of `Pure`
 
 Proves that `Pure` is sound with respect to reduction semantics. I.e. a `Pure`
-term should have a terminating sequence of reduction steps (generalised to
-closing substitutions for open terms)
+term should have a terminating sequence of reduction steps (after closing it
+with a value substitution).
 
 ```
+open import Function using (_$_)
 open import Data.Nat using (ℕ; suc; zero)
 open import Data.Fin using (Fin; suc; zero)
-open import Data.List using (List)
+open import Data.List using (List; _∷_; [])
 open import Data.List.Relation.Unary.All using (All; _∷_; []; map)
 open import Data.Product using (_,_; _×_ ; ∃)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; trans; _≢_; subst; sym; cong)
@@ -31,10 +32,10 @@ open import Untyped.CEK using (env2sub)
 open import Untyped.Semantics.Value using (Value; BApp)
 open Value
 open BApp
-open import Untyped.Reduction using (_⟶_; _-*→_)
+open import Untyped.Reduction using (_—→_; _—→*_)
 open import Untyped.RenamingSubstitution
-open _⟶_
-open _-*→_
+open _—→_
+open _—→*_
 
 private variable
   n m i nf na : ℕ
@@ -49,167 +50,255 @@ variable
 
 ## Closing substitutions
 
-We consider closing substitutions: substitutions that map variables to closed
-values.
+Closing substitutions are substitutions that map variables to closed values.
 
 ```
-record Subᵥ (σ : Sub n 0) : Set where
+record Closing (σ : Sub n 0) : Set where
   constructor
-    terminates
+    closing
   field
-    run : (v : Fin n) → Value (σ v)
+    lookup₀ : (v : Fin n) → Value (σ v)
 
-open Subᵥ
+open Closing
 ```
 
+Extending a closing substitution.
+
 ```
-extendᵥ : Subᵥ σ → Value M → Subᵥ (extend σ M)
-run (extendᵥ σᵥ VM) zero = VM
-run (extendᵥ σᵥ VM) (suc v) = run σᵥ v
+extend₀ : Closing σ → Value M → Closing (extend σ M)
+lookup₀ (extend₀ σ₀ VM) zero = VM
+lookup₀ (extend₀ σ₀ VM) (suc v) = lookup₀ σ₀ v
 ```
+
 
 ## Open extension of terminating predicate
 
-We extend the termination relation `↓` to open terms with closing substitutions.
-A term must terminate after closing it with an arbitrary substitution.
+We extend the termination predicate `_↓` to open terms. Given an open term `M`,
+we write `⊨ M ↓`, if closing `M` with an arbitrary closing substitution
+terminates.
 
 ```
-record _↓ᴼ (M : n ⊢) : Set where
-  constructor terminates
+record ⊨_↓ (M : n ⊢) : Set where
   field
-    run : ∀ {σ} → Subᵥ σ → sub σ M ↓
+    close↓ : Closing σ → sub σ M ↓
 
-open _↓ᴼ
+open ⊨_↓
 ```
 
-A corresponding extension for `↓b`.
+A corresponding extension for termination with a partially applied built-in
+`_↓[_,_]`.
 
 ```
-record _↓bᴼ (M : n ⊢) (n : ℕ) (m : ℕ): Set where
-  constructor
-    terminates
+record ⊨_↓[_,_] (M : n ⊢) (n : ℕ) (m : ℕ): Set where
   field
-    runᵇ : ∀ {σ} → Subᵥ σ → (sub σ M ↓b) n m
+    close↓ : Closing σ → sub σ M ↓[ n ,  m ]
 
-open _↓bᴼ
+open ⊨_↓[_,_]
 ```
 
-The open extension of built-in termination implies normal termination (any
-partially applied built-in is also a value).
+Open built-in termination implies open termination, since any partially applied
+built-in is also a value.
 
 ```
-↓bᴼ-↓ᴼ : (M ↓bᴼ) n (suc m) → M ↓ᴼ
-run (↓bᴼ-↓ᴼ M↓bᴼ) σᵥ
-  with runᵇ M↓bᴼ σᵥ
-... | terminatesᵇ BN M-*→N = terminates (bApp BN) M-*→N
+⊨↓[,]-⊨↓ :
+    ⊨ M ↓[ n , suc m ]
+ →  ------------------
+    ⊨ M ↓
+close↓ (⊨↓[,]-⊨↓ M↓) σ₀
+  with close↓ M↓ σ₀
+... | terminates _ BN M—→*N = terminates _ (bApp BN) M—→*N
 ```
 
 
 ## Preservation lemmas
 
-Each of the rules of `Pure` preserves `↓ᴼ`.
+Reasoning syntax for termination and builtin-termination.
 
 ```
-force-delay-↓ᴼ :
-    M ↓ᴼ
- →  ------------------
-    force (delay M) ↓ᴼ
-run (force-delay-↓ᴼ M↓) vσ = β-force ∷↓ run M↓ vσ
+module ↓-Reasoning = TerminationReasoning _↓ _∷↓_ Value Value-↓
+module ↓ᵇ-Reasoning n m = TerminationReasoning _↓[ n , suc m ] _∷↓[,]_ (λ M → BApp M n (suc m)) BApp-↓[,]
+```
 
-β-↓ᴼ :
-     M ↓ᴼ
-  →  N ↓ᴼ
+Each of the rules of `Pure` preserves `⊨_↓`, which we prove as separate lemmas.
+
+The case of `force (delay M)` requires one reduction step of `β-force` in
+addition to the reduction steps for `M`.
+
+```
+force-delay-↓ :
+    ⊨ M ↓
+ →  -------------------
+    ⊨ force (delay M) ↓
+close↓ (force-delay-↓ {M = M} ⊨M↓) {σ} σ₀ =
+  begin
+    sub σ (force (delay M))
+                              ≡⟨⟩
+    force (delay (sub σ M))
+                              —→⟨ β-force ⟩
+    sub σ M
+                              ↓⟨ close↓ ⊨M↓ σ₀ ⟩
+  ∎
+  where
+    open ↓-Reasoning
+```
+
+A β-redex first reduces the argument to a value `V`, then uses β reduction,
+which effectively extends the substitution `σ` with `V`. This is again a closing
+substitution, so applying it to the body of the lambda `M` will result in a
+terminating term.
+
+```
+β-↓ :
+    ⊨ M ↓
+  → ⊨ N ↓
   → ------------
-    (ƛ M · N) ↓ᴼ
-run (β-↓ᴼ {M = M} M↓ N↓) {σ = σ} Vσ
-  with run N↓ Vσ
-... | terminates {V = V} VV σN-*→
-  with run M↓ (extendᵥ Vσ VV)
-... | terminates VW σ'M-*→
-  rewrite sym (sub-extend σ M V)
-  = terminates VW (β-ƛ* VV σN-*→ σ'M-*→)
+    ⊨ (ƛ M) · N ↓
+close↓ (β-↓ {M = M} {N = N} ⊨M↓ ⊨N↓) {σ} σ₀
+  with close↓ ⊨N↓ σ₀
+... | terminates V VV σN—→*V =
+  begin
+    sub σ ((ƛ M) · N)
+                                        ≡⟨⟩
+    (ƛ (sub (lifts σ) M)) · sub σ N
+                                        —→*⟨ ξ-·₂* (ƛ _) σN—→*V ⟩
+    (ƛ (sub (lifts σ) M)) · V
+                                        —→⟨ β-ƛ VV ⟩
+    sub (lifts σ) M [ V ]
+                                        ≡⟨ sub-extend σ M V ⟩
+    sub (extend σ V) M
+                                        ↓⟨ close↓ ⊨M↓ (extend₀ σ₀ VV) ⟩
+  ∎
+  where
+    open ↓-Reasoning
 
+```
 
-`-↓ᴼ :
+Some cases are already a value (after substitution), so they require no steps to
+evaluate.
+
+```
+`-↓ :
     (x : Fin n)
  →  -------------
-    (` x) ↓ᴼ
-run (`-↓ᴼ x) vσ = terminates (run vσ x) []
-
-ƛ-↓ᴼ :
-    ---------
-    (ƛ M) ↓ᴼ
-run ƛ-↓ᴼ vσ = terminates (ƛ _) []
-
-delay-↓ᴼ :
-    -------------
-    delay M ↓ᴼ
-run delay-↓ᴼ vσ = terminates (delay _) []
-
-con-↓ᴼ :
-    -------------
-    con {n = n} c ↓ᴼ
-run con-↓ᴼ vσ = terminates (con _) []
+    ⊨ (` x) ↓
+close↓ (`-↓ x) σ₀ = terminates _ (lookup₀ σ₀ x) []
 ```
 
-Preservation across constructors requires an additional lemma.
+```
+ƛ-↓ :
+    ---------
+    ⊨ ƛ M ↓
+close↓ ƛ-↓ σ₀ = terminates _ (ƛ _) []
+```
+
+```
+delay-↓ :
+    -------------
+    ⊨ delay M ↓
+close↓ delay-↓ σ₀ = terminates _ (delay _) []
+```
+
+```
+con-↓ :
+    -------------
+    ⊨ con {n = n} c ↓
+close↓ con-↓ σ₀ = terminates _ (con _) []
+```
+
+Preservation across constructors requires an additional lemma which states that
+any reduction sequence that terminates with a value, must be a `constr` value.
 
 ```
 constr↓constr :
     Value V
- →  constr i Ms -*→ V
+ →  constr i Ms —→* V
  →  ------------------------
     ∃ λ Vs → V ≡ constr i Vs
 constr↓constr v [] = _ , refl
-constr↓constr v (ξ-constr-here x ∷ L-*→V)
-  with constr↓constr v L-*→V
+constr↓constr v (ξ-constr-here x ∷ L—→*V)
+  with constr↓constr v L—→*V
 ... | _ , refl = _ , refl
-constr↓constr v (ξ-constr-there _ _ ∷ L-*→V)
-  with constr↓constr v L-*→V
+constr↓constr v (ξ-constr-there _ _ ∷ L—→*V)
+  with constr↓constr v L—→*V
 ... | _ , refl = _ , refl
 constr↓constr (bApp ()) (E-constr-here ∷ [])
 constr↓constr (bApp ()) (E-constr-there _ _ ∷ [])
 
 
-constr-↓ᴼ :
-    All _↓ᴼ Ms
- →  --------------
-    constr i Ms ↓ᴼ
-run (constr-↓ᴼ []) vσ = terminates (constr _ _ []) []
-run (constr-↓ᴼ {i = i} (M↓ ∷ Ms↓)) vσ
-  with run M↓ vσ | run (constr-↓ᴼ {i = i} Ms↓) vσ
-...  | terminates V σM-*→  | terminates W constr-*→
-  with constr↓constr W constr-*→ | W
-... | _ , refl | constr _ _ Vs = terminates
-                                   (constr _ _ (V ∷ Vs))
-                                   (-*→-trans (ξ-constr-here* σM-*→) (ξ-constr-there* V constr-*→))
+constr-↓ :
+    All ⊨_↓ Ms
+ →  ---------------
+    ⊨ constr i Ms ↓
+close↓ (constr-↓ []) σ₀ = terminates _ (constr _ _ []) []
+close↓ (constr-↓ {Ms = M ∷ Ms} {i = i} (M↓ ∷ Ms↓)) {σ = σ} σ₀
+  with close↓ M↓ σ₀            | close↓ (constr-↓ {i = i} Ms↓) σ₀
+...  | terminates V VV σM—→* | terminates W VW constr—→*
+  with constr↓constr VW constr—→* | VW
+...  | _ , refl                  | constr _ Vs VVs =
+  begin
+    sub σ (constr i (M ∷ Ms))
+                                        ≡⟨⟩
+    constr i (sub σ M ∷ subList σ Ms)
+                                        —→*⟨ ξ-constr-here* σM—→* ⟩
+    constr i (V ∷ subList σ Ms)
+                                        —→*⟨ ξ-constr-there* VV constr—→* ⟩
+    constr i (V ∷ Vs)
+                                        ᵥ⟨ constr _ _ (VV ∷ VVs) ⟩
+  ∎
+  where
+    open ↓-Reasoning
 ```
 
-All rules of `PBApp` preserve `↓bᴼ`.
+Similarly, all rules of `PBApp` preserve `⊨_↓[_,_]`.
 
 ```
-builtin-↓ᴼ :
+builtin-↓ :
     (b : Builtin)
- →  --------------------------------------------------------------
-    ((builtin {n} b) ↓bᴼ) (fv (signature b)) (args♯ (signature b))
-runᵇ (builtin-↓ᴼ b) σᵥ = terminatesᵇ (builtin b) []
+ →  -----------------------------------------------------------
+    ⊨ builtin {n} b ↓[ fv (signature b) , args♯ (signature b) ]
+close↓ (builtin-↓ b) σ₀ = terminates _ (builtin b) []
+```
+```
+force-↓ :
+     ⊨ M ↓[ suc n , suc m ]
+  →  ------------------------
+     ⊨ force M ↓[ n , suc m ]
+close↓ (force-↓ {M = M} {n = n} {m = m} M↓) {σ} σ₀
+  with close↓ M↓ σ₀
+... | terminates B BN σM—→*N =
+  begin
+    sub σ (force M)
+                       ≡⟨⟩
+    force (sub σ M)
+                       —→*⟨ ξ-force* σM—→*N ⟩
+    force B
+                       ᵥ⟨ force BN ⟩
+  ∎
+  where
+    open ↓ᵇ-Reasoning n m
+```
 
-force-↓ᴼ :
-     (M ↓bᴼ) (suc n) (suc m)
-  →  --------------------------
-     (force M ↓bᴼ) n (suc m)
-runᵇ (force-↓ᴼ M↓bᴼ) σᵥ
-  with runᵇ M↓bᴼ σᵥ
-... | terminatesᵇ BN σM-*→N = terminatesᵇ (force BN) (ξ-force* σM-*→N)
-
-·-↓ᴼ :
-    (M ↓bᴼ) zero (suc (suc m))
- →  N ↓ᴼ
+```
+·-↓ :
+    ⊨ M ↓[ 0 , suc (suc m)]
+ →  ⊨ N ↓
  →  -----------------------
-    ((M · N) ↓bᴼ) zero (suc m)
-runᵇ (·-↓ᴼ M↓bᴼ N↓ᴼ) σᵥ
-  with runᵇ M↓bᴼ σᵥ | run N↓ᴼ σᵥ
-... | terminatesᵇ BM σM-*→ | terminates VN σN-*→ = terminatesᵇ (BM · VN) (-*→-trans (ξ-·₁* σM-*→) (ξ-·₂* (bApp BM) σN-*→))
+    ⊨ M · N ↓[ 0 , suc m ]
+close↓ (·-↓ {M = M} {m = m} {N = N} M↓ N↓) {σ} σ₀
+  with close↓ M↓ σ₀ | close↓ N↓ σ₀
+... | terminates B BB σM—→* | terminates V VV σN—→* =
+  begin
+    sub σ (M · N)
+                            ≡⟨⟩
+    sub σ M · sub σ N
+                            —→*⟨ ξ-·₁* σM—→* ⟩
+    B · sub σ N
+                            —→*⟨ ξ-·₂* (bApp BB) σN—→* ⟩
+    B · V
+                            ᵥ⟨ BB · VV ⟩
+  ∎
+  where
+    open ↓ᵇ-Reasoning 0 m
 ```
 
 ## Soundness
@@ -217,25 +306,25 @@ runᵇ (·-↓ᴼ M↓bᴼ N↓ᴼ) σᵥ
 The soundness proof is by induction using the preservation lemmas.
 
 ```
-Pure-↓ᴼ  : Pure M → M ↓ᴼ
-PBApp-↓ᴼ : PBApp M n (suc m) → (M ↓bᴼ) n (suc m)
-Pure-↓ᴼ* : All Pure Ms → All _↓ᴼ Ms
+Pure-↓  : Pure M → ⊨ M ↓
+PBApp-↓ : PBApp M n (suc m) → ⊨ M ↓[ n , suc m ]
+Pure-↓* : All Pure Ms → All ⊨_↓ Ms
 
-Pure-↓ᴼ (force-delay PM) = force-delay-↓ᴼ (Pure-↓ᴼ PM)
-Pure-↓ᴼ (β-redex PM PN)  = β-↓ᴼ (Pure-↓ᴼ PM) (Pure-↓ᴼ PN)
-Pure-↓ᴼ (` v)            = `-↓ᴼ v
-Pure-↓ᴼ (constr i PMs)   = constr-↓ᴼ (Pure-↓ᴼ* PMs)
-Pure-↓ᴼ (bApp-force b)   = ↓bᴼ-↓ᴼ (PBApp-↓ᴼ b)
-Pure-↓ᴼ (bApp-· b)       = ↓bᴼ-↓ᴼ (PBApp-↓ᴼ b)
-Pure-↓ᴼ (bApp-builtin b) = ↓bᴼ-↓ᴼ (PBApp-↓ᴼ b)
-Pure-↓ᴼ (delay M)        = delay-↓ᴼ
-Pure-↓ᴼ (ƛ M)            = ƛ-↓ᴼ
-Pure-↓ᴼ (con c)          = con-↓ᴼ
+Pure-↓ (force-delay PM) = force-delay-↓ (Pure-↓ PM)
+Pure-↓ (β-redex PM PN)  = β-↓ (Pure-↓ PM) (Pure-↓ PN)
+Pure-↓ (` v)            = `-↓ v
+Pure-↓ (constr i PMs)   = constr-↓ (Pure-↓* PMs)
+Pure-↓ (bApp-force b)   = ⊨↓[,]-⊨↓ (PBApp-↓ b)
+Pure-↓ (bApp-· b)       = ⊨↓[,]-⊨↓ (PBApp-↓ b)
+Pure-↓ (bApp-builtin b) = ⊨↓[,]-⊨↓ (PBApp-↓ b)
+Pure-↓ (delay M)        = delay-↓
+Pure-↓ (ƛ M)            = ƛ-↓
+Pure-↓ (con c)          = con-↓
 
-PBApp-↓ᴼ (builtin b) = builtin-↓ᴼ b
-PBApp-↓ᴼ (force M) = force-↓ᴼ (PBApp-↓ᴼ M)
-PBApp-↓ᴼ (M · N) = ·-↓ᴼ (PBApp-↓ᴼ M) (Pure-↓ᴼ N)
+PBApp-↓ (builtin b) = builtin-↓ b
+PBApp-↓ (force M)   = force-↓ (PBApp-↓ M)
+PBApp-↓ (M · N)     = ·-↓ (PBApp-↓ M) (Pure-↓ N)
 
-Pure-↓ᴼ* [] = []
-Pure-↓ᴼ* (PM ∷ PMs) = Pure-↓ᴼ PM ∷ Pure-↓ᴼ* PMs
+Pure-↓* [] = []
+Pure-↓* (PM ∷ PMs) = Pure-↓ PM ∷ Pure-↓* PMs
 ```
