@@ -3,11 +3,35 @@
 # Provides `pkgs` with project overlays and workarounds.
 import inputs.nixpkgs {
   inherit system;
-  config = inputs.haskell-nix.config;
+  config = inputs.haskell-nix.config // {
+    # plutus-cert declares no license, which haskell.nix maps to a license that
+    # nixpkgs treats as unfree, so nixpkgs refuses to evaluate it. Allow just
+    # that package rather than all unfree packages.
+    allowUnfreePredicate = pkg:
+      let name = inputs.nixpkgs.lib.getName pkg;
+      in name == "plutus-cert" || inputs.nixpkgs.lib.hasPrefix "plutus-cert-" name;
+  };
   overlays = [
     inputs.iohk-nix.overlays.crypto
     inputs.iohk-nix.overlays.cardano-lib
-    inputs.haskell-nix.overlay
+    # haskell.nix's overlay, with a patched iserv-proxy. On Windows, Template
+    # Haskell runs in iserv-proxy-interpreter under wine, whose runtime linker
+    # can only find C runtime functions that the CRT DLLs export or that are
+    # in iserv-proxy's symbol table. MinGW-w64 provides some functions only
+    # as static members of its import libraries, and loading Win32 and time
+    # fails because these are missing: `sincos` (from GCC merging sin and
+    # cos calls), `__tzname` and `__timezone`. The patch adds them. Remove
+    # this once haskell.nix's iserv-proxy lists them.
+    (import "${inputs.haskell-nix}/overlays" {
+      sources = inputs.haskell-nix.inputs // {
+        self = inputs.haskell-nix;
+        iserv-proxy = inputs.nixpkgs.legacyPackages.${system}.applyPatches {
+          name = "iserv-proxy-src";
+          src = inputs.haskell-nix.inputs.iserv-proxy;
+          patches = [ ./patches/iserv-proxy-windows-crt-statics.patch ];
+        };
+      };
+    }).combined
     inputs.iohk-nix.overlays.haskell-nix-crypto
     inputs.iohk-nix.overlays.haskell-nix-extra
 

@@ -27,6 +27,7 @@ let
           }];
         };
         ghc912.compiler-nix-name = "ghc912";
+        ghc914.compiler-nix-name = "ghc914";
         ghc96-coverage.modules = [{
           packages.plutus-metatheory.doCoverage = true;
           packages.plutus-core.doCoverage = true;
