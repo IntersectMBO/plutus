@@ -284,7 +284,7 @@ close↓ (force-↓ {M = M} {n = n} {m = m} M↓) {σ} σ₀
                        ᵥ⟨ force BN ⟩
   ∎
   where
-    open ↓[,]-Reasoning n m
+    open ↓[,]-Reasoning _ _
 ```
 
 ```
@@ -307,16 +307,15 @@ close↓ (·-↓ {M = M} {m = m} {N = N} M↓ N↓) {σ} σ₀
                             ᵥ⟨ BB · VV ⟩
   ∎
   where
-    open ↓[,]-Reasoning 0 m
+    open ↓[,]-Reasoning _ _
 ```
 
 ## Soundness
 
 The soundness property states that each term that is `Pure` (or `PBApp`)
-terminates, given a closing substitution.
+terminates, after closing it with a substitution.
 
-The proof is with induction on the predicate derivations using the preservation
-lemmas.
+The proof is by induction on the derivations, using the preservation lemmas.
 
 ```
 Pure-↓  : Pure M → ⊨ M ↓

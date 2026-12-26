@@ -43,7 +43,15 @@ private variable
 ```
 ## Saturation
 
-A term `M` is in `PBApp M nf na` when it is built-in application (forced or
+This formalises the compiler's purity analysis, which finds terms that are
+guaranteed to terminate at run-time.
+
+A term `M` is `Pure` if it is of one of several syntactic forms. For example, a
+lambda `ƛ N` is pure because it is a value. If `M` is pure, then so is `force
+(delay M)`, because it will do one extra reduction. A variable `` ` x `` is also
+pure, because a variable can only be a value at run-time.
+
+A term `M` is `PBApp M nf na` when it is a built-in application (forced or
 applied to `Pure` terms), that still expects `nf` forces and `na` pure
 arguments. Note that this differs from `PBApp` in `Semantics.Value`, which
 requires `Value` arguments.
@@ -126,7 +134,9 @@ data PBApp where
 
 ## Basic properties
 
-`PBApp`'s term argument determines the two counters.
+`PBApp`'s term argument determines the amount of expected forces and
+applications.
+
 ```
 PBApp-determines₁ : PBApp M m n → PBApp M m' n' → m ≡ m'
 PBApp-determines₁ (builtin b) (builtin b₁) = refl
