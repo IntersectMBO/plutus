@@ -366,8 +366,12 @@ BApp-↓[,] BM = terminates _ BM []
 ```
 
 
-```
+## Reasoning syntax
 
+Syntax for multi-step reasoning with `-→*`. Allows small steps and equality
+proofs too.
+
+```
 module —→*-Reasoning where
 
   open import Relation.Binary.Reasoning.Syntax
@@ -386,7 +390,15 @@ module —→*-Reasoning where
   open ⟶-syntax {R = _—→_} _—→*_ _—→*_ _∷_ public
   open end-syntax _—→*_ stop public
   open ≡-syntax _—→*_ step public
+```
 
+Syntax for termination (`_↓` or `_↓[_,_]`). Its use is similar to the above
+multi-step reasoning, but since it's not a binary relation, it doesn't reuse
+Reasoning modules from stdlib.
+
+This is module is parametrised, so it can be used for both `_↓` and `_↓[_,_]`.
+
+```
 module TerminationReasoning
   (_↓ : 0 ⊢ → Set)
   (_∷↓_ : ∀ {M N} → M —→ N → N ↓ → M ↓)
@@ -404,7 +416,9 @@ module TerminationReasoning
   infix 3 _∎
   infix 3 _ᵥ⟨_⟩
   infix 3 _↓⟨_⟩
+```
 
+```
   begin_ : M ↓ → M ↓
   begin_ M↓ = M↓
 
@@ -425,16 +439,50 @@ module TerminationReasoning
     _
        —→*⟨ L—→*N ⟩
     N↓
+```
 
+The last reasoning step is of the form `M ᵥ⟨ P ⟩` or `M ↓⟨ Q ⟩`, where `P`
+proves that `M` is a value, or `Q` proves that M terminates.
 
-  -- Ending
-
+```
   _ᵥ⟨_⟩ : (M : 0 ⊢) → Value M → M ↓
   _ ᵥ⟨ VM ⟩ = Value-↓ VM
 
   _↓⟨_⟩ : (M : 0 ⊢) → M ↓ → M ↓
   _ ↓⟨ M↓ ⟩ = M↓
+```
 
+The `∎` symbol is cosmetic, for familiarity with existing reasoning syntax.
+
+```
   _∎ : M ↓ → M ↓
   M↓ ∎ = M↓
 ```
+
+
+
+## Reasoning syntax for `_↓`
+
+```
+module ↓-Reasoning =
+  TerminationReasoning
+    _↓
+    _∷↓_
+    Value
+    Value-↓
+```
+
+## Reasoning syntax for `_↓[_,_]`
+
+This module is to be applied to the remaining number of forces and arguments of
+the builtin.
+
+```
+module ↓[,]-Reasoning n m =
+  TerminationReasoning
+    _↓[ n , suc m ]
+    _∷↓[,]_
+    (λ M → BApp M n (suc m))
+    BApp-↓[,]
+```
+

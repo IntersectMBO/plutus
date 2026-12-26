@@ -62,7 +62,9 @@ record Closing (σ : Sub n 0) : Set where
 open Closing
 ```
 
-Extending a closing substitution.
+The field `lookup₀` maps variables to their `Value` proof.
+
+A closing substitution can be extended with a `Value`.
 
 ```
 extend₀ : Closing σ → Value M → Closing (extend σ M)
@@ -74,7 +76,7 @@ lookup₀ (extend₀ σ₀ VM) (suc v) = lookup₀ σ₀ v
 ## Open extension of terminating predicate
 
 We extend the termination predicate `_↓` to open terms. Given an open term `M`,
-we write `⊨ M ↓`, if closing `M` with an arbitrary closing substitution
+we write `⊨ M ↓`, when closing `M` with an arbitrary closing substitution
 terminates.
 
 ```
@@ -112,23 +114,25 @@ close↓ (⊨↓[,]-⊨↓ M↓) σ₀
 
 ## Preservation lemmas
 
-Reasoning syntax for termination and builtin-termination.
-
-```
-module ↓-Reasoning = TerminationReasoning _↓ _∷↓_ Value Value-↓
-module ↓ᵇ-Reasoning n m = TerminationReasoning _↓[ n , suc m ] _∷↓[,]_ (λ M → BApp M n (suc m)) BApp-↓[,]
-```
-
 Each of the rules of `Pure` preserves `⊨_↓`, which we prove as separate lemmas.
 
-The case of `force (delay M)` requires one reduction step of `β-force` in
-addition to the reduction steps for `M`.
+For example, consider the `force-delay` constructor of `Pure`.
+
+```text
+force-delay :
+    Pure M
+ →  ----------------------
+    Pure (force (delay M))
+```
+
+Its corresponding preservation lemma is as follows.
 
 ```
 force-delay-↓ :
     ⊨ M ↓
  →  -------------------
     ⊨ force (delay M) ↓
+
 close↓ (force-delay-↓ {M = M} ⊨M↓) {σ} σ₀ =
   begin
     sub σ (force (delay M))
@@ -142,18 +146,22 @@ close↓ (force-delay-↓ {M = M} ⊨M↓) {σ} σ₀ =
     open ↓-Reasoning
 ```
 
-A β-redex first reduces the argument to a value `V`, then uses β reduction,
+The case of `force (delay M)` requires one reduction step of `β-force` in
+addition to the reduction steps for `M`.
+
+
+The `β-redex` first reduces the argument to a value `V`, then uses β reduction,
 which effectively extends the substitution `σ` with `V`. This is again a closing
 substitution, so applying it to the body of the lambda `M` will result in a
 terminating term.
 
 ```
-β-↓ :
+β-redex-↓ :
     ⊨ M ↓
   → ⊨ N ↓
   → ------------
     ⊨ (ƛ M) · N ↓
-close↓ (β-↓ {M = M} {N = N} ⊨M↓ ⊨N↓) {σ} σ₀
+close↓ (β-redex-↓ {M = M} {N = N} ⊨M↓ ⊨N↓) {σ} σ₀
   with close↓ ⊨N↓ σ₀
 ... | terminates V VV σN—→*V =
   begin
@@ -173,8 +181,7 @@ close↓ (β-↓ {M = M} {N = N} ⊨M↓ ⊨N↓) {σ} σ₀
 
 ```
 
-Some cases are already a value (after substitution), so they require no steps to
-evaluate.
+Some cases are already a value after substitution, so they require no steps.
 
 ```
 `-↓ :
@@ -223,8 +230,9 @@ constr↓constr v (ξ-constr-there _ _ ∷ L—→*V)
 ... | _ , refl = _ , refl
 constr↓constr (bApp ()) (E-constr-here ∷ [])
 constr↓constr (bApp ()) (E-constr-there _ _ ∷ [])
+```
 
-
+```
 constr-↓ :
     All ⊨_↓ Ms
  →  ---------------
@@ -258,6 +266,7 @@ builtin-↓ :
     ⊨ builtin {n} b ↓[ fv (signature b) , args♯ (signature b) ]
 close↓ (builtin-↓ b) σ₀ = terminates _ (builtin b) []
 ```
+
 ```
 force-↓ :
      ⊨ M ↓[ suc n , suc m ]
@@ -275,7 +284,7 @@ close↓ (force-↓ {M = M} {n = n} {m = m} M↓) {σ} σ₀
                        ᵥ⟨ force BN ⟩
   ∎
   where
-    open ↓ᵇ-Reasoning n m
+    open ↓[,]-Reasoning n m
 ```
 
 ```
@@ -298,12 +307,16 @@ close↓ (·-↓ {M = M} {m = m} {N = N} M↓ N↓) {σ} σ₀
                             ᵥ⟨ BB · VV ⟩
   ∎
   where
-    open ↓ᵇ-Reasoning 0 m
+    open ↓[,]-Reasoning 0 m
 ```
 
 ## Soundness
 
-The soundness proof is by induction using the preservation lemmas.
+The soundness property states that each term that is `Pure` (or `PBApp`)
+terminates, given a closing substitution.
+
+The proof is with induction on the predicate derivations using the preservation
+lemmas.
 
 ```
 Pure-↓  : Pure M → ⊨ M ↓
@@ -311,7 +324,7 @@ PBApp-↓ : PBApp M n (suc m) → ⊨ M ↓[ n , suc m ]
 Pure-↓* : All Pure Ms → All ⊨_↓ Ms
 
 Pure-↓ (force-delay PM) = force-delay-↓ (Pure-↓ PM)
-Pure-↓ (β-redex PM PN)  = β-↓ (Pure-↓ PM) (Pure-↓ PN)
+Pure-↓ (β-redex PM PN)  = β-redex-↓ (Pure-↓ PM) (Pure-↓ PN)
 Pure-↓ (` v)            = `-↓ v
 Pure-↓ (constr i PMs)   = constr-↓ (Pure-↓* PMs)
 Pure-↓ (bApp-force b)   = ⊨↓[,]-⊨↓ (PBApp-↓ b)
