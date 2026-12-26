@@ -1,4 +1,5 @@
 {-# LANGUAGE PatternSynonyms #-}
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE ViewPatterns #-}
 
 {-| This module mirrors 'PlutusIR.Transform.EvaluateBuiltins', adapted for UPLC's
@@ -50,11 +51,12 @@ evaluateBuiltins preserveLogging binfo costModel =
       :: BuiltinRuntime (Term name uni fun ())
       -> AppCtx name uni fun a
       -> Maybe (Term name uni fun ())
-    eval (BuiltinCostedResult _ getFXs) AppCtxEnd =
-      case getFXs of
-        BuiltinSuccess y -> Just y
-        BuiltinSuccessWithLogs _ y -> if preserveLogging then Nothing else Just y
-        BuiltinFailure {} -> Nothing
+    eval (BuiltinExpectFinalArgument finish) (AppCtxTerm _ arg AppCtxEnd)
+      | isPure (binfo ^. biSemanticsVariant) arg
+      , (# _, result #) <- finish (void arg) = case result of
+          BuiltinSuccess y -> Just y
+          BuiltinSuccessWithLogs _ y -> if preserveLogging then Nothing else Just y
+          BuiltinFailure {} -> Nothing
     -- See Note [Evaluating builtins with impure arguments] in PlutusIR.Transform.EvaluateBuiltins
     eval (BuiltinExpectArgument toRuntime) (AppCtxTerm _ arg ctx)
       | isPure (binfo ^. biSemanticsVariant) arg =

@@ -1,4 +1,3 @@
--- editorconfig-checker-disable-file
 {-# LANGUAGE DeriveAnyClass #-}
 {-# LANGUAGE ExistentialQuantification #-}
 {-# LANGUAGE FlexibleInstances #-}
@@ -8,6 +7,8 @@
 {-# LANGUAGE RankNTypes #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+-- editorconfig-checker-disable-file
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 -- | The CK machine.
@@ -265,30 +266,9 @@ FrameCase cs : stack <| e = case e of
 transferConstantSpine :: Spine (Some (ValueOf uni)) -> Context uni fun -> Context uni fun
 transferConstantSpine args ctx = foldr ((:) . FrameAwaitFunValue . VCon) ctx args
 
-{-| Take a possibly partial builtin application and
-
-- either create a 'CkValue' by evaluating the application if it's saturated (emitting logs, if
-   any, along the way), potentially failing evaluation
-- or create a partial builtin application otherwise
-
-and proceed with the returning phase of the CK machine. -}
-evalBuiltinApp
-  :: Context uni fun
-  -> Term TyName Name uni fun ()
-  -> BuiltinRuntime (CkValue uni fun)
-  -> CkM uni fun s (Term TyName Name uni fun ())
-evalBuiltinApp stack term runtime = case runtime of
-  BuiltinCostedResult _ getFXs -> case getFXs of
-    BuiltinSuccess y -> stack <| y
-    BuiltinSuccessWithLogs logs y -> emitCkM logs *> (stack <| y)
-    BuiltinFailure logs err -> emitCkM logs *> throwBuiltinErrorWithCause term err
-  _ -> stack <| VBuiltin term runtime
-
 {-| Instantiate a term with a type and proceed.
 In case of 'TyAbs' just ignore the type. Otherwise check if the term is builtin application
-expecting a type argument, in which case either calculate the builtin application or stick a
-'TyInst' on top of its 'Term' representation depending on whether the application is saturated or
-not. In any other case, fail. -}
+expecting a type argument, in which case return the partial application with a 'TyInst'. In any other case, fail. -}
 instantiateEvaluate
   :: Context uni fun
   -> Type TyName uni ()
@@ -300,10 +280,7 @@ instantiateEvaluate stack ty (VTyAbs tn _k body) =
 instantiateEvaluate stack ty (VBuiltin term runtime) = do
   let term' = TyInst () term ty
   case runtime of
-    -- We allow a type argument to appear last in the type of a built-in function,
-    -- otherwise we could just assemble a 'VBuiltin' without trying to evaluate the
-    -- application.
-    BuiltinExpectForce runtime' -> evalBuiltinApp stack term' runtime'
+    BuiltinExpectForce runtime' -> stack <| VBuiltin term' runtime'
     _ -> throwErrorWithCause (StructuralError BuiltinTermArgumentExpectedMachineError) term'
 instantiateEvaluate _ _ val =
   throwErrorWithCause (StructuralError NonPolymorphicInstantiationMachineError) $ ckValueToTerm val
@@ -326,9 +303,13 @@ applyEvaluate stack (VBuiltin term runtime) arg = do
   case runtime of
     -- It's only possible to apply a builtin application if the builtin expects a term
     -- argument next.
-    BuiltinExpectArgument f -> do
-      evalBuiltinApp stack term' $ f arg
-    _ ->
+    BuiltinExpectArgument f -> stack <| VBuiltin term' (f arg)
+    BuiltinExpectFinalArgument f -> case f arg of
+      (# _, result #) -> case result of
+        BuiltinSuccess y -> stack <| y
+        BuiltinSuccessWithLogs logs y -> emitCkM logs *> (stack <| y)
+        BuiltinFailure logs err -> emitCkM logs *> throwBuiltinErrorWithCause term' err
+    BuiltinExpectForce {} ->
       throwErrorWithCause (StructuralError UnexpectedBuiltinTermArgumentMachineError) term'
 applyEvaluate _ val _ =
   throwErrorWithCause (StructuralError NonFunctionalApplicationMachineError) $ ckValueToTerm val
