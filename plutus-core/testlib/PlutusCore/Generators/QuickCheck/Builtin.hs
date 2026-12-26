@@ -266,6 +266,7 @@ instance ArbitraryBuiltin Data where
         ]
   shrinkBuiltin (B b) = pureIfNull (I 0) . map B $ shrinkBuiltin b
   shrinkBuiltin (I i) = map I $ shrinkBuiltin i
+  shrinkBuiltin (V v) = pureIfNull (I 0) . map V $ shrinkBuiltin v
 
 instance Arbitrary Data where
   arbitrary = arbitraryBuiltin

@@ -122,6 +122,7 @@ let
             plutus-benchmark.components.tests.validation-tests.testFlags = [ "--no-create" ];
             plutus-conformance.components.tests.agda-conformance.testFlags = [ "--no-create" ];
             plutus-conformance.components.tests.haskell-conformance.testFlags = [ "--no-create" ];
+            plutus-conformance.components.tests.haskell-native-value-conformance.testFlags = [ "--no-create" ];
             plutus-conformance.components.tests.haskell-steppable-conformance.testFlags = [ "--no-create" ];
             plutus-core.components.tests.plutus-core-test.testFlags = [ "--no-create" ];
             plutus-core.components.tests.plutus-ir-test.testFlags = [ "--no-create" ];

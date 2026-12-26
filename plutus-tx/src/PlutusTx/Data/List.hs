@@ -64,6 +64,7 @@ import PlutusTx.Builtins qualified as B
 import PlutusTx.Builtins.Internal (BuiltinList)
 import PlutusTx.Builtins.Internal qualified as BI
 import PlutusTx.IsData.Class (FromData (..), ToData (..), UnsafeFromData (..))
+import PlutusTx.IsData.Match (matchDataMaybe)
 import PlutusTx.Lift (makeLift)
 import PlutusTx.Prelude
   ( Bool (..)
@@ -107,7 +108,7 @@ instance ToData (List a) where
 instance FromData (List a) where
   {-# INLINEABLE fromBuiltinData #-}
   fromBuiltinData d =
-    B.matchData'
+    matchDataMaybe
       d
       (\_ _ -> Nothing)
       (\_ -> Nothing)

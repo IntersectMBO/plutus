@@ -88,6 +88,8 @@ copyData =
     List l -> List (map copyData l)
     I n -> I $ copyInteger n
     B b -> B $ copyByteString b
+    -- The samples contain no V, so its keys are shared rather than rebuilt.
+    V v -> V v
 {-# OPAQUE copyData #-}
 
 pairWith :: (a -> b) -> [a] -> [(a, b)]

@@ -44,9 +44,10 @@ import Data.Text qualified as Text
 import Data.Text.Encoding (decodeUtf8)
 import PlutusCore
 import PlutusCore.Builtin (typeOfBuiltinFunction)
-import PlutusCore.Data
+import PlutusCore.Data as Data
 import PlutusCore.Default
 import PlutusCore.Generators.NEAT.Common
+import PlutusCore.Value qualified as Value
 import Text.Printf
 
 import PlutusCore.Generators.NEAT.Type
@@ -118,7 +119,8 @@ data TermConstantG
   | TmDataG Data
   deriving stock (Show, Eq)
 
-deriveEnumerable ''Data
+instance Enumerable Data where
+  enumerate = datatype [c2 Data.Constr, c1 Map, c1 List, c1 I, c1 B, c0 (V Value.empty)]
 
 deriveEnumerable ''TermConstantG
 

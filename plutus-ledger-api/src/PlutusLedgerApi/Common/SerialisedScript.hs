@@ -8,6 +8,8 @@
 module PlutusLedgerApi.Common.SerialisedScript
   ( SerialisedScript
   , serialiseCompiledCode
+  , serialiseCompiledCodeForVersion
+  , checkCompiledCodeVersion
   , serialiseUPLC
   , uncheckedDeserialiseUPLC
   , scriptCBORDecoder
@@ -23,7 +25,12 @@ module PlutusLedgerApi.Common.SerialisedScript
   ) where
 
 import PlutusCore
-import PlutusCore.Default (decodeDefaultUniValue, defaultUniSize)
+import PlutusCore.Default
+  ( BuiltinSemanticsVariant (DefaultFunSemanticsVariantH)
+  , decodeDefaultUniValue
+  , decodeDefaultUniValueWithValues
+  , defaultUniSize
+  )
 import PlutusLedgerApi.Common.Versions
 import PlutusTx.Code
 import UntypedPlutusCore qualified as UPLC
@@ -139,12 +146,27 @@ from CBOR's ability to self-describe its format.
 {-| Turns a program which was compiled using the \'PlutusTx\' toolchain into
 a binary format that is understood by the network and can be stored on-chain. -}
 serialiseCompiledCode :: forall a. CompiledCode a -> SerialisedScript
-serialiseCompiledCode =
-  -- MAYBE: Instead of this `serialiseUPLC . toNameLess` we could instead
-  -- call `serialise(coerce @(Prog ND) @(Prog FND))` which, despite violating momentarily the
-  -- invariant `fnd.name==fakeName`, would be faster.
-  serialiseUPLC . toNameless . getPlcNoAnn
+serialiseCompiledCode = serialiseCompiledCodeForVersion PlutusV4
+
+checkCompiledCodeVersion :: PlutusLedgerLanguage -> CompiledCode a -> Either String ()
+checkCompiledCodeVersion lang code = case getBuildSemantics code of
+  CompiledWith variant
+    | lang == PlutusV5 && variant /= DefaultFunSemanticsVariantH ->
+        Left "PlutusV5 requires -fplugin-opt Plinth.Plugin:builtin-semantics-variant=H"
+    | lang /= PlutusV5 && variant == DefaultFunSemanticsVariantH ->
+        Left "Builtin semantics H requires PlutusV5"
+  _ -> Right ()
+
+serialiseCompiledCodeForVersion :: PlutusLedgerLanguage -> CompiledCode a -> SerialisedScript
+serialiseCompiledCodeForVersion lang code =
+  case checkCompiledCodeVersion lang code of
+    Left err -> error err
+    Right () -> serialiseUPLC (toNameless (getPlcNoAnn code))
   where
+    -- MAYBE: Instead of this `serialiseUPLC . toNameLess` we could instead
+    -- call `serialise(coerce @(Prog ND) @(Prog FND))` which, despite violating momentarily the
+    -- invariant `fnd.name==fakeName`, would be faster.
+
     toNameless
       :: UPLC.Program UPLC.NamedDeBruijn DefaultUni DefaultFun ()
       -> UPLC.Program UPLC.DeBruijn DefaultUni DefaultFun ()
@@ -199,7 +221,11 @@ scriptCBORDecoder
 scriptCBORDecoder ll pv =
   -- See Note [New builtins/language versions and protocol versions]
   let availableBuiltins = builtinsAvailableIn ll pv
-      flatDecoder = UPLC.decodeProgram decodeDefaultUniValue checkConstant checkBuiltin checkConstr
+      decodeConstant uni
+        | ll == PlutusV5 && pv >= ledgerLanguageIntroducedIn PlutusV5 =
+            decodeDefaultUniValueWithValues uni
+        | otherwise = decodeDefaultUniValue uni
+      flatDecoder = UPLC.decodeProgram decodeConstant checkConstant checkBuiltin checkConstr
 
       checkConstant (SomeTypeIn uni)
         | defaultUniSize uni <= maxHeaderSize = Nothing

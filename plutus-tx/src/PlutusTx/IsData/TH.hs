@@ -34,6 +34,7 @@ import PlutusTx.Builtins.Internal qualified as BI
 import PlutusTx.Eq qualified as PlutusTx
 import PlutusTx.ErrorCodes (reconstructCaseError)
 import PlutusTx.IsData.Class (FromData (..), ToData (..), UnsafeFromData (..))
+import PlutusTx.IsData.Match (matchDataMaybe)
 import PlutusTx.Trace (traceError)
 
 import Prelude
@@ -189,7 +190,7 @@ fromDataClause indexedCons = do
         [|
           -- See Note [Bang patterns in TH quotes]
           let constrFun $(TH.bangP $ TH.varP indexName) $(TH.bangP $ TH.varP argsName) = $kase
-           in matchData'
+           in matchDataMaybe
                 $(TH.varE dName)
                 constrFun
                 (const Nothing)
@@ -221,7 +222,7 @@ fromDataListClause
           [|
             -- See Note [Bang patterns in TH quotes]
             let constrFun $(TH.bangP $ TH.varP argsName) = $kase
-             in matchData'
+             in matchDataMaybe
                   $(TH.varE dName)
                   (const $ const Nothing)
                   (const Nothing)

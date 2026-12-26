@@ -15,7 +15,10 @@ import Data.ByteString.Lazy qualified as LBS
 import Data.ByteString.Short qualified as BS
 import Data.Text (Text)
 import Data.Text.Encoding (decodeUtf8)
-import PlutusLedgerApi.Common.SerialisedScript (serialiseCompiledCode)
+import PlutusLedgerApi.Common.SerialisedScript
+  ( checkCompiledCodeVersion
+  , serialiseCompiledCodeForVersion
+  )
 import PlutusLedgerApi.Common.Versions (PlutusLedgerLanguage (..))
 import PlutusTx.Code (CompiledCode)
 
@@ -60,11 +63,12 @@ compiledCodeEnvelopeForVersion
   -> Json.Value
   -- ^ JSON envelope
 compiledCodeEnvelopeForVersion lang desc code =
-  Json.object
-    [ "type" .= typ
-    , "description" .= desc
-    , "cborHex" .= hex
-    ]
+  either error id (checkCompiledCodeVersion lang code) `seq`
+    Json.object
+      [ "type" .= typ
+      , "description" .= desc
+      , "cborHex" .= hex
+      ]
   where
     typ :: Text =
       case lang of
@@ -72,8 +76,9 @@ compiledCodeEnvelopeForVersion lang desc code =
         PlutusV2 -> "PlutusScriptV2"
         PlutusV3 -> "PlutusScriptV3"
         PlutusV4 -> "PlutusScriptV4"
+        PlutusV5 -> "PlutusScriptV5"
 
-    hex = decodeUtf8 (Base16.encode (BS.fromShort (serialiseCompiledCode code)))
+    hex = decodeUtf8 (Base16.encode (BS.fromShort (serialiseCompiledCodeForVersion lang code)))
 
 {-|
 Write a JSON envelope containing 'CompiledCode' serialised with
@@ -120,6 +125,7 @@ writeCodeEnvelopeForVersion
   -- ^ File path to write the envelope to
   -> IO ()
 writeCodeEnvelopeForVersion lang desc code path = do
+  either (ioError . userError) pure (checkCompiledCodeVersion lang code)
   let envelope = compiledCodeEnvelopeForVersion lang desc code
       -- aeson-pretty doesn't add a newline at the end, so we add it manually
       envelopePretty = Json.encodePretty' config envelope <> "\n"

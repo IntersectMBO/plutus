@@ -15,11 +15,14 @@ import Data.Text (Text)
 import Formatting (commas, format)
 import PlutusCore.DeBruijn.Internal (NamedDeBruijn)
 import PlutusCore.Evaluation.Machine.ExBudget (ExBudget (..))
-import PlutusCore.Evaluation.Machine.ExBudgetingDefaults (defaultCekParametersForTesting)
+import PlutusCore.Evaluation.Machine.ExBudgetingDefaults
+  ( defaultCekParametersForTesting
+  , defaultCekParametersForVariant
+  )
 import PlutusCore.Evaluation.Machine.ExMemory (ExCPU (..), ExMemory (..))
 import PlutusCore.Evaluation.Machine.MachineParameters.Default (DefaultMachineParameters)
 import PlutusCore.Pretty
-import PlutusTx.Code (CompiledCode, getPlcNoAnn)
+import PlutusTx.Code (BuildSemantics (..), CompiledCode, getBuildSemantics, getPlcNoAnn)
 import Prettyprinter (dot, indent, plural, vsep, (<+>))
 import UntypedPlutusCore (DefaultFun, DefaultUni, Program (..))
 import UntypedPlutusCore.Evaluation.Machine.Cek
@@ -94,9 +97,13 @@ prettyExBudget
       ]
 
 {-| Evaluates the given 'CompiledCode' using the CEK machine
-with the default machine parameters. -}
+with the default cost model for its recorded builtin semantics. -}
 evaluateCompiledCode :: CompiledCode a -> EvalResult
-evaluateCompiledCode = evaluateCompiledCode' defaultCekParametersForTesting
+evaluateCompiledCode code = evaluateCompiledCode' params code
+  where
+    params = case getBuildSemantics code of
+      CompiledWith variant -> defaultCekParametersForVariant variant
+      _ -> defaultCekParametersForTesting
 
 {-| Evaluates the given 'CompiledCode' using the CEK machine
 with the given machine parameters. -}

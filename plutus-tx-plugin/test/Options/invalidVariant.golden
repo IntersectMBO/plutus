@@ -1,2 +1,2 @@
 PlutusTx.Plugin: failed to parse options:
-Cannot parse value "Z" for option "builtin-semantics-variant": expected one of: A, B, C, D, E, F, G
+Cannot parse value "Z" for option "builtin-semantics-variant": expected one of: A, B, C, D, E, F, G, H
