@@ -43,10 +43,12 @@ import Control.Lens
 import Control.Monad (unless, when)
 import Control.Monad.Error.Lens
 import Control.Monad.Except (MonadError)
+import Data.Array.Unboxed (UArray, listArray, (!), (//))
 import Data.ByteString.Lazy qualified as BSL
 import Data.ByteString.Short
 import Data.Coerce
-import Data.Set as Set
+import Data.Map qualified as Map
+import Data.Set qualified as Set
 import GHC.Generics
 import NoThunks.Class
 import Prettyprinter
@@ -188,6 +190,25 @@ serialisedScript (UnsafeScriptForEvaluation s _) = s
 deserialisedScript :: ScriptForEvaluation -> ScriptNamedDeBruijn
 deserialisedScript (UnsafeScriptForEvaluation _ s) = s
 
+type BuiltinBitmap = UArray DefaultFun Bool
+
+emptyBuiltinBitmap :: BuiltinBitmap
+emptyBuiltinBitmap = listArray (minBound, maxBound) (repeat False)
+
+-- Each hard fork adds its batch to the preceding bitmap. Keeping the cumulative bitmaps here
+-- lets decoders at the same hard fork share the array used for every builtin check.
+builtinBitmaps :: Map.Map PlutusLedgerLanguage (Map.Map MajorProtocolVersion BuiltinBitmap)
+builtinBitmaps =
+  Map.fromList
+    [ (ll, snd $ Map.mapAccum addBatch emptyBuiltinBitmap (builtinsIntroducedIn ll))
+    | ll <- [minBound .. maxBound]
+    ]
+  where
+    addBatch :: BuiltinBitmap -> Set.Set DefaultFun -> (BuiltinBitmap, BuiltinBitmap)
+    addBatch previous batch =
+      let next = previous // [(f, True) | f <- Set.toList batch]
+       in (next, next)
+
 {-| This decoder decodes the names directly into `NamedDeBruijn`s rather than `DeBruijn`s.
 This is needed because the CEK machine expects `NameDeBruijn`s, but there are obviously no
 names in the serialised form of a `Script`. Rather than traversing the term and inserting
@@ -198,7 +219,8 @@ scriptCBORDecoder
   -> CBOR.Decoder s ScriptNamedDeBruijn
 scriptCBORDecoder ll pv =
   -- See Note [New builtins/language versions and protocol versions]
-  let availableBuiltins = builtinsAvailableIn ll pv
+  let availableBuiltins =
+        maybe emptyBuiltinBitmap snd $ Map.lookupLE pv (builtinBitmaps Map.! ll)
       flatDecoder = UPLC.decodeProgram decodeDefaultUniValue checkConstant checkBuiltin checkConstr
 
       checkConstant (SomeTypeIn uni)
@@ -209,9 +231,8 @@ scriptCBORDecoder ll pv =
                 ++ show (pretty uni)
                 ++ " exceeds the maximum type header size of "
                 ++ show maxHeaderSize
-      -- TODO: optimize this by using a better datastructure e.g. 'IntSet'
       checkBuiltin f
-        | f `Set.member` availableBuiltins = Nothing
+        | availableBuiltins ! f = Nothing
         | otherwise =
             Just $
               "Builtin function "

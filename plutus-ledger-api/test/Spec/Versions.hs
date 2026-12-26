@@ -241,8 +241,7 @@ allBuiltins =
     ++ builtins7
 
 {-| Test that the builtins that we expect to be allowed in each LL/PV
-  combination can be successfully deserialised and that the rest cannot.  This
-  is mostly testing that `builtinsAvailableIn` does what it's supposed to.
+  combination can be successfully deserialised and that the rest cannot.
   This should be updated when new builtins, ledger languages, or protocol
   versions are added, but we expect that after Anon all builtins will be
   allowed in all ledger languages. -}
@@ -325,6 +324,7 @@ testPermittedBuiltins =
                 , mkTest plominPV []
                 , mkTest vanRossemPV []
                 , mkTest dijkstraPV allBuiltins
+                , mkTest futurePV allBuiltins
                 ]
         ]
 
