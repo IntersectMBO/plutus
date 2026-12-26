@@ -22,159 +22,161 @@ import qualified MAlonzo.Code.Agda.Builtin.List
 import qualified MAlonzo.Code.Agda.Builtin.Sigma
 import qualified MAlonzo.Code.Data.List.Relation.Unary.All
 import qualified MAlonzo.Code.RawU
+import qualified MAlonzo.Code.Relation.Binary.Reasoning.Syntax
 import qualified MAlonzo.Code.Untyped
 import qualified MAlonzo.Code.Untyped.RenamingSubstitution
 import qualified MAlonzo.Code.Untyped.Semantics.Value
 
 -- Untyped.Reduction.reduceBuiltin
-d_reduceBuiltin_40
+d_reduceBuiltin_42
   = error
       "MAlonzo Runtime Error: postulate evaluated: Untyped.Reduction.reduceBuiltin"
--- Untyped.Reduction._⟶_
-d__'10230'__42 a0 a1 = ()
-data T__'10230'__42
-  = C_β'45'ƛ_44 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 |
-    C_β'45'builtin_46 MAlonzo.Code.Untyped.Semantics.Value.T_BApp_28 |
-    C_β'45'force_48 |
-    C_β'45'case_50 MAlonzo.Code.Untyped.T__'8866'_14
+-- Untyped.Reduction._—→_
+d__'8212''8594'__44 a0 a1 = ()
+data T__'8212''8594'__44
+  = C_β'45'ƛ_46 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 |
+    C_β'45'builtin_48 MAlonzo.Code.Untyped.Semantics.Value.T_BApp_28 |
+    C_β'45'force_50 |
+    C_β'45'case_52 MAlonzo.Code.Untyped.T__'8866'_14
                    MAlonzo.Code.Data.List.Relation.Unary.All.T_All_44 |
-    C_ξ'45''183''8321'_52 T__'10230'__42 |
-    C_ξ'45''183''8322'_54 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30
-                          T__'10230'__42 |
-    C_ξ'45'force_56 T__'10230'__42 | C_ξ'45'case_58 T__'10230'__42 |
-    C_ξ'45'constr'45'here_60 T__'10230'__42 |
-    C_ξ'45'constr'45'there_62 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30
-                              T__'10230'__42 |
-    C_E'45'case_64 | C_E'45'force'45'ƛ_66 | C_E'45'force'45'con_68 |
-    C_E'45'force'45'constr_70 |
-    C_E'45'force'45'builtin_72 Integer
+    C_ξ'45''183''8321'_54 T__'8212''8594'__44 |
+    C_ξ'45''183''8322'_56 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30
+                          T__'8212''8594'__44 |
+    C_ξ'45'force_58 T__'8212''8594'__44 |
+    C_ξ'45'case_60 T__'8212''8594'__44 |
+    C_ξ'45'constr'45'here_62 T__'8212''8594'__44 |
+    C_ξ'45'constr'45'there_64 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30
+                              T__'8212''8594'__44 |
+    C_E'45'case_66 | C_E'45'force'45'ƛ_68 | C_E'45'force'45'con_70 |
+    C_E'45'force'45'constr_72 |
+    C_E'45'force'45'builtin_74 Integer
                                MAlonzo.Code.Untyped.Semantics.Value.T_BApp_28 |
-    C_E'45''183''45'builtin_74 Integer Integer
+    C_E'45''183''45'builtin_76 Integer Integer
                                MAlonzo.Code.Untyped.Semantics.Value.T_BApp_28 |
-    C_E'45''183''45'con_76 | C_E'45''183''45'delay_78 |
-    C_E'45''183''45'constr_80 MAlonzo.Code.Data.List.Relation.Unary.All.T_All_44 |
-    C_E'45'case'45'ƛ_82 | C_E'45'case'45'delay_84 |
-    C_E'45'case'45'con_86 |
-    C_E'45'case'45'builtin_88 Integer Integer
+    C_E'45''183''45'con_78 | C_E'45''183''45'delay_80 |
+    C_E'45''183''45'constr_82 MAlonzo.Code.Data.List.Relation.Unary.All.T_All_44 |
+    C_E'45'case'45'ƛ_84 | C_E'45'case'45'delay_86 |
+    C_E'45'case'45'con_88 |
+    C_E'45'case'45'builtin_90 Integer Integer
                               MAlonzo.Code.Untyped.Semantics.Value.T_BApp_28 |
-    C_E'45''183''8321'_90 |
-    C_E'45''183''8322'_92 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 |
-    C_E'45'force_94 | C_E'45'constr'45'here_96 |
-    C_E'45'constr'45'there_98 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30
-                              T__'10230'__42 |
-    C_E'45'case'45'error_100
--- Untyped.Reduction._-*→_
-d__'45''42''8594'__102 a0 a1 = ()
-data T__'45''42''8594'__102
-  = C_'91''93'_104 |
-    C__'8759'__106 MAlonzo.Code.Untyped.T__'8866'_14 T__'10230'__42
-                   T__'45''42''8594'__102
--- Untyped.Reduction.-*→-trans
-d_'45''42''8594''45'trans_108 ::
+    C_E'45''183''8321'_92 |
+    C_E'45''183''8322'_94 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 |
+    C_E'45'force_96 | C_E'45'constr'45'here_98 |
+    C_E'45'constr'45'there_100 MAlonzo.Code.Untyped.Semantics.Value.T_Value_30
+                               T__'8212''8594'__44 |
+    C_E'45'case'45'error_102
+-- Untyped.Reduction._—→*_
+d__'8212''8594''42'__104 a0 a1 = ()
+data T__'8212''8594''42'__104
+  = C_'91''93'_106 |
+    C__'8759'__108 MAlonzo.Code.Untyped.T__'8866'_14
+                   T__'8212''8594'__44 T__'8212''8594''42'__104
+-- Untyped.Reduction.—→*-trans
+d_'8212''8594''42''45'trans_110 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'45''42''8594'__102 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-d_'45''42''8594''45'trans_108 ~v0 ~v1 ~v2 v3 v4
-  = du_'45''42''8594''45'trans_108 v3 v4
-du_'45''42''8594''45'trans_108 ::
-  T__'45''42''8594'__102 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-du_'45''42''8594''45'trans_108 v0 v1
+  T__'8212''8594''42'__104 ->
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_'8212''8594''42''45'trans_110 ~v0 ~v1 ~v2 v3 v4
+  = du_'8212''8594''42''45'trans_110 v3 v4
+du_'8212''8594''42''45'trans_110 ::
+  T__'8212''8594''42'__104 ->
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+du_'8212''8594''42''45'trans_110 v0 v1
   = case coe v0 of
-      C_'91''93'_104 -> coe v1
-      C__'8759'__106 v3 v5 v6
+      C_'91''93'_106 -> coe v1
+      C__'8759'__108 v3 v5 v6
         -> case coe v1 of
-             C_'91''93'_104 -> coe C__'8759'__106 v3 v5 v6
-             C__'8759'__106 v8 v10 v11
+             C_'91''93'_106 -> coe C__'8759'__108 v3 v5 v6
+             C__'8759'__108 v8 v10 v11
                -> coe
-                    C__'8759'__106 v3 v5
+                    C__'8759'__108 v3 v5
                     (coe
-                       du_'45''42''8594''45'trans_108 (coe v6)
-                       (coe C__'8759'__106 v8 v10 v11))
+                       du_'8212''8594''42''45'trans_110 (coe v6)
+                       (coe C__'8759'__108 v8 v10 v11))
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.β-ƛ*
-d_β'45'ƛ'42'_124 ::
+d_β'45'ƛ'42'_126 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 ->
-  T__'45''42''8594'__102 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-d_β'45'ƛ'42'_124 v0 ~v1 v2 ~v3 v4 v5 v6
-  = du_β'45'ƛ'42'_124 v0 v2 v4 v5 v6
-du_β'45'ƛ'42'_124 ::
+  T__'8212''8594''42'__104 ->
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_β'45'ƛ'42'_126 v0 ~v1 v2 ~v3 v4 v5 v6
+  = du_β'45'ƛ'42'_126 v0 v2 v4 v5 v6
+du_β'45'ƛ'42'_126 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 ->
-  T__'45''42''8594'__102 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-du_β'45'ƛ'42'_124 v0 v1 v2 v3 v4
+  T__'8212''8594''42'__104 ->
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+du_β'45'ƛ'42'_126 v0 v1 v2 v3 v4
   = case coe v3 of
-      C_'91''93'_104
+      C_'91''93'_106
         -> coe
-             C__'8759'__106
+             C__'8759'__108
              (MAlonzo.Code.Untyped.RenamingSubstitution.d__'91'_'93'_478
                 (coe (0 :: Integer)) (coe v1) (coe v0))
-             (coe C_β'45'ƛ_44 v2) v4
-      C__'8759'__106 v6 v8 v9
+             (coe C_β'45'ƛ_46 v2) v4
+      C__'8759'__108 v6 v8 v9
         -> coe
-             C__'8759'__106
+             C__'8759'__108
              (coe
                 MAlonzo.Code.Untyped.C__'183'__22
                 (coe MAlonzo.Code.Untyped.C_ƛ_20 (coe v1)) (coe v6))
              (coe
-                C_ξ'45''183''8322'_54
+                C_ξ'45''183''8322'_56
                 (coe MAlonzo.Code.Untyped.Semantics.Value.C_ƛ_42) v8)
              (coe
-                du_β'45'ƛ'42'_124 (coe v0) (coe v1) (coe v2) (coe v9) (coe v4))
+                du_β'45'ƛ'42'_126 (coe v0) (coe v1) (coe v2) (coe v9) (coe v4))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.ξ-constr-here*
-d_ξ'45'constr'45'here'42'_138 ::
+d_ξ'45'constr'45'here'42'_140 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   Integer ->
   [MAlonzo.Code.Untyped.T__'8866'_14] ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-d_ξ'45'constr'45'here'42'_138 ~v0 ~v1 v2 v3 v4
-  = du_ξ'45'constr'45'here'42'_138 v2 v3 v4
-du_ξ'45'constr'45'here'42'_138 ::
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_ξ'45'constr'45'here'42'_140 ~v0 ~v1 v2 v3 v4
+  = du_ξ'45'constr'45'here'42'_140 v2 v3 v4
+du_ξ'45'constr'45'here'42'_140 ::
   Integer ->
   [MAlonzo.Code.Untyped.T__'8866'_14] ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-du_ξ'45'constr'45'here'42'_138 v0 v1 v2
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+du_ξ'45'constr'45'here'42'_140 v0 v1 v2
   = case coe v2 of
-      C_'91''93'_104 -> coe C_'91''93'_104
-      C__'8759'__106 v4 v6 v7
+      C_'91''93'_106 -> coe C_'91''93'_106
+      C__'8759'__108 v4 v6 v7
         -> coe
-             C__'8759'__106
+             C__'8759'__108
              (coe
                 MAlonzo.Code.Untyped.C_constr_34 (coe v0)
                 (coe
                    MAlonzo.Code.Agda.Builtin.List.C__'8759'__22 (coe v4) (coe v1)))
-             (coe C_ξ'45'constr'45'here_60 v6)
-             (coe du_ξ'45'constr'45'here'42'_138 (coe v0) (coe v1) (coe v7))
+             (coe C_ξ'45'constr'45'here_62 v6)
+             (coe du_ξ'45'constr'45'here'42'_140 (coe v0) (coe v1) (coe v7))
       _ -> MAlonzo.RTE.mazUnreachableError
--- Untyped.Reduction.constr-*→constr
-d_constr'45''42''8594'constr_146 ::
+-- Untyped.Reduction.constr—→*constr
+d_constr'8212''8594''42'constr_148 ::
   Integer ->
   [MAlonzo.Code.Untyped.T__'8866'_14] ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   [MAlonzo.Code.Untyped.T__'8866'_14] ->
-  T__'10230'__42 ->
-  T__'45''42''8594'__102 -> MAlonzo.Code.Agda.Builtin.Sigma.T_Σ_14
-d_constr'45''42''8594'constr_146 ~v0 v1 v2 ~v3 v4 ~v5
-  = du_constr'45''42''8594'constr_146 v1 v2 v4
-du_constr'45''42''8594'constr_146 ::
+  T__'8212''8594'__44 ->
+  T__'8212''8594''42'__104 -> MAlonzo.Code.Agda.Builtin.Sigma.T_Σ_14
+d_constr'8212''8594''42'constr_148 ~v0 v1 v2 ~v3 v4 ~v5
+  = du_constr'8212''8594''42'constr_148 v1 v2 v4
+du_constr'8212''8594''42'constr_148 ::
   [MAlonzo.Code.Untyped.T__'8866'_14] ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'10230'__42 -> MAlonzo.Code.Agda.Builtin.Sigma.T_Σ_14
-du_constr'45''42''8594'constr_146 v0 v1 v2
+  T__'8212''8594'__44 -> MAlonzo.Code.Agda.Builtin.Sigma.T_Σ_14
+du_constr'8212''8594''42'constr_148 v0 v1 v2
   = case coe v2 of
-      C_ξ'45'constr'45'here_60 v7
+      C_ξ'45'constr'45'here_62 v7
         -> case coe v0 of
              (:) v8 v9
                -> case coe v1 of
@@ -190,7 +192,7 @@ du_constr'45''42''8594'constr_146 v0 v1 v2
                            _ -> MAlonzo.RTE.mazUnreachableError
                     _ -> MAlonzo.RTE.mazUnreachableError
              _ -> MAlonzo.RTE.mazUnreachableError
-      C_ξ'45'constr'45'there_62 v7 v8
+      C_ξ'45'constr'45'there_64 v7 v8
         -> case coe v0 of
              (:) v9 v10
                -> case coe v1 of
@@ -208,128 +210,416 @@ du_constr'45''42''8594'constr_146 v0 v1 v2
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.ξ-constr-there*
-d_ξ'45'constr'45'there'42'_164 ::
+d_ξ'45'constr'45'there'42'_166 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   Integer ->
   [MAlonzo.Code.Untyped.T__'8866'_14] ->
   [MAlonzo.Code.Untyped.T__'8866'_14] ->
   MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-d_ξ'45'constr'45'there'42'_164 v0 v1 v2 ~v3 v4 v5
-  = du_ξ'45'constr'45'there'42'_164 v0 v1 v2 v4 v5
-du_ξ'45'constr'45'there'42'_164 ::
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_ξ'45'constr'45'there'42'_166 v0 v1 v2 ~v3 v4 v5
+  = du_ξ'45'constr'45'there'42'_166 v0 v1 v2 v4 v5
+du_ξ'45'constr'45'there'42'_166 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   Integer ->
   [MAlonzo.Code.Untyped.T__'8866'_14] ->
   MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-du_ξ'45'constr'45'there'42'_164 v0 v1 v2 v3 v4
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+du_ξ'45'constr'45'there'42'_166 v0 v1 v2 v3 v4
   = case coe v4 of
-      C_'91''93'_104 -> coe C_'91''93'_104
-      C__'8759'__106 v6 v8 v9
+      C_'91''93'_106 -> coe C_'91''93'_106
+      C__'8759'__108 v6 v8 v9
         -> let v10
                  = coe
-                     du_constr'45''42''8594'constr_146 (coe v2) (coe v6) (coe v8) in
+                     du_constr'8212''8594''42'constr_148 (coe v2) (coe v6) (coe v8) in
            coe
              (case coe v10 of
                 MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32 v11 v12
                   -> let v13
                            = coe
-                               du_ξ'45'constr'45'there'42'_164 (coe v0) (coe v1) (coe v11)
+                               du_ξ'45'constr'45'there'42'_166 (coe v0) (coe v1) (coe v11)
                                (coe v3) (coe v9) in
                      coe
                        (coe
-                          C__'8759'__106
+                          C__'8759'__108
                           (coe
                              MAlonzo.Code.Untyped.C_constr_34 (coe v1)
                              (coe
                                 MAlonzo.Code.Agda.Builtin.List.C__'8759'__22 (coe v0) (coe v11)))
-                          (coe C_ξ'45'constr'45'there_62 v3 v8) v13)
+                          (coe C_ξ'45'constr'45'there_64 v3 v8) v13)
                 _ -> MAlonzo.RTE.mazUnreachableError)
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.ξ-force*
-d_ξ'45'force'42'_200 ::
+d_ξ'45'force'42'_202 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-d_ξ'45'force'42'_200 ~v0 ~v1 v2 = du_ξ'45'force'42'_200 v2
-du_ξ'45'force'42'_200 ::
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-du_ξ'45'force'42'_200 v0
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_ξ'45'force'42'_202 ~v0 ~v1 v2 = du_ξ'45'force'42'_202 v2
+du_ξ'45'force'42'_202 ::
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+du_ξ'45'force'42'_202 v0
   = case coe v0 of
-      C_'91''93'_104 -> coe C_'91''93'_104
-      C__'8759'__106 v2 v4 v5
+      C_'91''93'_106 -> coe C_'91''93'_106
+      C__'8759'__108 v2 v4 v5
         -> coe
-             C__'8759'__106 (coe MAlonzo.Code.Untyped.C_force_24 (coe v2))
-             (coe C_ξ'45'force_56 v4) (coe du_ξ'45'force'42'_200 (coe v5))
+             C__'8759'__108 (coe MAlonzo.Code.Untyped.C_force_24 (coe v2))
+             (coe C_ξ'45'force_58 v4) (coe du_ξ'45'force'42'_202 (coe v5))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.ξ-·₁*
-d_ξ'45''183''8321''42'_206 ::
+d_ξ'45''183''8321''42'_208 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-d_ξ'45''183''8321''42'_206 ~v0 ~v1 v2 v3
-  = du_ξ'45''183''8321''42'_206 v2 v3
-du_ξ'45''183''8321''42'_206 ::
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_ξ'45''183''8321''42'_208 ~v0 ~v1 v2 v3
+  = du_ξ'45''183''8321''42'_208 v2 v3
+du_ξ'45''183''8321''42'_208 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-du_ξ'45''183''8321''42'_206 v0 v1
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+du_ξ'45''183''8321''42'_208 v0 v1
   = case coe v1 of
-      C_'91''93'_104 -> coe C_'91''93'_104
-      C__'8759'__106 v3 v5 v6
+      C_'91''93'_106 -> coe C_'91''93'_106
+      C__'8759'__108 v3 v5 v6
         -> coe
-             C__'8759'__106
+             C__'8759'__108
              (coe MAlonzo.Code.Untyped.C__'183'__22 (coe v3) (coe v0))
-             (coe C_ξ'45''183''8321'_52 v5)
-             (coe du_ξ'45''183''8321''42'_206 (coe v0) (coe v6))
+             (coe C_ξ'45''183''8321'_54 v5)
+             (coe du_ξ'45''183''8321''42'_208 (coe v0) (coe v6))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction.ξ-·₂*
-d_ξ'45''183''8322''42'_212 ::
+d_ξ'45''183''8322''42'_214 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-d_ξ'45''183''8322''42'_212 v0 ~v1 ~v2 v3 v4
-  = du_ξ'45''183''8322''42'_212 v0 v3 v4
-du_ξ'45''183''8322''42'_212 ::
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_ξ'45''183''8322''42'_214 v0 ~v1 ~v2 v3 v4
+  = du_ξ'45''183''8322''42'_214 v0 v3 v4
+du_ξ'45''183''8322''42'_214 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 ->
-  T__'45''42''8594'__102 -> T__'45''42''8594'__102
-du_ξ'45''183''8322''42'_212 v0 v1 v2
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+du_ξ'45''183''8322''42'_214 v0 v1 v2
   = case coe v2 of
-      C_'91''93'_104 -> coe C_'91''93'_104
-      C__'8759'__106 v4 v6 v7
+      C_'91''93'_106 -> coe C_'91''93'_106
+      C__'8759'__108 v4 v6 v7
         -> coe
-             C__'8759'__106
+             C__'8759'__108
              (coe MAlonzo.Code.Untyped.C__'183'__22 (coe v0) (coe v4))
-             (coe C_ξ'45''183''8322'_54 v1 v6)
-             (coe du_ξ'45''183''8322''42'_212 (coe v0) (coe v1) (coe v7))
+             (coe C_ξ'45''183''8322'_56 v1 v6)
+             (coe du_ξ'45''183''8322''42'_214 (coe v0) (coe v1) (coe v7))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.Reduction._↓
-d__'8595'_222 a0 = ()
-data T__'8595'_222
-  = C_terminates_224 MAlonzo.Code.Untyped.T__'8866'_14
+d__'8595'_224 a0 = ()
+data T__'8595'_224
+  = C_terminates_228 MAlonzo.Code.Untyped.T__'8866'_14
                      MAlonzo.Code.Untyped.Semantics.Value.T_Value_30
-                     T__'45''42''8594'__102
+                     T__'8212''8594''42'__104
 -- Untyped.Reduction._∷↓_
-d__'8759''8595'__226 ::
+d__'8759''8595'__230 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'10230'__42 -> T__'8595'_222 -> T__'8595'_222
-d__'8759''8595'__226 ~v0 v1 v2 v3 = du__'8759''8595'__226 v1 v2 v3
-du__'8759''8595'__226 ::
+  T__'8212''8594'__44 -> T__'8595'_224 -> T__'8595'_224
+d__'8759''8595'__230 ~v0 v1 v2 v3 = du__'8759''8595'__230 v1 v2 v3
+du__'8759''8595'__230 ::
   MAlonzo.Code.Untyped.T__'8866'_14 ->
-  T__'10230'__42 -> T__'8595'_222 -> T__'8595'_222
-du__'8759''8595'__226 v0 v1 v2
+  T__'8212''8594'__44 -> T__'8595'_224 -> T__'8595'_224
+du__'8759''8595'__230 v0 v1 v2
   = case coe v2 of
-      C_terminates_224 v3 v5 v6
-        -> coe C_terminates_224 v3 v5 (coe C__'8759'__106 v0 v1 v6)
+      C_terminates_228 v4 v5 v6
+        -> coe C_terminates_228 v4 v5 (coe C__'8759'__108 v0 v1 v6)
       _ -> MAlonzo.RTE.mazUnreachableError
--- Untyped.Reduction._↓b
-d__'8595'b_234 a0 a1 a2 a3 = ()
-data T__'8595'b_234
-  = C_terminates'7495'_236 MAlonzo.Code.Untyped.T__'8866'_14
-                           MAlonzo.Code.Untyped.Semantics.Value.T_BApp_28
-                           T__'45''42''8594'__102
+-- Untyped.Reduction.Value-↓
+d_Value'45''8595'_238 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.Semantics.Value.T_Value_30 -> T__'8595'_224
+d_Value'45''8595'_238 v0 v1
+  = coe C_terminates_228 v0 v1 (coe C_'91''93'_106)
+-- Untyped.Reduction._↓[_,_]
+d__'8595''91'_'44'_'93'_242 a0 a1 a2 = ()
+data T__'8595''91'_'44'_'93'_242
+  = C_terminates_246 MAlonzo.Code.Untyped.T__'8866'_14
+                     MAlonzo.Code.Untyped.Semantics.Value.T_BApp_28
+                     T__'8212''8594''42'__104
+-- Untyped.Reduction._∷↓[,]_
+d__'8759''8595''91''44''93'__248 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  Integer ->
+  Integer ->
+  T__'8212''8594'__44 ->
+  T__'8595''91'_'44'_'93'_242 -> T__'8595''91'_'44'_'93'_242
+d__'8759''8595''91''44''93'__248 ~v0 v1 ~v2 ~v3 v4 v5
+  = du__'8759''8595''91''44''93'__248 v1 v4 v5
+du__'8759''8595''91''44''93'__248 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594'__44 ->
+  T__'8595''91'_'44'_'93'_242 -> T__'8595''91'_'44'_'93'_242
+du__'8759''8595''91''44''93'__248 v0 v1 v2
+  = case coe v2 of
+      C_terminates_246 v6 v7 v8
+        -> coe C_terminates_246 v6 v7 (coe C__'8759'__108 v0 v1 v8)
+      _ -> MAlonzo.RTE.mazUnreachableError
+-- Untyped.Reduction.BApp-↓[,]
+d_BApp'45''8595''91''44''93'_256 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  Integer ->
+  Integer ->
+  MAlonzo.Code.Untyped.Semantics.Value.T_BApp_28 ->
+  T__'8595''91'_'44'_'93'_242
+d_BApp'45''8595''91''44''93'_256 v0 ~v1 ~v2 v3
+  = du_BApp'45''8595''91''44''93'_256 v0 v3
+du_BApp'45''8595''91''44''93'_256 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.Semantics.Value.T_BApp_28 ->
+  T__'8595''91'_'44'_'93'_242
+du_BApp'45''8595''91''44''93'_256 v0 v1
+  = coe C_terminates_246 v0 v1 (coe C_'91''93'_106)
+-- Untyped.Reduction.—→*-Reasoning.start
+d_start_262 :: T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_start_262 v0 = coe v0
+-- Untyped.Reduction.—→*-Reasoning.stop
+d_stop_266 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 -> T__'8212''8594''42'__104
+d_stop_266 ~v0 = du_stop_266
+du_stop_266 :: T__'8212''8594''42'__104
+du_stop_266 = coe C_'91''93'_106
+-- Untyped.Reduction.—→*-Reasoning.step
+d_step_268 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12 ->
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_step_268 ~v0 ~v1 ~v2 ~v3 v4 = du_step_268 v4
+du_step_268 :: T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+du_step_268 v0 = coe v0
+-- Untyped.Reduction.—→*-Reasoning._.begin_
+d_begin__274 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_begin__274
+  = coe
+      MAlonzo.Code.Relation.Binary.Reasoning.Syntax.du_begin__46
+      (coe (\ v0 v1 v2 -> v2))
+-- Untyped.Reduction.—→*-Reasoning._.step-⟶*
+d_step'45''10230''42'_278 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 ->
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_step'45''10230''42'_278
+  = coe
+      MAlonzo.Code.Relation.Binary.Reasoning.Syntax.du_step'45''10230''42'_342
+      (\ v0 v1 v2 v3 v4 -> coe du_'8212''8594''42''45'trans_110 v3 v4)
+-- Untyped.Reduction.—→*-Reasoning._.step-⟶
+d_step'45''10230'_282 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 ->
+  T__'8212''8594'__44 -> T__'8212''8594''42'__104
+d_step'45''10230'_282
+  = coe
+      MAlonzo.Code.Relation.Binary.Reasoning.Syntax.du_step'45''10230'_338
+      (\ v0 v1 v2 v3 v4 -> coe C__'8759'__108 v1 v3 v4)
+-- Untyped.Reduction.—→*-Reasoning._._∎
+d__'8718'_286 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 -> T__'8212''8594''42'__104
+d__'8718'_286
+  = coe
+      MAlonzo.Code.Relation.Binary.Reasoning.Syntax.du__'8718'_494
+      (\ v0 -> coe du_stop_266)
+-- Untyped.Reduction.—→*-Reasoning._.step-≡
+d_step'45''8801'_290 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 ->
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12 ->
+  T__'8212''8594''42'__104
+d_step'45''8801'_290
+  = coe
+      MAlonzo.Code.Relation.Binary.Reasoning.Syntax.du_step'45''8801'_452
+      (coe (\ v0 v1 v2 v3 v4 -> v4))
+-- Untyped.Reduction.—→*-Reasoning._.step-≡-∣
+d_step'45''8801''45''8739'_292 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+d_step'45''8801''45''8739'_292 ~v0 ~v1 v2
+  = du_step'45''8801''45''8739'_292 v2
+du_step'45''8801''45''8739'_292 ::
+  T__'8212''8594''42'__104 -> T__'8212''8594''42'__104
+du_step'45''8801''45''8739'_292 v0 = coe v0
+-- Untyped.Reduction.—→*-Reasoning._.step-≡-⟨
+d_step'45''8801''45''10216'_294 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 ->
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12 ->
+  T__'8212''8594''42'__104
+d_step'45''8801''45''10216'_294
+  = coe
+      MAlonzo.Code.Relation.Binary.Reasoning.Syntax.du_step'45''8801''45''10216'_450
+      (coe (\ v0 v1 v2 v3 v4 -> v4))
+-- Untyped.Reduction.—→*-Reasoning._.step-≡-⟩
+d_step'45''8801''45''10217'_296 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 ->
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12 ->
+  T__'8212''8594''42'__104
+d_step'45''8801''45''10217'_296
+  = coe
+      MAlonzo.Code.Relation.Binary.Reasoning.Syntax.du_step'45''8801''45''10217'_438
+      (coe (\ v0 v1 v2 v3 v4 -> v4))
+-- Untyped.Reduction.—→*-Reasoning._.step-≡˘
+d_step'45''8801''728'_298 ::
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 ->
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12 ->
+  T__'8212''8594''42'__104
+d_step'45''8801''728'_298
+  = coe
+      MAlonzo.Code.Relation.Binary.Reasoning.Syntax.du_step'45''8801''728'_454
+      (coe (\ v0 v1 v2 v3 v4 -> v4))
+-- Untyped.Reduction.TerminationReasoning.begin_
+d_begin__316 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny
+d_begin__316 ~v0 ~v1 ~v2 ~v3 ~v4 v5 = du_begin__316 v5
+du_begin__316 :: AgdaAny -> AgdaAny
+du_begin__316 v0 = coe v0
+-- Untyped.Reduction.TerminationReasoning._≡⟨_⟩_
+d__'8801''10216'_'10217'__322 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12 ->
+  AgdaAny -> AgdaAny
+d__'8801''10216'_'10217'__322 ~v0 ~v1 ~v2 ~v3 ~v4 ~v5 ~v6 v7
+  = du__'8801''10216'_'10217'__322 v7
+du__'8801''10216'_'10217'__322 :: AgdaAny -> AgdaAny
+du__'8801''10216'_'10217'__322 v0 = coe v0
+-- Untyped.Reduction.TerminationReasoning._≡⟨⟩_
+d__'8801''10216''10217'__328 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny
+d__'8801''10216''10217'__328 ~v0 ~v1 ~v2 ~v3 ~v4 v5
+  = du__'8801''10216''10217'__328 v5
+du__'8801''10216''10217'__328 :: AgdaAny -> AgdaAny
+du__'8801''10216''10217'__328 v0 = coe v0
+-- Untyped.Reduction.TerminationReasoning._—→⟨_⟩_
+d__'8212''8594''10216'_'10217'__334 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594'__44 -> AgdaAny -> AgdaAny
+d__'8212''8594''10216'_'10217'__334 ~v0 v1 ~v2 ~v3 v4 v5 v6 v7
+  = du__'8212''8594''10216'_'10217'__334 v1 v4 v5 v6 v7
+du__'8212''8594''10216'_'10217'__334 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594'__44 -> AgdaAny -> AgdaAny
+du__'8212''8594''10216'_'10217'__334 v0 v1 v2 v3 v4
+  = coe v0 v2 v1 v3 v4
+-- Untyped.Reduction.TerminationReasoning._—→*⟨_⟩_
+d__'8212''8594''42''10216'_'10217'__344 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 -> AgdaAny -> AgdaAny
+d__'8212''8594''42''10216'_'10217'__344 ~v0 v1 ~v2 ~v3 ~v4 v5 v6 v7
+  = du__'8212''8594''42''10216'_'10217'__344 v1 v5 v6 v7
+du__'8212''8594''42''10216'_'10217'__344 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 ->
+  T__'8212''8594''42'__104 -> AgdaAny -> AgdaAny
+du__'8212''8594''42''10216'_'10217'__344 v0 v1 v2 v3
+  = case coe v2 of
+      C_'91''93'_106 -> coe v3
+      C__'8759'__108 v5 v7 v8
+        -> coe
+             du__'8212''8594''10216'_'10217'__334 (coe v0) (coe v5) (coe v1)
+             (coe v7)
+             (coe
+                du__'8212''8594''42''10216'_'10217'__344 (coe v0) (coe v5) (coe v8)
+                (coe v3))
+      _ -> MAlonzo.RTE.mazUnreachableError
+-- Untyped.Reduction.TerminationReasoning._ᵥ⟨_⟩
+d__'7525''10216'_'10217'_360 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny
+d__'7525''10216'_'10217'_360 ~v0 ~v1 ~v2 v3 v4 v5
+  = du__'7525''10216'_'10217'_360 v3 v4 v5
+du__'7525''10216'_'10217'_360 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny
+du__'7525''10216'_'10217'_360 v0 v1 v2 = coe v0 v1 v2
+-- Untyped.Reduction.TerminationReasoning._↓⟨_⟩
+d__'8595''10216'_'10217'_366 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny
+d__'8595''10216'_'10217'_366 ~v0 ~v1 ~v2 ~v3 ~v4 v5
+  = du__'8595''10216'_'10217'_366 v5
+du__'8595''10216'_'10217'_366 :: AgdaAny -> AgdaAny
+du__'8595''10216'_'10217'_366 v0 = coe v0
+-- Untyped.Reduction.TerminationReasoning._∎
+d__'8718'_370 ::
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 ->
+   MAlonzo.Code.Untyped.T__'8866'_14 ->
+   T__'8212''8594'__44 -> AgdaAny -> AgdaAny) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> ()) ->
+  (MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny) ->
+  MAlonzo.Code.Untyped.T__'8866'_14 -> AgdaAny -> AgdaAny
+d__'8718'_370 ~v0 ~v1 ~v2 ~v3 ~v4 v5 = du__'8718'_370 v5
+du__'8718'_370 :: AgdaAny -> AgdaAny
+du__'8718'_370 v0 = coe v0
