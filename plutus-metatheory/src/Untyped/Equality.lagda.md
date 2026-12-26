@@ -42,6 +42,7 @@ open import Relation.Nullary.Decidable.Core using (isYes)
 open import Data.Product using (_,_)
 open import Relation.Nullary using (_×-dec_)
 open import Utils as U using (Either; _×_; _,_)
+import Builtin.ByteString.Base as BS
 import Data.List.Properties as LP using (≡-dec)
 open import Builtin.Constant.AtomicType using (decAtomicTyCon)
 open import Agda.Builtin.TrustMe using (primTrustMe)
@@ -73,7 +74,7 @@ record HsEq (A : Set) : Set where
     hsEq : A → A → Bool
 open HsEq {{...}} public
 
--- This uses the same mechanism as eqBytestring.
+-- This uses the same mechanism as `builtinEq` below.
 -- This is only used in the decidable equality function which also
 -- uses `refl` to unify the two sides and defacto confirms or refutes
 -- structural equality.
@@ -147,6 +148,9 @@ instance
   DecEq-String : DecEq String
   DecEq-String ._≟_ = Data.String.Properties._≟_
 
+  DecEq-ByteString : DecEq BS.ByteString
+  DecEq-ByteString ._≟_ = BS._≟_
+
   DecEq-Unit : DecEq ⊤
   DecEq-Unit ._≟_ = Data.Unit.Properties._≟_
 
@@ -199,20 +203,24 @@ each stage has a completely different representation of the types.
 
 ## Type-checking time vs runtime
 
-In Agda, the types are postulated, which means that at type-checking time we
-may only rely on Agda's unification algorithm to decide equality. This can be
-done by matching on `refl`, which checks whether the left hand side and the
-right hand side of `≡` are definitionally equal. However, this does not translate
-to the runtime stage, since at runtime the values which the `≡` type depends on
-are erased. Therefore, we need to somehow "inject" a Haskell equality function which
-triggers only at the runtime stage.
+In Agda, some of the types are postulated, such as `Value`, `Array` and the BLS12-381
+types, which means that at type-checking time we may only rely on Agda's unification
+algorithm to decide equality. This can be done by matching on `refl`, which checks
+whether the left hand side and the right hand side of `≡` are definitionally equal.
+However, this does not translate to the runtime stage, since at runtime the values which
+the `≡` type depends on are erased. Therefore, we need to somehow "inject" a Haskell
+equality function which triggers only at the runtime stage.
 
-## Why not just implement the builtin types in Agda?
+## Why not just implement these types in Agda?
 
 The problem is that Agda's FFI only allows non-postulated Agda types which are
 representationally equivalent to the Haskell types they compile to. If we were to
 implement the types in Agda, they would need to be equivalent to the highly optimized
 and complicated Haskell types, and this is not feasible.
+
+ByteStrings are the exception: they are implemented in Agda, and converted to and from
+Haskell's ByteStrings wherever compiled code calls Haskell. Their equality is therefore
+decided by an ordinary Agda function.
 
 We also cannot de-couple the Agda types from the Haskell types because the Agda
 specification of UPLC is also used in conformance testing.
@@ -236,8 +244,6 @@ fromDec : {A : Set} → {{DE : DecEq A}} → HsEq A
 fromDec = record { hsEq = λ x₁ x₂ → isYes (x₁ ≟ x₂) }
 
 instance
-  HsEqBytestring : HsEq U.ByteString
-  HsEqBytestring = record { hsEq = U.eqByteString }
   HsEqArray : {A : Set} {{HE : HasEq A}} → HsEq (U.Array A)
   HsEqArray {{HE = HE}} = record { hsEq = eqArray {{HE}}}
   HsEqList : {A : Set} {{DE : DecEq A}} → HsEq (U.List A)
@@ -257,7 +263,7 @@ instance
 
 HsEq-⟦_⟧tag : (t : TyTag) → HsEq ⟦ t ⟧tag
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aInteger ⟧tag = fromDec
-HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBytestring ⟧tag = HsEqBytestring
+HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBytestring ⟧tag = fromDec
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aString ⟧tag = fromDec
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aUnit ⟧tag = fromDec
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBool ⟧tag = fromDec
@@ -284,31 +290,31 @@ builtinEq {A} x y with hsEq x y
 ...             | refl = yes refl
 ```
 
-Let's look at the behavior of `builtinEq (mkByteString "foo") (mkByteString "foo")` vs
-`builtinEq (mkByteString "foo") (mkByteString "bar")`.
+Let's look at the behavior of `builtinEq p p` vs `builtinEq p q`, where `p` and `q` are
+elements of the BLS12-381 group G1. The type of these elements is postulated, so there is no
+way to write down a concrete one in Agda, and we use variables instead.
 
-
-At type-checking time, if the two bytestrings are definitionally equal unification will succeed,
+At type-checking time, if the two elements are definitionally equal unification will succeed,
 and the function will return `yes refl`.
 
 ```
-_ : isYes (builtinEq (U.mkByteString "") (U.mkByteString "")) ≡ true
-_ = refl
+_ : (p : U.Bls12-381-G1-Element) → isYes (builtinEq p p) ≡ true
+_ = λ _ → refl
 ```
 
 There is no way to return `no` because there is no way to prove that the two
-terms are not equal without extra information about the `ByteString` type. But
+terms are not equal without extra information about the `Bls12-381-G1-Element` type. But
 this is enough to make Agda not succesfully type-check the program, since it
 gets stuck while trying to normalize `primTrustMe`:
 
 ```
 -- The following does not type check because reduction gets stuck
--- _ : isNo (builtinEq (U.mkByteString "foo") (U.mkByteString "bar")) ≡ false
--- _ = refl
+-- _ : (p q : U.Bls12-381-G1-Element) → isNo (builtinEq p q) ≡ true
+-- _ = λ _ _ → refl
 ```
 
-At runtime, `hsEq` will defer to the Haskell implementation of bytestring equality, and return
-the correct result based on that. In the `yes` case, matching on `refl` will be a no-op,
+At runtime, `hsEq` will defer to the Haskell implementation of equality on G1 elements, and
+return the correct result based on that. In the `yes` case, matching on `refl` will be a no-op,
 while in the `no` case, we return a phony negative proof. This is safe to do because we're
 at runtime and the proof gets erased anyway.
 
@@ -330,7 +336,7 @@ type tag and semantics equality decision procedures.
 ```
 
 decEq-⟦ _⊢♯.atomic AtomicTyCon.aInteger ⟧tag = Data.Integer.Properties._≟_
-decEq-⟦ _⊢♯.atomic AtomicTyCon.aBytestring ⟧tag = builtinEq
+decEq-⟦ _⊢♯.atomic AtomicTyCon.aBytestring ⟧tag = BS._≟_
 decEq-⟦ _⊢♯.atomic AtomicTyCon.aString ⟧tag = Data.String.Properties._≟_
 decEq-⟦ _⊢♯.atomic AtomicTyCon.aUnit ⟧tag = Data.Unit.Properties._≟_
 decEq-⟦ _⊢♯.atomic AtomicTyCon.aBool ⟧tag = Data.Bool.Properties._≟_

@@ -11,6 +11,7 @@
 module Raw where
 
 import Data.Text qualified as T
+import FFI.Constant (TagCon, constantFromHS, constantToHS)
 import PlutusCore
 import PlutusCore.DeBruijn
 
@@ -56,7 +57,7 @@ data RTerm
   | RTApp RTerm RType
   | RLambda RType RTerm
   | RApp RTerm RTerm
-  | RCon (Some (ValueOf DefaultUni))
+  | RCon TagCon
   | RError RType
   | RBuiltin DefaultFun
   | RWrap RType RType RTerm
@@ -112,7 +113,7 @@ conv (TyInst _ t _A) = RTApp (conv t) (convT _A)
 conv (LamAbs _ _ _A t) = RLambda (convT _A) (conv t)
 conv (Apply _ t u) = RApp (conv t) (conv u)
 conv (Builtin _ b) = RBuiltin b
-conv (Constant _ c) = RCon c
+conv (Constant _ c) = RCon (constantFromHS c)
 conv (Unwrap _ t) = RUnWrap (conv t)
 conv (IWrap _ ty1 ty2 t) = RWrap (convT ty1) (convT ty2) (conv t)
 conv (Error _ _A) = RError (convT _A)
@@ -174,7 +175,7 @@ unconv i (RTLambda k tm) = TyAbs () (NamedTyDeBruijn (varTy i)) (unconvK k) (unc
 unconv i (RTApp t ty) = TyInst () (unconv i t) (unconvT i ty)
 unconv i (RLambda ty tm) = LamAbs () (varTm i) (unconvT (i + 1) ty) (unconv (i + 1) tm)
 unconv i (RApp t u) = Apply () (unconv i t) (unconv i u)
-unconv _ (RCon c) = Constant () c
+unconv _ (RCon c) = Constant () (constantToHS c)
 unconv i (RError ty) = Error () (unconvT i ty)
 unconv _ (RBuiltin b) = Builtin () b
 unconv i (RWrap tyA tyB t) = IWrap () (unconvT i tyA) (unconvT i tyB) (unconv i t)

@@ -14,7 +14,7 @@ open import Untyped using (_⊢; case; builtin; _·_; force; `; ƛ; delay; con; 
 open import Untyped.RenamingSubstitution using (_[_]; Sub; sub)
 open import Data.Maybe using (Maybe; just; nothing)
 open import RawU using (TmCon)
-open import Builtin using (Builtin; equals; decBuiltin; arity; arity₀)
+open import Builtin using (Builtin; decBuiltin; arity; arity₀)
 open import Data.Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_; proj₁; proj₂)
 open import Relation.Nullary using (¬_)
 open import Relation.Binary.PropositionalEquality as Eq using (_≡_; refl; cong; cong₂)

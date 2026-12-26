@@ -15,19 +15,18 @@ module Builtin.Binary where
 
 ```
 open import Data.Bool using (Bool; true; false)
-open import Data.Nat using (ℕ; zero; suc; _+_; _*_; _^_; _<_; _≤_; _/_; _%_; _≡ᵇ_; z≤n; s≤s; s≤s⁻¹; ⌊_/2⌋)
+open import Data.Nat using (ℕ; zero; suc; _+_; _*_; _^_; _<_; _≤_; _/_; _%_; _≡ᵇ_; z≤n; s≤s; s≤s⁻¹)
 open import Data.Nat.DivMod
-  using (m<n*o⇒m/o<n; m%n<n; m≡m%n+[m/n]*n; m*n%n≡0; [m+kn]%n≡m%n; m*n/n≡m; +-distrib-/)
+  using (m<n*o⇒m/o<n; m%n<n; m≡m%n+[m/n]*n; m*n%n≡0; [m+kn]%n≡m%n; m*n/n≡m; +-distrib-/; m/n<m)
 open import Data.Nat.Properties
-  using (*-comm; ≤-refl; ≤-trans; ≤-reflexive; +-suc; *-monoʳ-≤; ⌊n/2⌋<n)
-open import Data.Nat.Logarithm using (⌊log₂_⌋)
-open import Data.Nat.Logarithm.Core using (⌊log2⌋)
-open import Induction.WellFounded using (Acc; acc)
+  using (*-comm; ≤-refl; <-≤-trans; +-monoˡ-<; *-monoʳ-≤; module ≤-Reasoning)
+open import Data.Product using (_,_)
 open import Data.Vec using (Vec; []; _∷_)
 open import Function.Base using (_∘_; _$′_)
+open import Function.Strict using (force; force-≡)
 open import Relation.Binary.PropositionalEquality using (_≡_; refl; sym; trans; subst; cong; cong₂)
 open import Relation.Nullary using (Dec)
-open import Relation.Nullary.Decidable using (recompute)
+open import Relation.Nullary.Decidable using (recompute; _×-dec_)
 
 import Data.Bool as 𝔹
 import Data.Vec.Properties as Vec
@@ -68,11 +67,15 @@ when `len` is larger than the minimum required to represent `n`, and truncates w
 smaller. For this reason, `natToBits` is private and one should use the smart constructors
 `binaryOf` and `binaryOfLen` instead.
 
+`force x f` is `f x`, but evaluates `x` first. Without it, bit `i` would be left as an
+unevaluated chain of `i` divisions, and checking an equality between bit vectors would
+evaluate that chain anew for every bit.
+
 ```
 private
   natToBits : (len : ℕ) → ℕ → Bits len
   natToBits zero      _ = []
-  natToBits (suc len) k = (k % 2 ≡ᵇ 1) ∷ natToBits len (k / 2)
+  natToBits (suc len) k = (k % 2 ≡ᵇ 1) ∷ force (k / 2) (natToBits len)
 ```
 
 For a natural number `n`, `BinaryOf n` is a representation of `n` in binary notation.
@@ -121,6 +124,9 @@ record Byte : Set where
   field
     b₁ b₂ b₃ b₄ b₅ b₆ b₇ b₈ : Bool
 
+{-# FOREIGN GHC import FFI.ByteString #-}
+{-# COMPILE GHC Byte = data Byte (Byte) #-}
+
 bitsToByte : Bits 8 → Byte
 bitsToByte (x₁ ∷ x₂ ∷ x₃ ∷ x₄ ∷ x₅ ∷ x₆ ∷ x₇ ∷ x₈ ∷ []) =
   byte x₁ x₂ x₃ x₄ x₅ x₆ x₇ x₈
@@ -158,12 +164,13 @@ zipWithByte f (byte a₁ a₂ a₃ a₄ a₅ a₆ a₇ a₈) (byte b₁ b₂ b�
 ### Decidable Equality for Byte
 
 ```
-_≟_ : (b₁ b₂ : Byte) → Dec (b₁ ≡ b₂)
-b₁ ≟ b₂ =
+_≟_ : (x y : Byte) → Dec (x ≡ y)
+byte a₁ a₂ a₃ a₄ a₅ a₆ a₇ a₈ ≟ byte b₁ b₂ b₃ b₄ b₅ b₆ b₇ b₈ =
   Dec.map′
-    (cong bitsToByte {byteToBits b₁} {byteToBits b₂})
-    (cong byteToBits)
-    (Vec.≡-dec 𝔹._≟_ (byteToBits b₁) (byteToBits b₂))
+    (λ { (refl , refl , refl , refl , refl , refl , refl , refl) → refl })
+    (λ { refl → refl , refl , refl , refl , refl , refl , refl , refl })
+    (a₁ 𝔹.≟ b₁ ×-dec a₂ 𝔹.≟ b₂ ×-dec a₃ 𝔹.≟ b₃ ×-dec a₄ 𝔹.≟ b₄ ×-dec
+     a₅ 𝔹.≟ b₅ ×-dec a₆ 𝔹.≟ b₆ ×-dec a₇ 𝔹.≟ b₇ ×-dec a₈ 𝔹.≟ b₈)
 ```
 
 ## Properties of Binary Representations
@@ -195,7 +202,8 @@ byteToBits-bitsToByte (_ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _ ∷ []) = ref
 bitsToNat-natToBits : ∀ len k → k < 2 ^ len → bitsToNat (natToBits len k) ≡ k
 bitsToNat-natToBits zero    zero (s≤s z≤n) = refl
 bitsToNat-natToBits (suc len) k k<
-  rewrite bitsToNat-natToBits len (k / 2)
+  rewrite force-≡ (k / 2) (natToBits len)
+        | bitsToNat-natToBits len (k / 2)
             (m<n*o⇒m/o<n {k} {2 ^ len} {2} (subst (k <_) (*-comm 2 (2 ^ len)) k<))
         | bitVal-%2 k
         | *-comm 2 (k / 2)
@@ -227,7 +235,8 @@ natToBits-bitsToNat : ∀ len bs → natToBits len (bitsToNat bs) ≡ bs
 natToBits-bitsToNat zero      []       = refl
 natToBits-bitsToNat (suc len) (b ∷ bs) =
   cong₂ _∷_ (parity b x)
-            (trans (cong (natToBits len) (half b x)) (natToBits-bitsToNat len bs))
+            (trans (force-≡ _ (natToBits len))
+                   (trans (cong (natToBits len) (half b x)) (natToBits-bitsToNat len bs)))
   where
     x = bitsToNat bs
 ```
@@ -269,34 +278,55 @@ bits-canonical {n} (binary l bs p) =
             (trans (sym (natToBits-bitsToNat l bs)) (cong (natToBits l) p))
 ```
 
-Every `n` fits in `suc ⌊log₂ n ⌋` bits.
+`bitLength n` is the number of bits needed to write `n` in binary, taking `0` to need one
+bit. It halves `n` until fewer than two remain. The first argument of `bitLengthAcc` bounds
+the number of halvings, so that the recursion is structural; `n` itself is always enough.
+
+We do not use `⌊log₂_⌋` from the standard library because it is defined in terms of `⌊_/2⌋`,
+which takes `n / 2` steps to compute and is therefore unusable on large numbers. In contrast,
+`_/_` is implemented by a builtin.
 
 ```
 private
-  3+n≤2*[2+⌊n/2⌋] : ∀ n → 3 + n ≤ 2 * (2 + ⌊ n /2⌋)
-  3+n≤2*[2+⌊n/2⌋] zero          = s≤s (s≤s (s≤s z≤n))
-  3+n≤2*[2+⌊n/2⌋] (suc zero)    = ≤-refl
-  3+n≤2*[2+⌊n/2⌋] (suc (suc n)) =
-    s≤s (s≤s (s≤s (≤-trans (s≤s (s≤s⁻¹ (s≤s⁻¹ (3+n≤2*[2+⌊n/2⌋] n))))
-                           (≤-reflexive (sym (+-suc h _))))))
-    where h = ⌊ n /2⌋
+  bitLengthAcc : ℕ → ℕ → ℕ
+  bitLengthAcc (suc fuel) n@(suc (suc _)) = suc (bitLengthAcc fuel (n / 2))
+  bitLengthAcc _          _               = 1
 
-  <2^suc⌊log2⌋ : ∀ n (rec : Acc _<_ n) → n < 2 ^ suc (⌊log2⌋ n rec)
-  <2^suc⌊log2⌋ zero             _        = s≤s z≤n
-  <2^suc⌊log2⌋ (suc zero)       _        = s≤s (s≤s z≤n)
-  <2^suc⌊log2⌋ (suc n′@(suc n)) (acc rs) =
-    ≤-trans (3+n≤2*[2+⌊n/2⌋] n)
-            (*-monoʳ-≤ 2 (<2^suc⌊log2⌋ (suc ⌊ n /2⌋) (rs (⌊n/2⌋<n n′))))
+bitLength : ℕ → ℕ
+bitLength n = bitLengthAcc n n
+```
 
-n<2^suc⌊log₂n⌋ : ∀ n → n < 2 ^ suc ⌊log₂ n ⌋
-n<2^suc⌊log₂n⌋ n = <2^suc⌊log2⌋ n _
+Every `n` fits in `bitLength n` bits.
+
+```
+private
+  n<2*[1+n/2] : ∀ n → n < 2 * suc (n / 2)
+  n<2*[1+n/2] n = begin-strict
+    n                   ≡⟨ m≡m%n+[m/n]*n n 2 ⟩
+    n % 2 + n / 2 * 2   <⟨ +-monoˡ-< (n / 2 * 2) (m%n<n n 2) ⟩
+    suc (n / 2) * 2     ≡⟨ *-comm (suc (n / 2)) 2 ⟩
+    2 * suc (n / 2)     ∎
+    where open ≤-Reasoning
+
+  n<2^bitLengthAcc : ∀ fuel n → n ≤ fuel → n < 2 ^ bitLengthAcc fuel n
+  n<2^bitLengthAcc zero       zero            _   = s≤s z≤n
+  n<2^bitLengthAcc (suc _)    zero            _   = s≤s z≤n
+  n<2^bitLengthAcc (suc _)    (suc zero)      _   = s≤s (s≤s z≤n)
+  n<2^bitLengthAcc (suc fuel) n@(suc (suc _)) n≤f =
+    <-≤-trans (n<2*[1+n/2] n) (*-monoʳ-≤ 2 (n<2^bitLengthAcc fuel (n / 2) n/2≤fuel))
+    where
+      n/2≤fuel : n / 2 ≤ fuel
+      n/2≤fuel = s≤s⁻¹ (<-≤-trans (m/n<m n 2 (s≤s (s≤s z≤n))) n≤f)
+
+n<2^bitLength : ∀ n → n < 2 ^ bitLength n
+n<2^bitLength n = n<2^bitLengthAcc n n ≤-refl
 ```
 
 ## Smart Constructors for `BinaryOf`
 
 `binaryOfLen len k` represents `k` using exactly `len` bits; the bound `k < 2 ^ len`
 guarantees that no bits are truncated. `binaryOf n` uses the minimal number of bits,
-`suc ⌊log₂ n ⌋`, so `0` is represented by a single `false` bit.
+`bitLength n`, so `0` is represented by a single `false` bit.
 
 ```
 binaryOfLen : (len k : ℕ) → .(k < 2 ^ len) → BinaryOf k
@@ -304,5 +334,22 @@ binaryOfLen len k k< =
   binary len (natToBits len k) (bitsToNat-natToBits len k k<)
 
 binaryOf : (n : ℕ) → BinaryOf n
-binaryOf n = binaryOfLen (suc ⌊log₂ n ⌋) n (n<2^suc⌊log₂n⌋ n)
+binaryOf n = binaryOfLen (bitLength n) n (n<2^bitLength n)
+```
+
+Some tests. The last one would not terminate in reasonable time with a unary `⌊_/2⌋`:
+
+```
+private
+  _ : bitLength 0 ≡ 1
+  _ = refl
+
+  _ : bitLength 255 ≡ 8
+  _ = refl
+
+  _ : bitLength 256 ≡ 9
+  _ = refl
+
+  _ : bitLength (2 ^ 4096) ≡ 4097
+  _ = refl
 ```

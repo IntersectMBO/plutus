@@ -7,24 +7,23 @@ layout: page
 module Builtin.ByteString.Properties where
 ```
 
-Properties of the ByteString library and of the ByteString builtins:
+Properties of the ByteString library that the ByteString builtins are defined in terms of:
 
 * round trips between natural numbers and their little- and big-endian ByteString
   encodings, which justify `integerToByteString` and `byteStringToInteger` being mutually
   inverse;
-* algebraic laws of the logical builtins, such as commutativity and De Morgan's laws;
+* algebraic laws of the logical operations, such as commutativity and De Morgan's laws;
 * laws for shifts, rotations, counting and searching, first on bit vectors and then for
-  the builtins themselves.
+  ByteStrings.
 
-The laws are stated for the pure definitions in `Builtin.ByteString.Base`, and for those
-builtins of `Builtin.ByteString` that cannot fail.
+The laws are stated for the pure definitions in `Builtin.ByteString.Base`. The builtins in
+`Builtin.ByteString` apply these after checking the bounds on their arguments.
 
 ## Imports
 
 ```
-open import Data.Bool using (Bool; true; false; not; _∧_; _∨_; _xor_; T; if_then_else_)
+open import Data.Bool using (Bool; true; false; not; _∧_; _∨_; _xor_)
 open import Data.Bool.Properties using (not-involutive; ∧-comm; ∨-comm)
-open import Data.Empty using (⊥-elim)
 open import Data.Fin using (Fin)
 open import Data.Integer using (-[1+_]) renaming (+_ to pos)
 open import Data.List.Membership.Propositional using (_∈_; _∉_)
@@ -33,16 +32,15 @@ open import Data.Maybe using (just; nothing)
 open import Data.Nat
   using (ℕ; zero; suc; _+_; _∸_; _*_; _^_; _%_; _/_; _⊓_; _⊔_; _<_; _≤_; z≤n; s≤s)
 open import Data.Nat.DivMod
-  using (m%n<n; m%n%n≡m%n; m<n⇒m%n≡m; n%n≡0; %-distribˡ-+; [m+kn]%n≡m%n; m≡m%n+[m/n]*n)
+  using (m%n<n; m%n%n≡m%n; m<n⇒m%n≡m; n%n≡0; %-distribˡ-+; [m+n]%n≡m%n)
 open import Data.Nat.Properties
   using (+-assoc; *-assoc; *-distribˡ-+; +-identityʳ; ≤ᵇ⇒≤)
 open import Data.Product using (Σ; _,_)
-open import Data.Unit using (tt)
 open import Data.Vec using (Vec; []; _∷_)
 open import Function.Base using (const)
 open import Relation.Binary.PropositionalEquality
   using (_≡_; refl; sym; trans; cong; cong₂; subst; module ≡-Reasoning)
-open import Relation.Nullary using (yes; no)
+open import Relation.Nullary using (Dec; yes; no)
 open import Relation.Nullary.Decidable using (recompute)
 
 import Data.Fin as Fin
@@ -63,12 +61,11 @@ open import Builtin.ByteString.Base
          padTo; bitsToByteStringLE;
          natToByteStringLE; natToByteStringBE; natToByteStringLenLE; natToByteStringLenBE;
          byteStringToNatLE; byteStringToNatBE;
-         toVec; fromVec; toBits; fromBits; groupBytes; onBits; zipWithExtend;
-         shiftLeft; shiftRight; shiftRightAt; rotateLeft; rotateRight;
-         popCount; findFirstSet; setBits)
-open import Builtin.ByteString
-  using (andByteString; orByteString; xorByteString; complementByteString;
-         shiftByteString; rotateByteString; countSetBits; findFirstSetBit)
+         toVec; fromVec; reverseVecAcc; reverseVec; toBits; fromBits;
+         groupBytes; onBits; zipWithExtend;
+         dropBits; shiftLeft; shiftRight; rotateLeft; rotateRight;
+         popCount; findFirstSet; setBits;
+         bitAnd; bitOr; bitXor; complement; shift; rotate; countBits; findFirstBit)
 ```
 
 ## Concatenation and Reversal
@@ -233,7 +230,7 @@ byteStringToNatBE-natToByteStringLenBE w n p =
 
 ## Bitwise Operations
 
-Properties of the pure building blocks behind the bitwise builtins.
+Properties of the pure building blocks behind the bitwise operations.
 
 ### Bytes
 
@@ -279,7 +276,7 @@ mapByte-zipWithByte h (byte a₁ a₂ a₃ a₄ a₅ a₆ a₇ a₈) (byte b₁ 
 
 ### Byte-wise Operations on ByteStrings
 
-Laws for `map` and `zipWithExtend`, from which the laws of the logical builtins follow.
+Laws for `map` and `zipWithExtend`, from which the laws of the logical operations follow.
 
 ```
 length-map : ∀ f bs → length (map f bs) ≡ length bs
@@ -346,9 +343,9 @@ map-zipWithExtend h true  p (x ∷ xs) []       =
   cong₂ _∷_ (h x p) (map-zipWithExtend h true p xs [])
 ```
 
-#### The Logical Builtins
+#### The Logical Operations
 
-The logical builtins are commutative, complement is an involution, and De Morgan's laws
+The logical operations are commutative, complement is an involution, and De Morgan's laws
 hold for both truncation and extension (the padding bytes are swapped as well).
 
 ```
@@ -359,44 +356,44 @@ private
   xor-comm false true  = refl
   xor-comm false false = refl
 
-andByteString-comm : ∀ e xs ys → andByteString e xs ys ≡ andByteString e ys xs
-andByteString-comm e = zipWithExtend-comm (zipWithByte-comm ∧-comm) e (fillByte true)
+bitAnd-comm : ∀ e xs ys → bitAnd e xs ys ≡ bitAnd e ys xs
+bitAnd-comm e = zipWithExtend-comm (zipWithByte-comm ∧-comm) e (fillByte true)
 
-orByteString-comm : ∀ e xs ys → orByteString e xs ys ≡ orByteString e ys xs
-orByteString-comm e = zipWithExtend-comm (zipWithByte-comm ∨-comm) e (fillByte false)
+bitOr-comm : ∀ e xs ys → bitOr e xs ys ≡ bitOr e ys xs
+bitOr-comm e = zipWithExtend-comm (zipWithByte-comm ∨-comm) e (fillByte false)
 
-xorByteString-comm : ∀ e xs ys → xorByteString e xs ys ≡ xorByteString e ys xs
-xorByteString-comm e = zipWithExtend-comm (zipWithByte-comm xor-comm) e (fillByte false)
+bitXor-comm : ∀ e xs ys → bitXor e xs ys ≡ bitXor e ys xs
+bitXor-comm e = zipWithExtend-comm (zipWithByte-comm xor-comm) e (fillByte false)
 
-length-andByteString-false
-  : ∀ xs ys → length (andByteString false xs ys) ≡ length xs ⊓ length ys
-length-andByteString-false = length-zipWithExtend-false (zipWithByte _∧_) (fillByte true)
+length-bitAnd-false
+  : ∀ xs ys → length (bitAnd false xs ys) ≡ length xs ⊓ length ys
+length-bitAnd-false = length-zipWithExtend-false (zipWithByte _∧_) (fillByte true)
 
-length-andByteString-true
-  : ∀ xs ys → length (andByteString true xs ys) ≡ length xs ⊔ length ys
-length-andByteString-true = length-zipWithExtend-true (zipWithByte _∧_) (fillByte true)
+length-bitAnd-true
+  : ∀ xs ys → length (bitAnd true xs ys) ≡ length xs ⊔ length ys
+length-bitAnd-true = length-zipWithExtend-true (zipWithByte _∧_) (fillByte true)
 
-length-complementByteString : ∀ bs → length (complementByteString bs) ≡ length bs
-length-complementByteString = length-map (mapByte not)
+length-complement : ∀ bs → length (complement bs) ≡ length bs
+length-complement = length-map (mapByte not)
 
-complementByteString-involutive
-  : ∀ bs → complementByteString (complementByteString bs) ≡ bs
-complementByteString-involutive =
+complement-involutive
+  : ∀ bs → complement (complement bs) ≡ bs
+complement-involutive =
   map-involutive {g = mapByte not} (mapByte-involutive {f = not} not-involutive)
 
-complement-andByteString
+complement-bitAnd
   : ∀ e xs ys
-  → complementByteString (andByteString e xs ys)
-  ≡ orByteString e (complementByteString xs) (complementByteString ys)
-complement-andByteString e =
+  → complement (bitAnd e xs ys)
+  ≡ bitOr e (complement xs) (complement ys)
+complement-bitAnd e =
   map-zipWithExtend {g = mapByte not} {f = zipWithByte _∧_} {f′ = zipWithByte _∨_}
     (mapByte-zipWithByte {g = not} {f = _∧_} {f′ = _∨_} not-∧) e (fillByte true)
 
-complement-orByteString
+complement-bitOr
   : ∀ e xs ys
-  → complementByteString (orByteString e xs ys)
-  ≡ andByteString e (complementByteString xs) (complementByteString ys)
-complement-orByteString e =
+  → complement (bitOr e xs ys)
+  ≡ bitAnd e (complement xs) (complement ys)
+complement-bitOr e =
   map-zipWithExtend {g = mapByte not} {f = zipWithByte _∨_} {f′ = zipWithByte _∧_}
     (mapByte-zipWithByte {g = not} {f = _∨_} {f′ = _∧_} not-∨) e (fillByte false)
 ```
@@ -406,6 +403,33 @@ complement-orByteString e =
 `toBits` and `fromBits` are inverse, in the sense that converting a ByteString to its bits
 and back gives the original ByteString. The other direction holds only up to the length
 index, so it is stated through `onBits`.
+
+First, `reverseVec` agrees with the standard library's `reverse`, and is therefore its own
+inverse. We compare the two as lists, where the length does not appear in the type.
+
+```
+toList-reverseVecAcc
+  : ∀ {A : Set} {m n k} .(eq : m + n ≡ k) (xs : Vec A m) (acc : Vec A n)
+  → Vec.toList (reverseVecAcc eq xs acc) ≡ Vec.toList xs L.ʳ++ Vec.toList acc
+toList-reverseVecAcc eq []       acc = Vec.toList-cast eq acc
+toList-reverseVecAcc eq (x ∷ xs) acc = toList-reverseVecAcc _ xs (x ∷ acc)
+
+reverseVec-reverse : ∀ {A : Set} {n} (xs : Vec A n) → reverseVec xs ≡ Vec.reverse xs
+reverseVec-reverse {n = n} xs =
+  trans (sym (Vec.cast-is-id refl (reverseVec xs)))
+        (Vec.toList-injective refl (reverseVec xs) (Vec.reverse xs)
+          (trans (toList-reverseVecAcc (+-identityʳ n) xs [])
+                 (sym (Vec.toList-reverse xs))))
+
+reverseVec-involutive
+  : ∀ {A : Set} {n} (xs : Vec A n) → reverseVec (reverseVec xs) ≡ xs
+reverseVec-involutive xs = begin
+  reverseVec (reverseVec xs)    ≡⟨ reverseVec-reverse (reverseVec xs) ⟩
+  Vec.reverse (reverseVec xs)   ≡⟨ cong Vec.reverse (reverseVec-reverse xs) ⟩
+  Vec.reverse (Vec.reverse xs)  ≡⟨ Vec.reverse-involutive xs ⟩
+  xs                            ∎
+  where open ≡-Reasoning
+```
 
 ```
 fromVec-toVec : ∀ bs → fromVec (toVec bs) ≡ bs
@@ -441,12 +465,12 @@ groupBytes-concat (byte b₁ b₂ b₃ b₄ b₅ b₆ b₇ b₈ ∷ v) =
 
 fromBits-toBits : ∀ bs → fromBits (length bs) (toBits bs) ≡ bs
 fromBits-toBits bs =
-  trans (cong (λ v → fromVec (Vec.reverse v))
-              (groupBytes-concat (Vec.reverse (toVec bs))))
-        (trans (cong fromVec (Vec.reverse-involutive (toVec bs))) (fromVec-toVec bs))
+  trans (cong (λ v → fromVec (reverseVec v))
+              (groupBytes-concat (reverseVec (toVec bs))))
+        (trans (cong fromVec (reverseVec-involutive (toVec bs))) (fromVec-toVec bs))
 
 length-fromBits : ∀ n bits → length (fromBits n bits) ≡ n
-length-fromBits n bits = length-fromVec (Vec.reverse (groupBytes n bits))
+length-fromBits n bits = length-fromVec (reverseVec (groupBytes n bits))
 ```
 
 `onBits` preserves the length, is the identity when the bit operation is, and composes.
@@ -462,66 +486,133 @@ onBits-id f bs eq = trans (cong (fromBits (length bs)) eq) (fromBits-toBits bs)
 onBits-fromVec
   : ∀ (f : ∀ {n} → Bits n → Bits n) {n} (v : Vec Byte n)
   → onBits f (fromVec v)
-  ≡ fromBits n (f (Vec.concat (Vec.map byteToBits (Vec.reverse v))))
+  ≡ fromBits n (f (Vec.concat (Vec.map byteToBits (reverseVec v))))
 onBits-fromVec f v = cong G (toVec-fromVec v)
   where
     G : Σ ℕ (Vec Byte) → ByteString
-    G (k , w) = fromBits k (f (Vec.concat (Vec.map byteToBits (Vec.reverse w))))
+    G (k , w) = fromBits k (f (Vec.concat (Vec.map byteToBits (reverseVec w))))
 
 onBits-∘
   : ∀ (f g : ∀ {n} → Bits n → Bits n) bs
   → onBits f (onBits g bs) ≡ onBits (λ v → f (g v)) bs
 onBits-∘ f g bs =
-  trans (onBits-fromVec f (Vec.reverse (groupBytes n x)))
+  trans (onBits-fromVec f (reverseVec (groupBytes n x)))
         (cong (λ v → fromBits n (f v))
               (trans (cong (λ w → Vec.concat (Vec.map byteToBits w))
-                           (Vec.reverse-involutive (groupBytes n x)))
+                           (reverseVec-involutive (groupBytes n x)))
                      (concat-groupBytes n x)))
   where
     n = length bs
     x = g (toBits bs)
 ```
 
+### Bits by Position
+
+`bitAt bs i` is the bit `bᵢ`, or `false` if `i` is out of range. It lets us state the
+equations that define shifts and rotations with natural numbers as positions.
+
+```
+bitAt : ∀ {n} → Bits n → ℕ → Bool
+bitAt []       _       = false
+bitAt (b ∷ _)  zero    = b
+bitAt (_ ∷ bs) (suc i) = bitAt bs i
+
+bitAt-lookup : ∀ {n} (bs : Bits n) i → bitAt bs (Fin.toℕ i) ≡ Vec.lookup bs i
+bitAt-lookup (_ ∷ _)  Fin.zero    = refl
+bitAt-lookup (_ ∷ bs) (Fin.suc i) = bitAt-lookup bs i
+```
+
+Two vectors with the same bits are equal.
+
+```
+bitAt-ext
+  : ∀ {n} (bs cs : Bits n) → (∀ i → i < n → bitAt bs i ≡ bitAt cs i) → bs ≡ cs
+bitAt-ext []       []       _  = refl
+bitAt-ext (_ ∷ bs) (_ ∷ cs) eq =
+  cong₂ _∷_ (eq 0 (s≤s z≤n)) (bitAt-ext bs cs λ i i<n → eq (suc i) (s≤s i<n))
+```
+
+How `bitAt` interacts with the operations used to define shifts and rotations:
+
+```
+bitAt-≥ : ∀ {n} (bs : Bits n) {i} → n ≤ i → bitAt bs i ≡ false
+bitAt-≥ []       _         = refl
+bitAt-≥ (_ ∷ bs) (s≤s n≤i) = bitAt-≥ bs n≤i
+
+bitAt-replicate : ∀ n i → bitAt (Vec.replicate n false) i ≡ false
+bitAt-replicate zero    _       = refl
+bitAt-replicate (suc _) zero    = refl
+bitAt-replicate (suc n) (suc i) = bitAt-replicate n i
+
+bitAt-padTo : ∀ {m k} (bs : Bits k) {i} → i < m → bitAt (padTo m bs) i ≡ bitAt bs i
+bitAt-padTo []       {zero}  (s≤s _)   = refl
+bitAt-padTo []       {suc i} (s≤s i<m) = bitAt-padTo [] i<m
+bitAt-padTo (_ ∷ _)  {zero}  (s≤s _)   = refl
+bitAt-padTo (_ ∷ bs) {suc i} (s≤s i<m) = bitAt-padTo bs i<m
+
+bitAt-dropBits : ∀ {n} k (bs : Bits n) i → bitAt (dropBits k bs) i ≡ bitAt bs (k + i)
+bitAt-dropBits zero    _        _ = refl
+bitAt-dropBits (suc _) []       _ = refl
+bitAt-dropBits (suc k) (_ ∷ bs) i = bitAt-dropBits k bs i
+
+bitAt-++-<
+  : ∀ {m n} (bs : Bits m) (cs : Bits n) {i} → i < m
+  → bitAt (bs Vec.++ cs) i ≡ bitAt bs i
+bitAt-++-< (_ ∷ _)  _  {zero}  _         = refl
+bitAt-++-< (_ ∷ bs) cs {suc _} (s≤s i<m) = bitAt-++-< bs cs i<m
+
+bitAt-++-≥
+  : ∀ {m n} (bs : Bits m) (cs : Bits n) {i} → m ≤ i
+  → bitAt (bs Vec.++ cs) i ≡ bitAt cs (i ∸ m)
+bitAt-++-≥ []       _  _         = refl
+bitAt-++-≥ (_ ∷ bs) cs (s≤s m≤i) = bitAt-++-≥ bs cs m≤i
+
+padTo-id : ∀ {n} (bs : Bits n) → padTo n bs ≡ bs
+padTo-id []       = refl
+padTo-id (b ∷ bs) = cong (b ∷_) (padTo-id bs)
+```
+
 ### Shifts
+
+The defining equations of shifts. For a left shift, `dᵢ = bᵢ₋ₖ` if `k ≤ i`, and `dᵢ = 𝟶`
+otherwise. For a right shift, `dᵢ = bᵢ₊ₖ`, which is 𝟶 if `i + k` is out of range.
+
+```
+shiftLeft-≥
+  : ∀ {n} k (bs : Bits n) {i} → i < n → k ≤ i → bitAt (shiftLeft k bs) i ≡ bitAt bs (i ∸ k)
+shiftLeft-≥ k bs i<n k≤i =
+  trans (bitAt-padTo (Vec.replicate k false Vec.++ bs) i<n)
+        (bitAt-++-≥ (Vec.replicate k false) bs k≤i)
+
+shiftLeft-<
+  : ∀ {n} k (bs : Bits n) {i} → i < n → i < k → bitAt (shiftLeft k bs) i ≡ false
+shiftLeft-< k bs {i} i<n i<k = begin
+  bitAt (shiftLeft k bs) i   ≡⟨ bitAt-padTo (zeros Vec.++ bs) i<n ⟩
+  bitAt (zeros Vec.++ bs) i  ≡⟨ bitAt-++-< zeros bs i<k ⟩
+  bitAt zeros i              ≡⟨ bitAt-replicate k i ⟩
+  false                      ∎
+  where
+    open ≡-Reasoning
+    zeros = Vec.replicate k false
+
+shiftRight-bitAt
+  : ∀ {n} k (bs : Bits n) {i} → i < n → bitAt (shiftRight k bs) i ≡ bitAt bs (i + k)
+shiftRight-bitAt k bs {i} i<n = begin
+  bitAt (shiftRight k bs) i  ≡⟨ bitAt-padTo (dropBits k bs) i<n ⟩
+  bitAt (dropBits k bs) i    ≡⟨ bitAt-dropBits k bs i ⟩
+  bitAt bs (k + i)           ≡⟨ cong (bitAt bs) (ℕₚ.+-comm k i) ⟩
+  bitAt bs (i + k)           ∎
+  where open ≡-Reasoning
+```
 
 Shifting by zero is the identity.
 
 ```
-private
-  fromℕ<-cong
-    : ∀ {m m′ n} .{p : m < n} .{q : m′ < n} → m ≡ m′ → Fin.fromℕ< p ≡ Fin.fromℕ< q
-  fromℕ<-cong refl = refl
-
-  tabulate-false : ∀ n → Vec.tabulate {n = n} (λ _ → false) ≡ Vec.replicate n false
-  tabulate-false zero    = refl
-  tabulate-false (suc n) = cong (false ∷_) (tabulate-false n)
-
-  if-false : ∀ {b} {x : Bool} → b ≡ false → (if b then x else false) ≡ false
-  if-false refl = refl
-
-  ≤ᵇ-false : ∀ {n} k (i : Fin n) → n ≤ k → (k ℕ.≤ᵇ Fin.toℕ i) ≡ false
-  ≤ᵇ-false k i n≤k with k ℕ.≤ᵇ Fin.toℕ i in eq
-  ... | false = refl
-  ... | true  = ⊥-elim (ℕₚ.<-irrefl refl
-                 (ℕₚ.<-≤-trans (Fin.toℕ<n i)
-                   (ℕₚ.≤-trans n≤k (≤ᵇ⇒≤ k (Fin.toℕ i) (subst T (sym eq) tt)))))
-
 shiftLeft-zero : ∀ {n} (bs : Bits n) → shiftLeft 0 bs ≡ bs
-shiftLeft-zero bs =
-  trans (Vec.tabulate-cong λ i → cong (Vec.lookup bs) (Fin.fromℕ<-toℕ i (Fin.toℕ<n i)))
-        (Vec.tabulate∘lookup bs)
-
-shiftRightAt-zero : ∀ {n} (bs : Bits n) i → shiftRightAt 0 bs i ≡ Vec.lookup bs i
-shiftRightAt-zero {n} bs i with Fin.toℕ i + 0 ℕ.<? n
-... | yes _ =
-  cong (Vec.lookup bs)
-       (trans (fromℕ<-cong {q = Fin.toℕ<n i} (+-identityʳ (Fin.toℕ i)))
-              (Fin.fromℕ<-toℕ i (Fin.toℕ<n i)))
-... | no ¬p = ⊥-elim (¬p (subst (_< n) (sym (+-identityʳ (Fin.toℕ i))) (Fin.toℕ<n i)))
+shiftLeft-zero = padTo-id
 
 shiftRight-zero : ∀ {n} (bs : Bits n) → shiftRight 0 bs ≡ bs
-shiftRight-zero bs =
-  trans (Vec.tabulate-cong (shiftRightAt-zero bs)) (Vec.tabulate∘lookup bs)
+shiftRight-zero = padTo-id
 ```
 
 Shifting by at least the length clears every bit.
@@ -529,80 +620,130 @@ Shifting by at least the length clears every bit.
 ```
 shiftLeft-overflow
   : ∀ {n} k (bs : Bits n) → n ≤ k → shiftLeft k bs ≡ Vec.replicate n false
-shiftLeft-overflow k bs n≤k =
-  trans (Vec.tabulate-cong λ i → if-false (≤ᵇ-false k i n≤k)) (tabulate-false _)
-
-shiftRightAt-overflow : ∀ {n} k (bs : Bits n) → n ≤ k → ∀ i → shiftRightAt k bs i ≡ false
-shiftRightAt-overflow {n} k bs n≤k i with Fin.toℕ i + k ℕ.<? n
-... | no _  = refl
-... | yes p = ⊥-elim (ℕₚ.<-irrefl refl
-                (ℕₚ.<-≤-trans (ℕₚ.≤-<-trans (ℕₚ.m≤n+m k (Fin.toℕ i)) p) n≤k))
+shiftLeft-overflow {n} k bs n≤k = bitAt-ext _ _ λ i i<n →
+  trans (shiftLeft-< k bs i<n (ℕₚ.<-≤-trans i<n n≤k))
+        (sym (bitAt-replicate n i))
 
 shiftRight-overflow
   : ∀ {n} k (bs : Bits n) → n ≤ k → shiftRight k bs ≡ Vec.replicate n false
-shiftRight-overflow k bs n≤k =
-  trans (Vec.tabulate-cong (shiftRightAt-overflow k bs n≤k)) (tabulate-false _)
+shiftRight-overflow {n} k bs n≤k = bitAt-ext _ _ λ i i<n →
+  trans (shiftRight-bitAt k bs i<n)
+        (trans (bitAt-≥ bs (ℕₚ.≤-trans n≤k (ℕₚ.m≤n+m k i)))
+               (sym (bitAt-replicate n i)))
 ```
 
 ### Rotations
 
-Rotations by `a` and then `b` compose to a rotation by `a + b`, and rotating by a multiple
-of the length is the identity. Both follow from modular arithmetic on the indices.
+The defining equation of a right rotation is `dᵢ = b₍ᵢ₊ₘ₎ mod n`. Let `r = m mod n`. The
+first `n ∸ r` bits of the result come from the vector without its `r` lowest bits, and there
+`i + r < n`. The remaining ones start again from `b₀`, and there `i + r` exceeds `n` by
+exactly the distance from the start.
 
 ```
 private
   %-addˡ : ∀ x b N .{{_ : ℕ.NonZero N}} → (x % N + b) % N ≡ (x + b) % N
-  %-addˡ x b N =
-    trans (%-distribˡ-+ (x % N) b N)
-          (trans (cong (λ y → (y + b % N) % N) (m%n%n≡m%n x N))
-                 (sym (%-distribˡ-+ x b N)))
+  %-addˡ x b N = begin
+    (x % N + b) % N          ≡⟨ %-distribˡ-+ (x % N) b N ⟩
+    (x % N % N + b % N) % N  ≡⟨ cong (λ y → (y + b % N) % N) (m%n%n≡m%n x N) ⟩
+    (x % N + b % N) % N      ≡⟨ %-distribˡ-+ x b N ⟨
+    (x + b) % N              ∎
+    where open ≡-Reasoning
+
+  %-addʳ : ∀ x b N .{{_ : ℕ.NonZero N}} → (x + b % N) % N ≡ (x + b) % N
+  %-addʳ x b N = begin
+    (x + b % N) % N  ≡⟨ cong (_% N) (ℕₚ.+-comm x (b % N)) ⟩
+    (b % N + x) % N  ≡⟨ %-addˡ b x N ⟩
+    (b + x) % N      ≡⟨ cong (_% N) (ℕₚ.+-comm b x) ⟩
+    (x + b) % N      ∎
+    where open ≡-Reasoning
 
   -- Rotating right by `N ∸ k % N` and then by `k` is a full turn.
   sub-mod : ∀ k n → (suc n ∸ k % suc n + k) % suc n ≡ 0
-  sub-mod k n =
-    trans (cong (λ x → (N ∸ r + x) % N) (m≡m%n+[m/n]*n k N))
-          (trans (cong (_% N) (sym (+-assoc (N ∸ r) r (q * N))))
-                 (trans (cong (λ x → (x + q * N) % N) (ℕₚ.m∸n+n≡m (ℕₚ.<⇒≤ (m%n<n k N))))
-                        ([m+kn]%n≡m%n 0 (suc q) N)))
+  sub-mod k n = begin
+    (N ∸ k % N + k) % N      ≡⟨ %-addʳ (N ∸ k % N) k N ⟨
+    (N ∸ k % N + k % N) % N  ≡⟨ cong (_% N) (ℕₚ.m∸n+n≡m (ℕₚ.<⇒≤ (m%n<n k N))) ⟩
+    N % N                    ≡⟨ n%n≡0 N ⟩
+    0                        ∎
     where
+      open ≡-Reasoning
       N = suc n
-      r = k % N
-      q = k / N
 
+rotateRight-bitAt
+  : ∀ {n} m (bs : Bits (suc n)) {i} → i < suc n
+  → bitAt (rotateRight m bs) i ≡ bitAt bs ((i + m) % suc n)
+rotateRight-bitAt {n} m bs {i} i<N =
+  trans (bitAt-padTo (dropBits r bs Vec.++ bs) i<N)
+        (trans (split (i ℕ.<? N ∸ r)) (cong (bitAt bs) (%-addʳ i m N)))
+  where
+    open ≡-Reasoning
+    N = suc n
+    r = m % N
+
+    r≤N : r ≤ N
+    r≤N = ℕₚ.<⇒≤ (m%n<n m N)
+
+    split : Dec (i < N ∸ r) → bitAt (dropBits r bs Vec.++ bs) i ≡ bitAt bs ((i + r) % N)
+    split (yes i<N∸r) = begin
+      bitAt (dropBits r bs Vec.++ bs) i  ≡⟨ bitAt-++-< (dropBits r bs) bs i<N∸r ⟩
+      bitAt (dropBits r bs) i            ≡⟨ bitAt-dropBits r bs i ⟩
+      bitAt bs (r + i)                   ≡⟨ cong (bitAt bs) (ℕₚ.+-comm r i) ⟩
+      bitAt bs (i + r)                   ≡⟨ cong (bitAt bs) (m<n⇒m%n≡m i+r<N) ⟨
+      bitAt bs ((i + r) % N)             ∎
+      where
+        i+r<N : i + r < N
+        i+r<N = subst (i + r <_) (ℕₚ.m∸n+n≡m r≤N) (ℕₚ.+-monoˡ-< r i<N∸r)
+    split (no i≮N∸r) = begin
+      bitAt (dropBits r bs Vec.++ bs) i  ≡⟨ bitAt-++-≥ (dropBits r bs) bs N∸r≤i ⟩
+      bitAt bs j                         ≡⟨ cong (bitAt bs) (m<n⇒m%n≡m j<N) ⟨
+      bitAt bs (j % N)                   ≡⟨ cong (bitAt bs) ([m+n]%n≡m%n j N) ⟨
+      bitAt bs ((j + N) % N)             ≡⟨ cong (λ x → bitAt bs (x % N)) j+N≡i+r ⟩
+      bitAt bs ((i + r) % N)             ∎
+      where
+        j = i ∸ (N ∸ r)
+
+        N∸r≤i : N ∸ r ≤ i
+        N∸r≤i = ℕₚ.≮⇒≥ i≮N∸r
+
+        j<N : j < N
+        j<N = ℕₚ.≤-<-trans (ℕₚ.m∸n≤m i (N ∸ r)) i<N
+
+        j+N≡i+r : j + N ≡ i + r
+        j+N≡i+r = begin
+          j + N              ≡⟨ cong (j +_) (ℕₚ.m∸n+n≡m r≤N) ⟨
+          j + (N ∸ r + r)    ≡⟨ +-assoc j (N ∸ r) r ⟨
+          j + (N ∸ r) + r    ≡⟨ cong (_+ r) (ℕₚ.m∸n+n≡m N∸r≤i) ⟩
+          i + r              ∎
+```
+
+Rotations by `a` and then `b` compose to a rotation by `a + b`, and rotating by a multiple
+of the length is the identity. Both follow from modular arithmetic on the positions.
+
+```
 rotateRight-rotateRight
   : ∀ {n} a b (bs : Bits n) → rotateRight a (rotateRight b bs) ≡ rotateRight (a + b) bs
 rotateRight-rotateRight {zero}  a b bs = refl
-rotateRight-rotateRight {suc n} a b bs =
-  Vec.tabulate-cong λ i →
-    trans (Vec.lookup∘tabulate
-             (λ j → Vec.lookup bs (Fin.fromℕ< (m%n<n (Fin.toℕ j + b) N)))
-             (Fin.fromℕ< (m%n<n (Fin.toℕ i + a) N)))
-          (cong (Vec.lookup bs) (fromℕ<-cong {q = m%n<n (Fin.toℕ i + (a + b)) N} (eq i)))
+rotateRight-rotateRight {suc n} a b bs = bitAt-ext _ _ λ i i<N → begin
+  bitAt (rotateRight a (rotateRight b bs)) i  ≡⟨ rotateRight-bitAt a (rotateRight b bs) i<N ⟩
+  bitAt (rotateRight b bs) ((i + a) % N)      ≡⟨ rotateRight-bitAt b bs (m%n<n (i + a) N) ⟩
+  bitAt bs (((i + a) % N + b) % N)            ≡⟨ cong (bitAt bs) (%-addˡ (i + a) b N) ⟩
+  bitAt bs ((i + a + b) % N)                  ≡⟨ cong (λ x → bitAt bs (x % N)) (+-assoc i a b) ⟩
+  bitAt bs ((i + (a + b)) % N)                ≡⟨ rotateRight-bitAt (a + b) bs i<N ⟨
+  bitAt (rotateRight (a + b) bs) i            ∎
   where
+    open ≡-Reasoning
     N = suc n
-    eq : ∀ i → (Fin.toℕ (Fin.fromℕ< (m%n<n (Fin.toℕ i + a) N)) + b) % N
-             ≡ (Fin.toℕ i + (a + b)) % N
-    eq i =
-      trans (cong (λ x → (x + b) % N) (Fin.toℕ-fromℕ< (m%n<n (Fin.toℕ i + a) N)))
-            (trans (%-addˡ (Fin.toℕ i + a) b N)
-                   (cong (_% N) (+-assoc (Fin.toℕ i) a b)))
 
 rotateRight-id : ∀ {n} a (bs : Bits (suc n)) → a % suc n ≡ 0 → rotateRight a bs ≡ bs
-rotateRight-id {n} a bs a%N≡0 =
-  trans (Vec.tabulate-cong λ i →
-           cong (Vec.lookup bs)
-                (trans (fromℕ<-cong {p = m%n<n (Fin.toℕ i + a) N} {q = Fin.toℕ<n i}
-                                    (eq i))
-                       (Fin.fromℕ<-toℕ i (Fin.toℕ<n i))))
-        (Vec.tabulate∘lookup bs)
+rotateRight-id {n} a bs a%N≡0 = bitAt-ext _ _ λ i i<N → begin
+  bitAt (rotateRight a bs) i    ≡⟨ rotateRight-bitAt a bs i<N ⟩
+  bitAt bs ((i + a) % N)        ≡⟨ cong (bitAt bs) (%-addʳ i a N) ⟨
+  bitAt bs ((i + a % N) % N)    ≡⟨ cong (λ x → bitAt bs ((i + x) % N)) a%N≡0 ⟩
+  bitAt bs ((i + 0) % N)        ≡⟨ cong (λ x → bitAt bs (x % N)) (+-identityʳ i) ⟩
+  bitAt bs (i % N)              ≡⟨ cong (bitAt bs) (m<n⇒m%n≡m i<N) ⟩
+  bitAt bs i                    ∎
   where
+    open ≡-Reasoning
     N = suc n
-    eq : ∀ i → (Fin.toℕ i + a) % N ≡ Fin.toℕ i
-    eq i =
-      trans (%-distribˡ-+ (Fin.toℕ i) a N)
-            (trans (cong (λ y → (Fin.toℕ i % N + y) % N) a%N≡0)
-                   (trans (cong (_% N) (+-identityʳ (Fin.toℕ i % N)))
-                          (trans (m%n%n≡m%n (Fin.toℕ i) N) (m<n⇒m%n≡m (Fin.toℕ<n i)))))
 
 rotateRight-zero : ∀ {n} (bs : Bits n) → rotateRight 0 bs ≡ bs
 rotateRight-zero {zero}  bs = refl
@@ -620,13 +761,15 @@ rotateLeft-rotateRight : ∀ {n} k (bs : Bits n) → rotateLeft k (rotateRight k
 rotateLeft-rotateRight {zero}  k bs = refl
 rotateLeft-rotateRight {suc n} k bs =
   trans (rotateRight-rotateRight (suc n ∸ k % suc n) k bs)
-        (rotateRight-id _ bs (sub-mod k n))
+        (rotateRight-id (suc n ∸ k % suc n + k) bs (sub-mod k n))
 
 rotateRight-rotateLeft : ∀ {n} k (bs : Bits n) → rotateRight k (rotateLeft k bs) ≡ bs
 rotateRight-rotateLeft {zero}  k bs = refl
 rotateRight-rotateLeft {suc n} k bs =
-  trans (rotateRight-rotateRight k (suc n ∸ k % suc n) bs)
-        (rotateRight-id _ bs (trans (cong (_% suc n) (ℕₚ.+-comm k _)) (sub-mod k n)))
+  trans (rotateRight-rotateRight k l bs)
+        (rotateRight-id (k + l) bs (trans (cong (_% suc n) (ℕₚ.+-comm k l)) (sub-mod k n)))
+  where
+    l = suc n ∸ k % suc n
 ```
 
 ### Counting, Searching and Writing Bits
@@ -691,9 +834,9 @@ lookup-setBits-∉ (j L.∷ is) u bs i∉ =
         (lookup-setBits-∉ is u bs (λ p → i∉ (there p)))
 ```
 
-## Properties of the Bit-level Builtins
+## Properties of the Bit-level Operations on ByteStrings
 
-The laws for bit vectors carry over to the builtins through `onBits`.
+The laws for bit vectors carry over to ByteStrings through `onBits`.
 
 ### Shifts
 
@@ -703,10 +846,12 @@ bit. Both shifts and rotations preserve the length.
 ```
 private
   reverse-replicate
-    : ∀ {A : Set} n (x : A) → Vec.reverse (Vec.replicate n x) ≡ Vec.replicate n x
+    : ∀ {A : Set} n (x : A) → reverseVec (Vec.replicate n x) ≡ Vec.replicate n x
   reverse-replicate n x =
-    trans (cong Vec.reverse (sym (Vec.map-const w x)))
-          (trans (sym (Vec.map-reverse (const x) w)) (Vec.map-const (Vec.reverse w) x))
+    trans (reverseVec-reverse w)
+          (trans (cong Vec.reverse (sym (Vec.map-const w x)))
+                 (trans (sym (Vec.map-reverse (const x) w))
+                        (Vec.map-const (Vec.reverse w) x)))
     where w = Vec.replicate n x
 
   groupBytes-replicate
@@ -721,24 +866,24 @@ private
   fromBits-replicate
     : ∀ n → fromBits n (Vec.replicate (n * 8) false) ≡ replicate n (fillByte false)
   fromBits-replicate n =
-    trans (cong (λ v → fromVec (Vec.reverse v)) (groupBytes-replicate n))
+    trans (cong (λ v → fromVec (reverseVec v)) (groupBytes-replicate n))
           (trans (cong fromVec (reverse-replicate n (fillByte false)))
                  (fromVec-replicate n (fillByte false)))
 
-length-shiftByteString : ∀ bs k → length (shiftByteString bs k) ≡ length bs
-length-shiftByteString bs (pos k)    = length-onBits (shiftLeft k) bs
-length-shiftByteString bs -[1+ k ] = length-onBits (shiftRight (suc k)) bs
+length-shift : ∀ bs k → length (shift bs k) ≡ length bs
+length-shift bs (pos k)    = length-onBits (shiftLeft k) bs
+length-shift bs -[1+ k ] = length-onBits (shiftRight (suc k)) bs
 
-shiftByteString-zero : ∀ bs → shiftByteString bs (pos 0) ≡ bs
-shiftByteString-zero bs = onBits-id (shiftLeft 0) bs (shiftLeft-zero (toBits bs))
+shift-zero : ∀ bs → shift bs (pos 0) ≡ bs
+shift-zero bs = onBits-id (shiftLeft 0) bs (shiftLeft-zero (toBits bs))
 
-shiftByteString-overflow
+shift-overflow
   : ∀ bs k → length bs * 8 ≤ ℤ.∣ k ∣
-  → shiftByteString bs k ≡ replicate (length bs) (fillByte false)
-shiftByteString-overflow bs (pos k) n≤k =
+  → shift bs k ≡ replicate (length bs) (fillByte false)
+shift-overflow bs (pos k) n≤k =
   trans (cong (fromBits (length bs)) (shiftLeft-overflow k (toBits bs) n≤k))
         (fromBits-replicate (length bs))
-shiftByteString-overflow bs -[1+ k ] n≤k =
+shift-overflow bs -[1+ k ] n≤k =
   trans (cong (fromBits (length bs)) (shiftRight-overflow (suc k) (toBits bs) n≤k))
         (fromBits-replicate (length bs))
 ```
@@ -749,21 +894,21 @@ Rotating by zero is the identity, and rotating by `k` and then by `- k` gets bac
 input.
 
 ```
-length-rotateByteString : ∀ bs k → length (rotateByteString bs k) ≡ length bs
-length-rotateByteString bs (pos k)    = length-onBits (rotateLeft k) bs
-length-rotateByteString bs -[1+ k ] = length-onBits (rotateRight (suc k)) bs
+length-rotate : ∀ bs k → length (rotate bs k) ≡ length bs
+length-rotate bs (pos k)    = length-onBits (rotateLeft k) bs
+length-rotate bs -[1+ k ] = length-onBits (rotateRight (suc k)) bs
 
-rotateByteString-zero : ∀ bs → rotateByteString bs (pos 0) ≡ bs
-rotateByteString-zero bs = onBits-id (rotateLeft 0) bs (rotateLeft-zero (toBits bs))
+rotate-zero : ∀ bs → rotate bs (pos 0) ≡ bs
+rotate-zero bs = onBits-id (rotateLeft 0) bs (rotateLeft-zero (toBits bs))
 
-rotateByteString-inverse : ∀ bs k → rotateByteString (rotateByteString bs k) (ℤ.- k) ≡ bs
-rotateByteString-inverse bs (pos zero) =
-  trans (rotateByteString-zero (rotateByteString bs (pos 0))) (rotateByteString-zero bs)
-rotateByteString-inverse bs (pos (suc k)) =
+rotate-inverse : ∀ bs k → rotate (rotate bs k) (ℤ.- k) ≡ bs
+rotate-inverse bs (pos zero) =
+  trans (rotate-zero (rotate bs (pos 0))) (rotate-zero bs)
+rotate-inverse bs (pos (suc k)) =
   trans (onBits-∘ (rotateRight (suc k)) (rotateLeft (suc k)) bs)
         (onBits-id (λ v → rotateRight (suc k) (rotateLeft (suc k) v)) bs
                    (rotateRight-rotateLeft (suc k) (toBits bs)))
-rotateByteString-inverse bs -[1+ k ] =
+rotate-inverse bs -[1+ k ] =
   trans (onBits-∘ (rotateLeft (suc k)) (rotateRight (suc k)) bs)
         (onBits-id (λ v → rotateLeft (suc k) (rotateRight (suc k) v)) bs
                    (rotateLeft-rotateRight (suc k) (toBits bs)))
@@ -779,16 +924,16 @@ private
   ... | false | _ = popCount-zero bs (λ i → h (Fin.suc i))
   ... | true  | ()
 
-countSetBits-≤ : ∀ bs → countSetBits bs ℤ.≤ pos (length bs * 8)
-countSetBits-≤ bs = ℤ.+≤+ (popCount-≤ (toBits bs))
+countBits-≤ : ∀ bs → countBits bs ℤ.≤ pos (length bs * 8)
+countBits-≤ bs = ℤ.+≤+ (popCount-≤ (toBits bs))
 ```
 
-`findFirstSetBit` returns `-1` only if no bit is set.
+`findFirstBit` returns `-1` only if no bit is set.
 
 ```
-findFirstSetBit-none : ∀ bs → findFirstSetBit bs ≡ -[1+ 0 ] → countSetBits bs ≡ pos 0
-findFirstSetBit-none bs eq with findFirstSet (toBits bs) in e
-findFirstSetBit-none bs () | just _
-findFirstSetBit-none bs _  | nothing =
+findFirstBit-none : ∀ bs → findFirstBit bs ≡ -[1+ 0 ] → countBits bs ≡ pos 0
+findFirstBit-none bs eq with findFirstSet (toBits bs) in e
+findFirstBit-none bs () | just _
+findFirstBit-none bs _  | nothing =
   cong pos (popCount-zero (toBits bs) (findFirstSet-nothing (toBits bs) e))
 ```

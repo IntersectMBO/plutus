@@ -5,12 +5,14 @@
 module FFI.AgdaUnparse where
 
 import Data.ByteString (ByteString)
+import Data.ByteString qualified as BS
 import Data.List.NonEmptySep
 import Data.Map.Strict qualified as Map (Map, toList)
 import Data.Proxy
 import Data.Text (Text)
 import Data.Text qualified as T
 import Data.Vector.Strict (Vector)
+import FFI.Constant (constantToHS)
 import FFI.Untyped qualified as AgdaFFI
 import PlutusCore qualified as PLC
 import PlutusCore.Crypto.BLS12_381.G1 qualified as BLS12_381.G1
@@ -53,7 +55,7 @@ instance AgdaUnparse AgdaFFI.UTerm where
       AgdaFFI.UVar n -> parens ("UVar" <+> agdaUnparse (fromInteger n :: Natural))
       AgdaFFI.ULambda term -> parens ("ULambda" <+> agdaUnparse term)
       AgdaFFI.UApp t u -> parens ("UApp" <+> agdaUnparse t <+> agdaUnparse u)
-      AgdaFFI.UCon someValue -> parens ("UCon" <+> agdaUnparse someValue)
+      AgdaFFI.UCon c -> parens ("UCon" <+> agdaUnparse (constantToHS c))
       AgdaFFI.UError -> "UError"
       AgdaFFI.UBuiltin fun -> parens ("UBuiltin" <+> agdaUnparse fun)
       AgdaFFI.UDelay term -> parens ("UDelay" <+> agdaUnparse term)
@@ -124,7 +126,11 @@ instance AgdaUnparse Text where
   agdaUnparse = viaShow . T.unpack
 
 instance AgdaUnparse ByteString where
-  agdaUnparse bs = parens ("mkByteString" <+> viaShow bs)
+  -- Hexadecimal, as expected by @mkByteString@ in @Builtin.ByteString.Base@.
+  agdaUnparse bs = parens ("mkByteString" <+> dquotes (pretty (concatMap toHex (BS.unpack bs))))
+    where
+      toHex w = [hexDigit (w `div` 16), hexDigit (w `mod` 16)]
+      hexDigit d = "0123456789abcdef" !! fromIntegral d
 
 instance AgdaUnparse () where
   agdaUnparse _ = "tt"

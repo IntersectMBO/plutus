@@ -5,6 +5,7 @@
 
 module FFI.Untyped where
 
+import FFI.Constant (TagCon, constantFromHS, constantToHS)
 import PlutusCore.Default
 import UntypedPlutusCore
 
@@ -19,7 +20,7 @@ data UTerm
   = UVar Integer
   | ULambda UTerm
   | UApp UTerm UTerm
-  | UCon (Some (ValueOf DefaultUni))
+  | UCon TagCon
   | UError
   | UBuiltin DefaultFun
   | UDelay UTerm
@@ -40,7 +41,7 @@ conv (Var _ x) = UVar (unIndex (ndbnIndex x) - 1)
 conv (LamAbs _ _ t) = ULambda (conv t)
 conv (Apply _ t u) = UApp (conv t) (conv u)
 conv (Builtin _ b) = UBuiltin b
-conv (Constant _ c) = UCon c
+conv (Constant _ c) = UCon (constantFromHS c)
 conv (Error _) = UError
 conv (Delay _ t) = UDelay (conv t)
 conv (Force _ t) = UForce (conv t)
@@ -65,7 +66,7 @@ uconv i (ULambda t) =
     (NamedDeBruijn (T.pack (tmname i)) deBruijnInitIndex)
     (uconv (i + 1) t)
 uconv i (UApp t u) = Apply () (uconv i t) (uconv i u)
-uconv _ (UCon c) = Constant () c
+uconv _ (UCon c) = Constant () (constantToHS c)
 uconv _ UError = Error ()
 uconv _ (UBuiltin b) = Builtin () b
 uconv i (UDelay t) = Delay () (uconv i t)
