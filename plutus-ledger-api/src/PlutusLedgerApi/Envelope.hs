@@ -1,9 +1,7 @@
 {-# LANGUAGE OverloadedStrings #-}
 
 module PlutusLedgerApi.Envelope
-  ( compiledCodeEnvelope
-  , compiledCodeEnvelopeForVersion
-  , writeCodeEnvelope
+  ( compiledCodeEnvelopeForVersion
   , writeCodeEnvelopeForVersion
   ) where
 
@@ -18,26 +16,6 @@ import Data.Text.Encoding (decodeUtf8)
 import PlutusLedgerApi.Common.SerialisedScript (serialiseCompiledCode)
 import PlutusLedgerApi.Common.Versions (PlutusLedgerLanguage (..))
 import PlutusTx.Code (CompiledCode)
-
-{-| Produce a JSON envelope containing 'CompiledCode' serialised with
-CBOR and encoded in Base 16 (aka. HEX), using PlutusV3 by default.
-
-"Envelope" is a JSON object with the following fields:
-@
-{
-  "type": "PlutusScriptV3",
-  "description": "A description of the code",
-  "cborHex": "..."
-}
-@ -}
-compiledCodeEnvelope
-  :: Text
-  -- ^ Description of the code
-  -> CompiledCode a
-  -- ^ Compiled code to wrap in the envelope
-  -> Json.Value
-  -- ^ JSON envelope
-compiledCodeEnvelope = compiledCodeEnvelopeForVersion PlutusV3
 
 {-| Produce a JSON envelope containing 'CompiledCode' serialised with
 CBOR and encoded in Base 16 (aka. HEX).
@@ -74,28 +52,6 @@ compiledCodeEnvelopeForVersion lang desc code =
         PlutusV4 -> "PlutusScriptV4"
 
     hex = decodeUtf8 (Base16.encode (BS.fromShort (serialiseCompiledCode code)))
-
-{-|
-Write a JSON envelope containing 'CompiledCode' serialised with
-CBOR and encoded in Base 16 (aka. HEX) to a file on disk, using PlutusV3 by default.
-
-"Envelope" is a JSON object with the following fields:
-@
-{
-  "type": "PlutusScriptV3",
-  "description": "A description of the code",
-  "cborHex": "..."
-}
-@ -}
-writeCodeEnvelope
-  :: Text
-  -- ^ Description of the code
-  -> CompiledCode a
-  -- ^ Compiled code to wrap in the envelope
-  -> FilePath
-  -- ^ File path to write the envelope to
-  -> IO ()
-writeCodeEnvelope = writeCodeEnvelopeForVersion PlutusV3
 
 {-|
 Write a JSON envelope containing 'CompiledCode' serialised with
