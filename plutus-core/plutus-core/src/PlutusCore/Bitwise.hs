@@ -1,4 +1,5 @@
 {-# LANGUAGE BangPatterns #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MagicHash #-}
 {-# LANGUAGE MultiWayIf #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -552,22 +553,20 @@ writeBits bs ixs bit
                 go2 ixs
     len :: Int
     len = BS.length bs
-    bitLen :: Integer
-    bitLen = fromIntegral len * 8
     setOrClearAtIx :: Ptr Word8 -> Integer -> IO ()
-    setOrClearAtIx ptr i
-      | i < 0 = throwIO $ WriteBitsException i
-      | i >= bitLen = throwIO $ WriteBitsException i
-      | otherwise = do
-          let (bigIx, littleIx) = i `quotRem` 8
-          let flipIx = len - fromIntegral bigIx - 1
-          w8 :: Word8 <- peekByteOff ptr flipIx
-          let toWrite =
-                if bit
-                  then Bits.setBit w8 . fromIntegral $ littleIx
-                  else Bits.clearBit w8 . fromIntegral $ littleIx
-          pokeByteOff ptr flipIx toWrite
-    {-# INLINEABLE setOrClearAtIx #-}
+    setOrClearAtIx ptr = \case
+      -- An index that doesn't fit into an 'Int' can't be within the bounds of a 'ByteString', so we
+      -- only need to consider 'IS' and can do the arithmetic on 'Int's.
+      IS i
+        | ix <- I# i
+        , ix >= 0
+        , ix < len * 8 -> do
+            let !flipIx = len - (ix `Bits.unsafeShiftR` 3) - 1
+            let !mask = 1 `Bits.unsafeShiftL` (ix Bits..&. 7) :: Word8
+            w8 :: Word8 <- peekByteOff ptr flipIx
+            pokeByteOff ptr flipIx $
+              if bit then w8 Bits..|. mask else w8 Bits..&. Bits.complement mask
+      i -> throwIO $ WriteBitsException i
 {-# INLINEABLE writeBits #-}
 
 {-| Byte replication, as per [CIP-122](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0122)
