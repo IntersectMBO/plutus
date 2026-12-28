@@ -1,6 +1,7 @@
 -- editorconfig-checker-disable-file
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleInstances #-}
+{-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeOperators #-}
 {-# LANGUAGE UndecidableInstances #-}
@@ -30,6 +31,7 @@ import PlutusCore.Unroll (dropN)
 import PlutusCore.Value (Value)
 import PlutusCore.Value qualified as Value
 
+import Data.Bits (finiteBitSize)
 import Data.ByteString qualified as BS
 import Data.Map.Strict qualified as Map
 import Data.Proxy
@@ -40,7 +42,8 @@ import Data.Vector.Strict (Vector)
 import Data.Vector.Strict qualified as Vector
 import Data.Word
 import GHC.Natural
-import GHC.Num.Integer (integerLog2)
+import GHC.Num.BigNat (bigNatSize)
+import GHC.Num.Integer (Integer (..), integerLog2)
 import Universe
 
 {-
@@ -248,15 +251,24 @@ instance ExMemoryUsage () where
 {-| Calculate a 'CostingInteger' for the size of the given 'Integer', measured in
 64-bit words.  This is the default size measure for `Integer`s. -}
 memoryUsageInteger :: Integer -> CostingInteger
--- integerLog2 is unspecified for 0 (but in practice returns -1)
-{-^ This changed with GHC 9.2: it now returns 0.  It's probably safest if we
-keep this special case for the time being though. -}
-memoryUsageInteger 0 = 1
--- Assume 64-bit words
-memoryUsageInteger i = fromIntegral (integerLog2 (abs i) `div` 64 + 1)
+memoryUsageInteger = unsafeToSatInt . fromIntegral . integerWords
 -- NOINLINE avoids duplicating this function at each call site, while allowing an unboxed result.
 -- OPAQUE prevents worker/wrapper, so the result gets boxed and then immediately unboxed by callers.
 {-# NOINLINE memoryUsageInteger #-}
+
+{-| The number of 64-bit words needed for the absolute value of an 'Integer', which is 1 for 0.
+
+GHC keeps the magnitude of a big 'Integer' as an array of machine words with no leading zero words,
+so there is no need to compute a logarithm. The conversion from machine words to 64-bit ones is only
+there for the 32-bit platforms, on the 64-bit ones it's optimized away. -}
+integerWords :: Integer -> Int
+integerWords = \case
+  IS _ -> 1
+  IP n -> bigNatWords n
+  IN n -> bigNatWords n
+  where
+    bigNatWords n = (fromIntegral (bigNatSize n) * finiteBitSize (0 :: Word) + 63) `quot` 64
+{-# INLINE integerWords #-}
 
 instance ExMemoryUsage Integer where
   memoryUsage i = singletonRose $ memoryUsageInteger i
