@@ -32,6 +32,7 @@ import PlutusCore.Name.Unique
 
 import Data.Array
 import Data.Kind qualified as GHC
+import Data.Primitive.SmallArray (SmallArray, indexSmallArray, smallArrayFromList)
 import Data.Proxy
 import Data.Some.GADT
 import GHC.Exts (inline, lazy, oneShot)
@@ -439,6 +440,41 @@ toBuiltinRuntime :: cost -> BuiltinMeaning val cost -> BuiltinRuntime val
 toBuiltinRuntime cost (BuiltinMeaning _ _ denot) = denot cost
 {-# INLINE toBuiltinRuntime #-}
 
+{- Note [Tabulating builtin runtimes]
+Given a semantics variant and a cost model, 'toBuiltinMeaning' compiles to a function that matches
+on the builtin and returns one of its free variables, each of them being the 'BuiltinRuntime' of
+one builtin. GHC loads all of the free variables of a function when it is entered and saves them on
+the stack if the argument has to be evaluated, so looking up a single builtin used to cost about as
+many memory accesses as there are builtins.
+
+We look up a builtin every time the evaluator sees one, so we store the 'BuiltinRuntime's in an
+array and index it instead. The elements of the array are lazy, hence like before a
+'BuiltinRuntime' is only computed once it's needed, and only once.
+
+'runtimeTable' is NOINLINE, because otherwise GHC would inline the code for every single builtin
+into each of the elements at every use site of 'toBuiltinsRuntime'. -}
+
+-- See Note [Tabulating builtin runtimes].
+-- | Store the 'BuiltinRuntime' of each builtin in an array.
+tabulateRuntimes
+  :: forall fun val
+   . (Bounded fun, Enum fun)
+  => (fun -> BuiltinRuntime val) -> BuiltinsRuntime fun val
+tabulateRuntimes runtimeOf =
+  case runtimeTable runtimeOf of
+    !table -> BuiltinsRuntime $ \fun -> indexSmallArray table (fromEnum fun - firstIndex)
+  where
+    firstIndex :: Int
+    firstIndex = fromEnum (minBound :: fun)
+{-# INLINE tabulateRuntimes #-}
+
+-- See Note [Tabulating builtin runtimes].
+-- | The 'BuiltinRuntime's of all builtins, in the order of the 'Enum' instance.
+runtimeTable
+  :: (Bounded fun, Enum fun) => (fun -> BuiltinRuntime val) -> SmallArray (BuiltinRuntime val)
+runtimeTable runtimeOf = smallArrayFromList $ map runtimeOf enumerate
+{-# NOINLINE runtimeTable #-}
+
 -- See Note [Inlining meanings of builtins].
 {-| Calculate runtime info for all built-in functions given meanings of builtins (as a constraint),
 the semantics variant of the set of builtins and a cost model. -}
@@ -458,5 +494,5 @@ toBuiltinsRuntime semvar cost =
   -- because the other bazillion things don't get in the way. We used to use an explicit
   -- 'let'-binding marked with @OPAQUE@, but that turned out to be unreliable, because GHC
   -- feels free to turn it into a join point instead of a proper thunk.
-  lazy . BuiltinsRuntime $ toBuiltinRuntime cost . inline toBuiltinMeaning semvar
+  lazy . tabulateRuntimes $ toBuiltinRuntime cost . inline toBuiltinMeaning semvar
 {-# INLINE toBuiltinsRuntime #-}
