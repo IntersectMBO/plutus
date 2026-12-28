@@ -5,6 +5,8 @@
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE OverloadedStrings #-}
 {-# LANGUAGE TypeApplications #-}
+-- See Note [Decoding Data efficiently].
+{-# OPTIONS_GHC -fno-full-laziness #-}
 
 module PlutusCore.Data (Data (..)) where
 
@@ -14,7 +16,6 @@ import Codec.CBOR.Encoding (Encoding)
 import Codec.CBOR.Encoding qualified as CBOR
 import Codec.CBOR.Magic qualified as CBOR
 import Codec.Serialise (Serialise (decode, encode))
-import Codec.Serialise.Decoding (decodeSequenceLenIndef, decodeSequenceLenN)
 import Control.DeepSeq (NFData)
 import Control.Monad (unless)
 import Data.ByteString qualified as BS
@@ -205,29 +206,67 @@ So we have to be careful to handle both cases when decoding. When encoding we mo
 the indefinite kinds, but see Note [Evading the 64-byte limit] for some cases where we do.
 -}
 
+{- Note [Decoding Data efficiently]
+A cborg 'Decoder' is a function from a continuation to the next instruction for the interpreter, so
+running one allocates closures. The definitions below are written such that GHC allocates as few of
+them as possible for each node:
+
+- We compile this module with @-fno-full-laziness@. Otherwise GHC floats the continuation for each
+  kind of token out of the match on the token type, thus allocating all of them for every node just
+  to use one.
+- 'decodeDataThen' decodes the most common kinds of nodes in the loop over the elements of a list or
+  map, so that no decoder has to be allocated for them.
+- 'pureStrict' is 'pure' for these decoders. By going through 'CBOR.liftST' it makes the state token
+  available where the result is used, and without it GHC allocates a partial application of the
+  continuation for every node.
+- The elements of a list are consed onto the result of decoding the rest instead of being
+  accumulated in reverse. The continuations hold the elements in the meantime, on the heap and not
+  on the stack.
+- A constructor index is forced before being stored, or it'd be kept as a thunk.
+-}
+
 -- | Turn a CBOR Term into Data if possible.
 decodeData :: Decoder s Data
-decodeData =
-  CBOR.peekTokenType >>= \case
-    -- These integers are at most 64 *bits*, so certainly less than 64 *bytes*
-    CBOR.TypeUInt -> I <$> CBOR.decodeInteger
-    CBOR.TypeUInt64 -> I <$> CBOR.decodeInteger
-    CBOR.TypeNInt -> I <$> CBOR.decodeInteger
-    CBOR.TypeNInt64 -> I <$> CBOR.decodeInteger
-    -- See Note [The 64-byte limit]
-    CBOR.TypeInteger -> I <$> decodeBoundedBigInteger
-    -- See Note [The 64-byte limit]
-    CBOR.TypeBytes -> B <$> decodeBoundedBytes
-    CBOR.TypeBytesIndef -> B . BSL.toStrict <$> decodeBoundedBytesIndef
-    CBOR.TypeListLen -> decodeList
-    CBOR.TypeListLen64 -> decodeList
-    CBOR.TypeListLenIndef -> decodeList
-    CBOR.TypeMapLen -> decodeMap
-    CBOR.TypeMapLen64 -> decodeMap
-    CBOR.TypeMapLenIndef -> decodeMap
-    CBOR.TypeTag -> decodeConstr
-    CBOR.TypeTag64 -> decodeConstr
-    t -> fail ("Unrecognized value of type " ++ show t)
+decodeData = CBOR.peekTokenType >>= decodeDataOfType
+
+-- | Decode a 'Data' object given the type of its first token, which must not have been consumed.
+decodeDataOfType :: CBOR.TokenType -> Decoder s Data
+decodeDataOfType = \case
+  -- These integers are at most 64 *bits*, so certainly less than 64 *bytes*
+  CBOR.TypeUInt -> decodeSmallInteger
+  CBOR.TypeUInt64 -> decodeSmallInteger
+  CBOR.TypeNInt -> decodeSmallInteger
+  CBOR.TypeNInt64 -> decodeSmallInteger
+  -- See Note [The 64-byte limit]
+  CBOR.TypeInteger -> decodeBoundedBigInteger >>= pureStrict . I
+  -- See Note [The 64-byte limit]
+  CBOR.TypeBytes -> decodeBoundedBytes >>= pureStrict . B
+  CBOR.TypeBytesIndef -> decodeBoundedBytesIndef >>= pureStrict . B . BSL.toStrict
+  CBOR.TypeListLen -> decodeList
+  CBOR.TypeListLen64 -> decodeList
+  CBOR.TypeListLenIndef -> decodeList
+  CBOR.TypeMapLen -> decodeMap
+  CBOR.TypeMapLen64 -> decodeMap
+  CBOR.TypeMapLenIndef -> decodeMap
+  CBOR.TypeTag -> decodeConstr
+  CBOR.TypeTag64 -> decodeConstr
+  t -> fail ("Unrecognized value of type " ++ show t)
+  where
+    decodeSmallInteger = CBOR.decodeInteger >>= pureStrict . I
+
+{-| @decodeDataThen next@ is the same as @decodeData >>= next@, except the most common kinds of
+nodes are decoded in place. See Note [Decoding Data efficiently]. -}
+decodeDataThen :: (Data -> Decoder s a) -> CBOR.TokenType -> Decoder s a
+decodeDataThen next = \case
+  CBOR.TypeBytes -> decodeBoundedBytes >>= next . B
+  CBOR.TypeTag -> decodeConstr >>= next
+  tokenType -> decodeDataOfType tokenType >>= next
+{-# INLINE decodeDataThen #-}
+
+-- | 'pure' as a primitive action of the decoder. See Note [Decoding Data efficiently].
+pureStrict :: a -> Decoder s a
+pureStrict x = CBOR.liftST (pure x)
+{-# INLINE pureStrict #-}
 
 decodeBoundedBigInteger :: Decoder s Integer
 decodeBoundedBigInteger = do
@@ -262,25 +301,55 @@ decodeBoundedBytes :: Decoder s BS.ByteString
 decodeBoundedBytes = do
   b <- CBOR.decodeBytes
   -- See Note [The 64-byte limit]
-  unless (BS.length b <= 64) $ fail "ByteString exceeds 64 bytes"
+  unless (BS.length b <= 64) $ fail tooManyBytesError
   pure b
 
 decodeList :: Decoder s Data
-decodeList = List <$> decodeListOf decodeData
+decodeList = decodeListOfData >>= pureStrict . List
 
-decodeListOf :: Decoder s x -> Decoder s [x]
-decodeListOf decoder =
+decodeListOfData :: Decoder s [Data]
+decodeListOfData =
   CBOR.decodeListLenOrIndef >>= \case
-    Nothing -> decodeSequenceLenIndef (flip (:)) [] reverse decoder
-    Just n -> decodeSequenceLenN (flip (:)) [] reverse n decoder
+    Nothing -> goIndef
+    Just n -> goN n
+  where
+    goIndef :: Decoder s [Data]
+    goIndef =
+      CBOR.peekTokenType >>= \case
+        CBOR.TypeBreak -> CBOR.decodeBreakOr *> pureStrict []
+        tokenType -> decodeDataThen (`consTo` goIndef) tokenType
+
+    goN :: Int -> Decoder s [Data]
+    goN 0 = pureStrict []
+    goN n = CBOR.peekTokenType >>= decodeDataThen (`consTo` goN (n - 1))
+
+    consTo :: Data -> Decoder s [Data] -> Decoder s [Data]
+    consTo d rest = rest >>= \ds -> pureStrict (d : ds)
+    {-# INLINE consTo #-}
 
 decodeMap :: Decoder s Data
 decodeMap =
   CBOR.decodeMapLenOrIndef >>= \case
-    Nothing -> Map <$> decodeSequenceLenIndef (flip (:)) [] reverse decodePair
-    Just n -> Map <$> decodeSequenceLenN (flip (:)) [] reverse n decodePair
+    Nothing -> goIndef >>= pureStrict . Map
+    Just n -> goN n >>= pureStrict . Map
   where
-    decodePair = (,) <$> decodeData <*> decodeData
+    goIndef :: Decoder s [(Data, Data)]
+    goIndef =
+      CBOR.peekTokenType >>= \case
+        CBOR.TypeBreak -> CBOR.decodeBreakOr *> pureStrict []
+        tokenType -> decodeDataThen (`valueThen` goIndef) tokenType
+
+    goN :: Int -> Decoder s [(Data, Data)]
+    goN 0 = pureStrict []
+    goN n = CBOR.peekTokenType >>= decodeDataThen (`valueThen` goN (n - 1))
+
+    -- Building the pair first means that we only have to hold on to it while decoding the rest, and
+    -- not to the key and the value separately.
+    valueThen :: Data -> Decoder s [(Data, Data)] -> Decoder s [(Data, Data)]
+    valueThen k rest =
+      CBOR.peekTokenType
+        >>= decodeDataThen (\v -> let !entry = (k, v) in rest >>= \es -> pureStrict (entry : es))
+    {-# INLINE valueThen #-}
 
 -- See Note [CBOR alternative tags] for the encoding scheme.
 decodeConstr :: Decoder s Data
@@ -288,20 +357,32 @@ decodeConstr =
   CBOR.decodeTag64 >>= \case
     102 -> decodeConstrExtended
     t
-      | 121 <= t && t < 128 ->
-          Constr (fromIntegral t - 121) <$> decodeListOf decodeData
-    t
-      | 1280 <= t && t < 1401 ->
-          Constr ((fromIntegral t - 1280) + 7) <$> decodeListOf decodeData
-    t -> fail ("Unrecognized tag " ++ show t)
+      | 121 <= t && t < 128 -> decodeArgs $ toInteger (t - 121)
+      | 1280 <= t && t < 1401 -> decodeArgs $ toInteger (t - 1280 + 7)
+      | otherwise -> fail ("Unrecognized tag " ++ show t)
   where
+    decodeArgs :: Integer -> Decoder s Data
+    decodeArgs !i = decodeListOfData >>= pureStrict . Constr i
+
+    decodeConstrExtended :: Decoder s Data
     decodeConstrExtended = do
       len <- CBOR.decodeListLenOrIndef
-      i <- CBOR.decodeWord64
-      args <- decodeListOf decodeData
+      !i <- toInteger <$> CBOR.decodeWord64
+      args <- decodeListOfData
       case len of
         Nothing -> do
           done <- CBOR.decodeBreakOr
-          unless done $ fail "Expected exactly two elements"
-        Just n -> unless (n == 2) $ fail "Expected exactly two elements"
-      pure $ Constr (fromIntegral i) args
+          unless done $ fail notTwoElementsError
+        Just n -> unless (n == 2) $ fail notTwoElementsError
+      pureStrict $ Constr i args
+
+{- The messages are top-level constants, because without full laziness GHC doesn't float them out
+itself. -}
+
+tooManyBytesError :: String
+tooManyBytesError = "ByteString exceeds 64 bytes"
+{-# NOINLINE tooManyBytesError #-}
+
+notTwoElementsError :: String
+notTwoElementsError = "Expected exactly two elements"
+{-# NOINLINE notTwoElementsError #-}
