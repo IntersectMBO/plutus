@@ -45,8 +45,47 @@ data Data
   | List [Data]
   | I Integer
   | B BS.ByteString
-  deriving stock (Show, Read, Eq, Ord, Generic, Data.Data.Data)
+  deriving stock (Show, Read, Ord, Generic, Data.Data.Data)
   deriving anyclass (Hashable, NFData, NoThunks)
+
+{- Note [Equality of Data]
+This is the instance that we'd get from deriving, except it compares the elements of a list and the
+components of a pair by calling '(==)' at 'Data' directly rather than through the 'Eq' instances for
+lists and pairs, which are passed a dictionary and call the method in it for every element.
+
+There's no catch-all equation on purpose: with one, a constructor added to 'Data' would silently be
+different from itself. The way it's written GHC warns about the missing pattern.
+-}
+
+-- See Note [Equality of Data].
+instance Eq Data where
+  Constr i1 ds1 == d2 = case d2 of
+    Constr i2 ds2 -> i1 == i2 && eqDataList ds1 ds2
+    _ -> False
+  Map es1 == d2 = case d2 of
+    Map es2 -> eqDataPairs es1 es2
+    _ -> False
+  List ds1 == d2 = case d2 of
+    List ds2 -> eqDataList ds1 ds2
+    _ -> False
+  I i1 == d2 = case d2 of
+    I i2 -> i1 == i2
+    _ -> False
+  B b1 == d2 = case d2 of
+    B b2 -> b1 == b2
+    _ -> False
+
+-- | '(==)' for lists of 'Data'. See Note [Equality of Data].
+eqDataList :: [Data] -> [Data] -> Bool
+eqDataList [] [] = True
+eqDataList (d1 : ds1) (d2 : ds2) = d1 == d2 && eqDataList ds1 ds2
+eqDataList _ _ = False
+
+-- | '(==)' for the entries of a 'Map'. See Note [Equality of Data].
+eqDataPairs :: [(Data, Data)] -> [(Data, Data)] -> Bool
+eqDataPairs [] [] = True
+eqDataPairs ((k1, v1) : es1) ((k2, v2) : es2) = k1 == k2 && v1 == v2 && eqDataPairs es1 es2
+eqDataPairs _ _ = False
 
 instance Pretty Data where
   pretty = \case
