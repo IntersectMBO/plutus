@@ -7,7 +7,7 @@
     nixpkgs.follows = "haskell-nix/nixpkgs";
 
     hackage = {
-      url = "github:input-output-hk/hackage.nix";
+      url = "github:ican-group/hackage.nix";
       flake = false;
     };
 
@@ -17,7 +17,7 @@
     };
 
     haskell-nix = {
-      url = "github:input-output-hk/haskell.nix";
+      url = "github:ican-group/haskell.nix";
       inputs.hackage.follows = "hackage";
     };
 
@@ -36,8 +36,8 @@
   outputs = inputs: inputs.flake-utils.lib.eachSystem
     [ "x86_64-linux" "aarch64-linux" "aarch64-darwin" ]
     (system:
-    import ./nix/outputs.nix { inherit inputs system; }
-  );
+      import ./nix/outputs.nix { inherit inputs system; }
+    );
 
   nixConfig = {
     extra-substituters = [ "https://cache.iog.io" ];

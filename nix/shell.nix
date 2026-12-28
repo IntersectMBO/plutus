@@ -33,7 +33,7 @@ let
   tools = all-tools.${ghc};
 
   # Pre-commit hooks for the repo. Injects into shell via shellHook.
-  pre-commit-check = inputs.pre-commit-hooks.lib.${pkgs.system}.run {
+  pre-commit-check = inputs.pre-commit-hooks.lib.${pkgs.stdenv.hostPlatform.system}.run {
     src = ../.;
     hooks = {
       nixpkgs-fmt = {
@@ -93,7 +93,7 @@ let
   };
 
   # Add extra Linux-only packages to the dev shell here.
-  linux-pkgs = lib.optionals pkgs.hostPlatform.isLinux [
+  linux-pkgs = lib.optionals pkgs.stdenv.hostPlatform.isLinux [
     pkgs.papi
     pkgs.util-linux
   ];
@@ -109,7 +109,7 @@ let
     metatheory.agda-with-stdlib-and-metatheory
 
     r-with-packages
-    inputs.nixpkgs-2405.legacyPackages.${pkgs.system}.linkchecker
+    inputs.nixpkgs-2405.legacyPackages.${pkgs.stdenv.hostPlatform.system}.linkchecker
 
     tools.haskell-language-server
     tools.stylish-haskell
