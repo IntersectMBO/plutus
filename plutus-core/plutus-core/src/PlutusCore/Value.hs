@@ -69,6 +69,7 @@ import Data.Map.Strict qualified as Map
 import Data.Maybe (fromMaybe, mapMaybe)
 import Data.Text.Encoding qualified as Text
 import GHC.Generics
+import GHC.Num.Integer (Integer (..))
 import GHC.Stack
   ( HasCallStack
   , callStack
@@ -155,9 +156,13 @@ instance Bounded Quantity where
 
 -- | Smart constructor for Quantity that validates bounds.
 quantity :: Integer -> Maybe Quantity
-quantity i
-  | i >= unQuantity minBound && i <= unQuantity maxBound = Just (UnsafeQuantity i)
-  | otherwise = Nothing
+quantity i = case i of
+  -- An 'Integer' that fits into a machine word is always within the 128-bit bounds, and almost all
+  -- quantities are, so we avoid comparing them with the bounds, which are big 'Integer's.
+  IS _ -> Just (UnsafeQuantity i)
+  _
+    | i >= unQuantity minBound && i <= unQuantity maxBound -> Just (UnsafeQuantity i)
+    | otherwise -> Nothing
 {-# INLINEABLE quantity #-}
 
 -- | The zero quantity.
