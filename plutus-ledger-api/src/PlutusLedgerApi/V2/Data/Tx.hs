@@ -105,7 +105,7 @@ PlutusTx.asData
       , txOutReferenceScript :: Maybe ScriptHash
       }
       deriving stock (Show, Eq, Generic)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 PlutusTx.deriveEq ''TxOut

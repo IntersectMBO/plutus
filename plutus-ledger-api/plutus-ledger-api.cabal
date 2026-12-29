@@ -225,6 +225,7 @@ test-suite plutus-ledger-api-test
     Spec.CBOR.DeserialiseFailureInfo
     Spec.ContextDecoding
     Spec.CostModelParams
+    Spec.Data.Instances
     Spec.Eq.Golden
     Spec.Eval
     Spec.Interval
@@ -242,6 +243,7 @@ test-suite plutus-ledger-api-test
     , cardano-base:testlib                         >=0.1.5
     , cborg
     , containers
+    , deepseq
     , extra
     , hedgehog
     , lens

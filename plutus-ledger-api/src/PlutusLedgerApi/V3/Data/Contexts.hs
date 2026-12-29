@@ -147,6 +147,7 @@ module PlutusLedgerApi.V3.Data.Contexts
   , spendsOutput
   ) where
 
+import Control.DeepSeq (NFData)
 import GHC.Generics (Generic)
 import Prettyprinter (nest, vsep, (<+>))
 import Prettyprinter.Extras
@@ -170,7 +171,8 @@ newtype ColdCommitteeCredential = ColdCommitteeCredential V2.Credential
   deriving stock (Generic)
   deriving (Pretty) via (PrettyShow ColdCommitteeCredential)
   deriving newtype
-    ( Haskell.Eq
+    ( NFData
+    , Haskell.Eq
     , Haskell.Show
     , PlutusTx.Eq
     , PlutusTx.ToData
@@ -184,7 +186,8 @@ newtype HotCommitteeCredential = HotCommitteeCredential V2.Credential
   deriving stock (Generic)
   deriving (Pretty) via (PrettyShow HotCommitteeCredential)
   deriving newtype
-    ( Haskell.Eq
+    ( NFData
+    , Haskell.Eq
     , Haskell.Show
     , PlutusTx.Eq
     , PlutusTx.ToData
@@ -198,7 +201,8 @@ newtype DRepCredential = DRepCredential V2.Credential
   deriving stock (Generic)
   deriving (Pretty) via (PrettyShow DRepCredential)
   deriving newtype
-    ( Haskell.Eq
+    ( NFData
+    , Haskell.Eq
     , Haskell.Show
     , PlutusTx.Eq
     , PlutusTx.ToData
@@ -215,7 +219,7 @@ PlutusTx.asData
       | DRepAlwaysAbstain
       | DRepAlwaysNoConfidence
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
       deriving (Pretty) via (PrettyShow DRep)
     |]
 
@@ -229,7 +233,7 @@ PlutusTx.asData
       | DelegVote DRep
       | DelegStakeVote V2.PubKeyHash DRep
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
       deriving (Pretty) via (PrettyShow Delegatee)
     |]
 
@@ -266,7 +270,7 @@ PlutusTx.asData
         TxCertAuthHotCommittee ColdCommitteeCredential HotCommitteeCredential
       | TxCertResignColdCommittee ColdCommitteeCredential
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
       deriving (Pretty) via (PrettyShow TxCert)
     |]
 
@@ -280,7 +284,7 @@ PlutusTx.asData
       | DRepVoter DRepCredential
       | StakePoolVoter V2.PubKeyHash
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
       deriving (Pretty) via (PrettyShow Voter)
     |]
 
@@ -295,7 +299,7 @@ PlutusTx.asData
       | VoteYes
       | Abstain
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
       deriving (Pretty) via (PrettyShow Vote)
     |]
 
@@ -310,7 +314,7 @@ PlutusTx.asData
       , gaidGovActionIx :: Haskell.Integer
       }
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 PlutusTx.deriveEq ''GovernanceActionId
@@ -332,10 +336,11 @@ PlutusTx.asData
       }
       -- \^ Quorum of the committee that is necessary for a successful vote
 
-      deriving stock (Generic, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving stock (Generic, Haskell.Show, Haskell.Eq)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
+-- See Note [Haskell Eq for Data-backed types] for the Haskell Eq instance.
 PlutusTx.makeLift ''Committee
 
 instance Pretty Committee where
@@ -350,7 +355,7 @@ newtype Constitution = Constitution
   { constitutionScript :: Haskell.Maybe V2.ScriptHash
   }
   deriving stock (Generic)
-  deriving newtype (Haskell.Show, Haskell.Eq)
+  deriving newtype (NFData, Haskell.Show, Haskell.Eq)
 
 PlutusTx.deriveEq ''Constitution
 PlutusTx.makeLift ''Constitution
@@ -366,7 +371,7 @@ PlutusTx.asData
       , pvMinor :: Haskell.Integer
       }
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 PlutusTx.deriveEq ''ProtocolVersion
@@ -390,7 +395,8 @@ The mapping from parameter IDs to parameters can be found in
 newtype ChangedParameters = ChangedParameters {getChangedParameters :: PlutusTx.BuiltinData}
   deriving stock (Generic, Haskell.Show)
   deriving newtype
-    ( Haskell.Eq
+    ( NFData
+    , Haskell.Eq
     , Haskell.Ord
     , PlutusTx.Eq
     , PlutusTx.ToData
@@ -426,11 +432,12 @@ PlutusTx.asData
       | -- \^ New quorum
         NewConstitution (Haskell.Maybe GovernanceActionId) Constitution
       | InfoAction
-      deriving stock (Generic, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving stock (Generic, Haskell.Show, Haskell.Eq)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
       deriving (Pretty) via (PrettyShow GovernanceAction)
     |]
 
+-- See Note [Haskell Eq for Data-backed types] for the Haskell Eq instance.
 PlutusTx.makeLift ''GovernanceAction
 
 -- | A proposal procedure. The optional anchor is omitted.
@@ -441,10 +448,11 @@ PlutusTx.asData
       , ppReturnAddr :: V2.Credential
       , ppGovernanceAction :: GovernanceAction
       }
-      deriving stock (Generic, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving stock (Generic, Haskell.Show, Haskell.Eq)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
+-- See Note [Haskell Eq for Data-backed types] for the Haskell Eq instance.
 PlutusTx.makeLift ''ProposalProcedure
 
 instance Pretty ProposalProcedure where
@@ -471,11 +479,12 @@ PlutusTx.asData
           Haskell.Integer
           -- \^ 0-based index of the given `ProposalProcedure` in `txInfoProposalProcedures`
           ProposalProcedure
-      deriving stock (Generic, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving stock (Generic, Haskell.Show, Haskell.Eq)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
       deriving (Pretty) via (PrettyShow ScriptPurpose)
     |]
 
+-- See Note [Haskell Eq for Data-backed types] for the Haskell Eq instance.
 PlutusTx.makeLift ''ScriptPurpose
 
 -- | Like `ScriptPurpose` but with an optional datum for spending scripts.
@@ -494,11 +503,12 @@ PlutusTx.asData
           Haskell.Integer
           -- \^ 0-based index of the given `ProposalProcedure` in `txInfoProposalProcedures`
           ProposalProcedure
-      deriving stock (Generic, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving stock (Generic, Haskell.Show, Haskell.Eq)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
       deriving (Pretty) via (PrettyShow ScriptInfo)
     |]
 
+-- See Note [Haskell Eq for Data-backed types] for the Haskell Eq instance.
 PlutusTx.makeLift ''ScriptInfo
 
 -- | An input of a pending transaction.
@@ -509,7 +519,7 @@ PlutusTx.asData
       , txInInfoResolved :: V2.TxOut
       }
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 PlutusTx.deriveEq ''TxInInfo
@@ -544,10 +554,11 @@ PlutusTx.asData
       , txInfoCurrentTreasuryAmount :: Haskell.Maybe V2.Lovelace
       , txInfoTreasuryDonation :: Haskell.Maybe V2.Lovelace
       }
-      deriving stock (Generic, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving stock (Generic, Haskell.Show, Haskell.Eq)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
+-- See Note [Haskell Eq for Data-backed types] for the Haskell Eq instance.
 PlutusTx.makeLift ''TxInfo
 
 -- | The context that the currently-executing script can access.
@@ -563,10 +574,11 @@ PlutusTx.asData
       -- \^ the purpose of the currently-executing script, along with information associated
       -- with the purpose
 
-      deriving stock (Generic, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving stock (Generic, Haskell.Show, Haskell.Eq)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
+-- See Note [Haskell Eq for Data-backed types] for the Haskell Eq instance.
 PlutusTx.makeLift ''ScriptContext
 
 {-# INLINEABLE findOwnInput #-}

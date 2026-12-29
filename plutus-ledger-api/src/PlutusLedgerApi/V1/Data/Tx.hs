@@ -131,7 +131,7 @@ PlutusTx.asData
       , txOutDatumHash :: Maybe DatumHash
       }
       deriving stock (Show, Eq, Generic)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 instance Pretty TxOut where

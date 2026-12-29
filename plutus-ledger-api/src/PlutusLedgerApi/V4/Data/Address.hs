@@ -33,6 +33,7 @@ module PlutusLedgerApi.V4.Data.Address
   , stakingAccountId
   ) where
 
+import Control.DeepSeq (NFData)
 import GHC.Generics (Generic)
 import PlutusLedgerApi.V1.Crypto (PubKeyHash)
 import PlutusLedgerApi.V1.Data.Credential
@@ -51,7 +52,8 @@ newtype AccountId = AccountId Credential
   deriving stock (Generic)
   deriving (Pretty) via (PrettyShow AccountId)
   deriving newtype
-    ( Eq
+    ( NFData
+    , Eq
     , Show
     , PlutusTx.Eq
     , PlutusTx.ToData
@@ -73,7 +75,7 @@ PlutusTx.asDataAsList
       -- \^ the account the funds locked by this address are staked to
 
       deriving stock (Eq, Ord, Show, Generic)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 PlutusTx.deriveEq ''Address
