@@ -7,7 +7,7 @@
 {-# OPTIONS_GHC -Wno-redundant-constraints #-}
 
 -- | Tests for the Haskell instances of the Data-backed ledger API types.
-module Spec.Data.Instances (tests) where
+module Spec.Data.Instances (tests, txInfo) where
 
 import Control.DeepSeq (NFData, rnf)
 import Control.Exception (ErrorCall (..), evaluate, try)

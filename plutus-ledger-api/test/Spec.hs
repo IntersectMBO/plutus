@@ -13,6 +13,7 @@ import Spec.CBOR.DeserialiseFailureInfo qualified
 import Spec.ContextDecoding qualified
 import Spec.CostModelParams qualified
 import Spec.Data.Instances qualified
+import Spec.Data.Lazy qualified
 import Spec.Eq.Golden qualified
 import Spec.Eval qualified
 import Spec.Interval qualified
@@ -221,6 +222,7 @@ tests =
             "Data"
             [ Data.Value.test_Value
             , Spec.Data.Instances.tests
+            , Spec.Data.Lazy.tests
             ]
         ]
     , Spec.Eq.Golden.eqGoldenTests

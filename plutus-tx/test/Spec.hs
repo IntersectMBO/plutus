@@ -15,6 +15,7 @@ import Codec.Serialise qualified as Serialise
 import Control.Exception (ErrorCall, catch)
 import Data.ByteString qualified as BS
 import Data.Either (isLeft)
+import Data.Lazy.Spec (lazyDataTests)
 import Data.Word (Word64)
 import Enum.Spec (enumTests)
 import Eq.Spec (eqTests)
@@ -48,6 +49,7 @@ tests =
     , bytestringTests
     , enumTests
     , listTests
+    , lazyDataTests
     , boolTests
     , builtinsTests
     , eqTests

@@ -226,6 +226,7 @@ test-suite plutus-ledger-api-test
     Spec.ContextDecoding
     Spec.CostModelParams
     Spec.Data.Instances
+    Spec.Data.Lazy
     Spec.Eq.Golden
     Spec.Eval
     Spec.Interval

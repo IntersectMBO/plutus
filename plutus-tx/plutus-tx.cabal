@@ -85,7 +85,9 @@ library
     PlutusTx.Code
     PlutusTx.Coverage
     PlutusTx.Data.AssocMap
+    PlutusTx.Data.AssocMap.Lazy
     PlutusTx.Data.List
+    PlutusTx.Data.List.Lazy
     PlutusTx.Data.List.TH
     PlutusTx.Either
     PlutusTx.Enum
@@ -221,6 +223,7 @@ test-suite plutus-tx-test
     Blueprint.Spec
     Bool.Spec
     Builtins.Spec
+    Data.Lazy.Spec
     Enum.Spec
     Eq.Spec
     List.Spec
