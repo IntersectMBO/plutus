@@ -135,25 +135,14 @@ instance Pretty TxInInfo where
 
 {- Note [Haskell Eq for Data-backed types]
 
-The Haskell 'Haskell.Eq' instances of the types defined using @asData@ or @asDataAsList@, and of
-"PlutusTx.Data.AssocMap" and "PlutusTx.Data.List", are syntactic: they compare the underlying
-'PlutusTx.BuiltinData'. So two values are equal if and only if they have the same @Data@ encoding.
-In particular, a validator cannot distinguish between two equal 'ScriptContext's, since it receives
-the context encoded as @Data@.
+The Haskell 'Haskell.Eq' instances of the types defined using @asData@ compare the underlying @Data@.
+This is stricter than for the SOP types: for example, two 'TxInfo's differ if they only differ in the
+order of the entries in a 'Map', a zero quantity in a 'Value', or how a time range is expressed.
 
-The exceptions are @Interval@ and its bounds in "PlutusLedgerApi.V1.Data.Interval", which have
-semantic instances when compared on their own, as do the Data-backed 'Value' and @MintValue@. These
-instances are not used when comparing a type which contains them.
+@Interval@ and its bounds, 'Value' and @MintValue@ have semantic instances, but these are not used
+when comparing a type which contains them.
 
-This is stricter than the Haskell 'Haskell.Eq' instances of the corresponding SOP types, since
-the SOP versions of 'Map', 'Value', @MintValue@ and @Interval@ have semantic instances. For
-example, two Data-backed 'TxInfo's are not equal if they only differ in
-
-  * the order of the entries in a 'Map',
-  * a zero quantity in a 'Value', or
-  * how the same time range is expressed, e.g. @[1,3)@ and @[1,2]@.
-
-Types containing a 'Map' deliberately have no PlutusTx 'Eq' instance,
+Types containing a 'Map' have no PlutusTx 'Eq' instance,
 see Note [No PlutusTx.Eq for types with AssocMap].
 -}
 

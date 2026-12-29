@@ -72,9 +72,8 @@ It is important to observe that, in comparison to standard map implementations,
 this implementation provides slow lookup and update operations because it is based
 on a list representation.
 
-The Haskell `Haskell.Eq` instance is syntactic: it compares the underlying `P.BuiltinData`, so
-the order of the entries and any duplicate keys matter. This is stricter than the instance of
-@PlutusTx.AssocMap.Map@, which ignores the order. There is no PlutusTx `Eq` instance. -}
+The Haskell `Haskell.Eq` instance compares the underlying `P.BuiltinData`, so unlike for
+@PlutusTx.AssocMap.Map@, the order of the entries matters. There is no PlutusTx `Eq` instance. -}
 newtype Map k a = Map (BuiltinList (BuiltinPair BuiltinData BuiltinData))
   deriving stock (Haskell.Show, Haskell.Eq)
 

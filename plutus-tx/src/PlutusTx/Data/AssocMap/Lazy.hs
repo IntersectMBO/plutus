@@ -1,9 +1,7 @@
 {-# LANGUAGE NoStrict #-}
 
-{-| Lazy, off-chain only versions of some functions from "PlutusTx.Data.AssocMap".
-
-These cannot be used in Plinth code. They are only safe if evaluating the input can never
-throw an exception. See Note [Lazy off-chain conversions]. -}
+{-| Lazy versions of functions from "PlutusTx.Data.AssocMap", for off-chain code only.
+See Note [Lazy off-chain conversions]. -}
 module PlutusTx.Data.AssocMap.Lazy
   ( unsafeFromSOPList
   ) where
@@ -12,11 +10,8 @@ import PlutusTx.Builtins.Internal (BuiltinList (..), BuiltinPair (..))
 import PlutusTx.Data.AssocMap (Map, unsafeFromBuiltinList)
 import PlutusTx.IsData.Class (ToData (..))
 
-{-| Like 'PlutusTx.Data.AssocMap.unsafeFromSOPList', but the keys and values are only encoded
-when needed. It is unsafe in the same way: it doesn't check for duplicate keys.
-
-Warning: evaluating the input, including its keys and values, must never throw an exception.
-See Note [Lazy off-chain conversions]. -}
+{-| Like 'PlutusTx.Data.AssocMap.unsafeFromSOPList', but only encodes the keys and values when
+needed. Warning: evaluating them must never throw. -}
 unsafeFromSOPList :: (ToData k, ToData a) => [(k, a)] -> Map k a
 unsafeFromSOPList kvs =
   unsafeFromBuiltinList
