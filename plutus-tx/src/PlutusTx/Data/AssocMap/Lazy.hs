@@ -11,7 +11,6 @@ module PlutusTx.Data.AssocMap.Lazy
 import PlutusTx.Builtins.Internal (BuiltinList (..), BuiltinPair (..))
 import PlutusTx.Data.AssocMap (Map, unsafeFromBuiltinList)
 import PlutusTx.IsData.Class (ToData (..))
-import Prelude
 
 {-| Like 'PlutusTx.Data.AssocMap.unsafeFromSOPList', but the keys and values are only encoded
 when needed. It is unsafe in the same way: it doesn't check for duplicate keys.
