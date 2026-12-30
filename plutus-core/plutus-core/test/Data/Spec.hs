@@ -5,6 +5,7 @@
 module Data.Spec (tests) where
 
 import PlutusCore.Data (Data (..))
+import PlutusCore.Data.Decode (decodeDataFull, decodeDataPrefix)
 import PlutusCore.Evaluation.Machine.CostStream (sumCostStream)
 import PlutusCore.Evaluation.Machine.ExMemoryUsage
   ( CostRose
@@ -12,9 +13,15 @@ import PlutusCore.Evaluation.Machine.ExMemoryUsage
   , ExMemoryUsage (..)
   , flattenCostRose
   )
+import PlutusCore.Flat (flat, unflat)
+import PlutusCore.FlatInstances ()
 import PlutusCore.Generators.QuickCheck.Builtin ()
 
-import Codec.Serialise (DeserialiseFailure (..), deserialiseOrFail, serialise)
+import Codec.CBOR.Read (deserialiseFromBytes)
+import Codec.Extras.FlatViaSerialise (FlatViaSerialise (..))
+import Codec.Serialise (DeserialiseFailure (..), decode, deserialiseOrFail, serialise)
+import Control.Monad (guard)
+import Data.Bifunctor (bimap, first)
 import Data.Bits (shiftR)
 import Data.ByteString qualified as BS
 import Data.ByteString.Lazy qualified as BSL
@@ -114,6 +121,126 @@ prop_decodeTruncated d =
   where
     encoded = BSL.unpack $ serialise d
 
+{-| 'decodeDataPrefix' accepts the same bytes as the ordinary decoder and gives the same value.
+'decodeDataFull' also does, unless something follows after the object.
+See Note [Parsing Data directly]. -}
+agreesWithDecoder :: [Word8] -> Property
+agreesWithDecoder bytes =
+  decodeDataPrefix input === fmap snd expected
+    .&&. decodeDataFull input === (expected >>= \(rest, d) -> d <$ guard (BSL.null rest))
+  where
+    input = BS.pack bytes
+    expected = either (const Nothing) Just . deserialiseFromBytes decode $ BSL.pack bytes
+
+prop_decodePrefixAgrees :: Property
+prop_decodePrefixAgrees = forAll genDamagedEncoding agreesWithDecoder
+
+{-| 'Data' within a script is decoded in the same way as by the ordinary decoder, with the same
+errors. Both ignore bytes after the end of the 'Data' object. -}
+prop_flatAgreesWithDecoder :: Property
+prop_flatAgreesWithDecoder =
+  forAll genDamagedEncoding $ \bytes ->
+    let script = flat $ BS.pack bytes
+     in first show (unflat @Data script)
+          === bimap show unFlatViaSerialise (unflat @(FlatViaSerialise Data) script)
+
+-- | Valid encodings, also with a few bytes changed, removed or added.
+genDamagedEncoding :: Gen [Word8]
+genDamagedEncoding = genEncoding >>= genDamage
+  where
+    genEncoding = oneof [BSL.unpack . serialise <$> arbitrary @Data, elements examples]
+    examples = [bytes | (_, bytes, _) <- accepted] <> [bytes | (_, bytes, _) <- rejected]
+    -- Bytes that start something are more interesting than any others.
+    genByte =
+      oneof
+        [ arbitrary
+        , elements $ [0x5F, 0x9F, 0xBF, 0xC2, 0xC3, 0xD8, 0xD9, 0xFF] <> [0 .. 0x1F]
+        ]
+    genDamage bytes = do
+      ix <- chooseInt (0, length bytes)
+      let (front, back) = splitAt ix bytes
+      oneof
+        [ pure bytes
+        , pure front
+        , (\byte -> front <> [byte] <> back) <$> genByte
+        , (\byte -> front <> [byte] <> drop 1 back) <$> genByte
+        , pure $ front <> drop 1 back
+        ]
+
+{-| Lists and maps with many repeated items, and with keys and values of all sizes up to the limit,
+that end at any place. See Note [Parsing repeated items]. -}
+prop_decodePrefixAgreesOnRepeated :: Property
+prop_decodePrefixAgreesOnRepeated = forAll gen agreesWithDecoder
+  where
+    gen = do
+      isMap <- arbitrary
+      items <- concat <$> listOf1 (replicate <$> elements [1, 2, 7, 8, 9, 40] <*> genItem isMap)
+      extra <- chooseInt (-1, 1)
+      let n = length items + extra
+          tag = if isMap then 0xA0 else 0x80
+      (header, end) <-
+        elements
+          [ ([tag + 0x19, fromIntegral (n `div` 256), fromIntegral (n `mod` 256)], [])
+          , ([tag + 0x1F], [0xFF])
+          ]
+      rest <- elements [[], [0xFF], [0x00]]
+      let bytes = header <> concat items <> end <> rest
+      cut <- frequency [(2, pure 0), (1, chooseInt (0, min 100 (length bytes)))]
+      pure $ take (length bytes - cut) bytes
+    genItem isMap = if isMap then (<>) <$> genOne <*> genOne else genOne
+    genOne =
+      oneof
+        [ do
+            n <- chooseInt (0, 65)
+            let size = if n < 24 then [0x40 + fromIntegral n] else [0x58, fromIntegral n]
+            pure $ size <> replicate n 0x41
+        , elements [[0x05], [0x18, 0xC8], [0x81, 0x05]]
+        , elements [[0xD8, 0x79, 0x80], [0xD8, 0x7A, 0x9F, 0xFF]]
+        ]
+
+{-| Objects with a single element nested in each other, and lists of bytestrings that mostly have
+the same length, that end at any place. Both are parsed in a special way. -}
+prop_decodePrefixAgreesOnNested :: Property
+prop_decodePrefixAgreesOnNested = forAll gen agreesWithDecoder
+  where
+    gen = do
+      bytes <- oneof [nested, strings]
+      cut <- frequency [(2, pure 0), (1, chooseInt (0, min 100 (length bytes)))]
+      pure $ take (length bytes - cut) bytes
+    nested = do
+      headers <- concat <$> listOf1 (replicate <$> elements [1, 2, 3, 40] <*> genHeader)
+      inner <- elements [[0x05], [0x37], [0x18, 0x18], [0x80], [0x82, 0x05, 0x41, 0x41], [0xFF]]
+      pure $ concat headers <> inner
+    genHeader =
+      frequency
+        [ (3, pure [0x81])
+        , (2, constr <$> chooseInt (120, 128))
+        , (1, pure [0xD8, 0x79, 0x80])
+        ]
+    constr tag = [0xD8, fromIntegral tag, 0x81]
+    strings = do
+      size <- chooseInt (0, 25)
+      count <- chooseInt (0, 60)
+      other <- elements [[], [0x05], [0x41, 0x41], [0x81, 0x05], [0xFF]]
+      let extra = if null other then 0 else 1
+          header = if size < 24 then [0x40 + fromIntegral size] else [0x58, fromIntegral size]
+          string i = header <> replicate size (fromIntegral i)
+      after <- chooseInt (0, 3)
+      declared <- (count + extra + after +) <$> chooseInt (-1, 1)
+      pure $
+        [0x98, fromIntegral $ max 0 declared]
+          <> concatMap string [1 .. count]
+          <> other
+          <> concatMap string [1 .. after]
+
+-- | All inputs of up to two bytes.
+prop_decodePrefixAgreesOnShort :: Property
+prop_decodePrefixAgreesOnShort =
+  once . conjoin $
+    agreesWithDecoder <$> [] : [[b] | b <- bytes] <> [[b1, b2] | b1 <- bytes, b2 <- bytes]
+  where
+    bytes = [minBound .. maxBound]
+
 {-| 'Ord' is derived, and knows about every constructor and field. An 'Eq' that disagrees with it
 is wrong. The interesting values to compare are those that hardly differ, as shrinking gives. There
 are too many of those for big values. -}
@@ -182,6 +309,16 @@ tests =
         ]
     , testProperty "decoding gives back what was encoded" prop_decodeEncode
     , testProperty "truncated encodings are rejected" prop_decodeTruncated
+    , testProperty "decodeDataPrefix agrees with the decoder" $
+        withNumTests 5000 prop_decodePrefixAgrees
+    , testProperty "decodeDataPrefix agrees with the decoder on short inputs" $
+        prop_decodePrefixAgreesOnShort
+    , testProperty "decodeDataPrefix agrees with the decoder on repeated items" $
+        withNumTests 5000 prop_decodePrefixAgreesOnRepeated
+    , testProperty "decodeDataPrefix agrees with the decoder on nested items and strings" $
+        withNumTests 5000 prop_decodePrefixAgreesOnNested
+    , testProperty "Data within scripts is decoded like by the decoder" $
+        withNumTests 5000 prop_flatAgreesWithDecoder
     , testProperty "equality agrees with the derived ordering" $
         withNumTests 1000 prop_eqAgreesWithOrd
     , testProperty "memory usage of integers" $ withNumTests 1000 prop_integerMemoryUsage

@@ -154,6 +154,7 @@ library
     PlutusCore.Crypto.Hash
     PlutusCore.Crypto.Secp256k1
     PlutusCore.Data
+    PlutusCore.Data.Decode
     PlutusCore.DataFilePaths
     PlutusCore.DeBruijn
     PlutusCore.DeBruijn.Internal
@@ -460,6 +461,7 @@ test-suite plutus-core-test
     , base16-bytestring                ^>=1.0
     , bytestring
     , cardano-base:testlib             >=0.1.5
+    , cborg
     , containers
     , data-default-class
     , extra
