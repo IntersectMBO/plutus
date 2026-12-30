@@ -16,8 +16,8 @@ builtins that are still postulated on the Agda side. See `Conformance.Eval`.
 
 Test cases:
 
-- stated with a `refl` proof: 504
-- pending (postulated constants or builtins, or known failures): 527
+- stated with a `refl` proof: 540
+- pending (postulated constants or builtins, or known failures): 491
 - skipped, constant not expressible in Agda: 6
 - skipped, program does not parse or has free variables: 66
 

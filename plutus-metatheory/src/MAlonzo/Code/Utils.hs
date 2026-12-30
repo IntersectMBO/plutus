@@ -37,7 +37,6 @@ import qualified MAlonzo.Code.Relation.Nullary.Decidable.Core
 import qualified MAlonzo.Code.Relation.Nullary.Reflects
 
 import Raw
-import qualified Data.Vector.Strict as Strict
 import qualified FFI.Constant as C
 import qualified PlutusCore.Crypto.BLS12_381.G1 as G1
 import qualified PlutusCore.Crypto.BLS12_381.G2 as G2
@@ -653,36 +652,34 @@ du_mapM_598 ::
   (AgdaAny -> AgdaAny) -> T_List_454 AgdaAny -> AgdaAny
 du_mapM_598 v0 v1 v2
   = coe du_sequence_580 (coe v0) (coe du_map_500 (coe v1) (coe v2))
--- Utils.Array
-type T_Array_602 a0 = Strict.Vector a0
-d_Array_602
-  = error "MAlonzo Runtime Error: postulate evaluated: Utils.Array"
 -- Utils.mkArray
-d_mkArray_606
-  = error "MAlonzo Runtime Error: postulate evaluated: Utils.mkArray"
+d_mkArray_604 :: () -> T_List_454 AgdaAny -> [AgdaAny]
+d_mkArray_604 ~v0 = du_mkArray_604
+du_mkArray_604 :: T_List_454 AgdaAny -> [AgdaAny]
+du_mkArray_604 = coe du_toList_512
 -- Utils.DATA
-d_DATA_608 = ()
-type T_DATA_608 = C.DATA
-pattern C_ConstrDATA_610 a0 a1 = C.ConstrDATA a0 a1
-pattern C_MapDATA_612 a0 = C.MapDATA a0
-pattern C_ListDATA_614 a0 = C.ListDATA a0
-pattern C_iDATA_616 a0 = C.IDATA a0
-pattern C_bDATA_618 a0 = C.BDATA a0
-check_ConstrDATA_610 ::
-  Integer -> T_List_454 T_DATA_608 -> T_DATA_608
-check_ConstrDATA_610 = C.ConstrDATA
-check_MapDATA_612 ::
-  T_List_454 (T__'215'__436 T_DATA_608 T_DATA_608) -> T_DATA_608
-check_MapDATA_612 = C.MapDATA
-check_ListDATA_614 :: T_List_454 T_DATA_608 -> T_DATA_608
-check_ListDATA_614 = C.ListDATA
-check_iDATA_616 :: Integer -> T_DATA_608
-check_iDATA_616 = C.IDATA
-check_bDATA_618 ::
-  MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 -> T_DATA_608
-check_bDATA_618 = C.BDATA
-cover_DATA_608 :: C.DATA -> ()
-cover_DATA_608 x
+d_DATA_606 = ()
+type T_DATA_606 = C.DATA
+pattern C_ConstrDATA_608 a0 a1 = C.ConstrDATA a0 a1
+pattern C_MapDATA_610 a0 = C.MapDATA a0
+pattern C_ListDATA_612 a0 = C.ListDATA a0
+pattern C_iDATA_614 a0 = C.IDATA a0
+pattern C_bDATA_616 a0 = C.BDATA a0
+check_ConstrDATA_608 ::
+  Integer -> T_List_454 T_DATA_606 -> T_DATA_606
+check_ConstrDATA_608 = C.ConstrDATA
+check_MapDATA_610 ::
+  T_List_454 (T__'215'__436 T_DATA_606 T_DATA_606) -> T_DATA_606
+check_MapDATA_610 = C.MapDATA
+check_ListDATA_612 :: T_List_454 T_DATA_606 -> T_DATA_606
+check_ListDATA_612 = C.ListDATA
+check_iDATA_614 :: Integer -> T_DATA_606
+check_iDATA_614 = C.IDATA
+check_bDATA_616 ::
+  MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 -> T_DATA_606
+check_bDATA_616 = C.BDATA
+cover_DATA_606 :: C.DATA -> ()
+cover_DATA_606 x
   = case x of
       C.ConstrDATA _ _ -> ()
       C.MapDATA _ -> ()
@@ -690,16 +687,16 @@ cover_DATA_608 x
       C.IDATA _ -> ()
       C.BDATA _ -> ()
 -- Utils.eqDATA
-agdaEqDATA :: T_DATA_608 -> T_DATA_608 -> Bool
-agdaEqDATA = coe d_eqDATA_620
-d_eqDATA_620 :: T_DATA_608 -> T_DATA_608 -> Bool
-d_eqDATA_620 v0 v1
+agdaEqDATA :: T_DATA_606 -> T_DATA_606 -> Bool
+agdaEqDATA = coe d_eqDATA_618
+d_eqDATA_618 :: T_DATA_606 -> T_DATA_606 -> Bool
+d_eqDATA_618 v0 v1
   = let v2 = coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8 in
     coe
       (case coe v0 of
-         C_ConstrDATA_610 v3 v4
+         C_ConstrDATA_608 v3 v4
            -> case coe v1 of
-                C_ConstrDATA_610 v5 v6
+                C_ConstrDATA_608 v5 v6
                   -> coe
                        MAlonzo.Code.Data.Bool.Base.d__'8743'__24
                        (coe
@@ -707,28 +704,28 @@ d_eqDATA_620 v0 v1
                           (coe
                              MAlonzo.Code.Data.Integer.Properties.d__'8799'__2800 (coe v3)
                              (coe v5)))
-                       (coe d_eqListDATA_622 (coe v4) (coe v6))
+                       (coe d_eqListDATA_620 (coe v4) (coe v6))
                 _ -> coe v2
-         C_MapDATA_612 v3
+         C_MapDATA_610 v3
            -> case coe v1 of
-                C_MapDATA_612 v4 -> coe d_eqListPairDATA_624 (coe v3) (coe v4)
+                C_MapDATA_610 v4 -> coe d_eqListPairDATA_622 (coe v3) (coe v4)
                 _ -> coe v2
-         C_ListDATA_614 v3
+         C_ListDATA_612 v3
            -> case coe v1 of
-                C_ListDATA_614 v4 -> coe d_eqListDATA_622 (coe v3) (coe v4)
+                C_ListDATA_612 v4 -> coe d_eqListDATA_620 (coe v3) (coe v4)
                 _ -> coe v2
-         C_iDATA_616 v3
+         C_iDATA_614 v3
            -> case coe v1 of
-                C_iDATA_616 v4
+                C_iDATA_614 v4
                   -> coe
                        MAlonzo.Code.Relation.Nullary.Decidable.Core.du_isYes_132
                        (coe
                           MAlonzo.Code.Data.Integer.Properties.d__'8799'__2800 (coe v3)
                           (coe v4))
                 _ -> coe v2
-         C_bDATA_618 v3
+         C_bDATA_616 v3
            -> case coe v1 of
-                C_bDATA_618 v4
+                C_bDATA_616 v4
                   -> coe
                        MAlonzo.Code.Relation.Nullary.Decidable.Core.du_isYes_132
                        (coe
@@ -737,9 +734,9 @@ d_eqDATA_620 v0 v1
                 _ -> coe v2
          _ -> MAlonzo.RTE.mazUnreachableError)
 -- Utils.eqListDATA
-d_eqListDATA_622 ::
-  T_List_454 T_DATA_608 -> T_List_454 T_DATA_608 -> Bool
-d_eqListDATA_622 v0 v1
+d_eqListDATA_620 ::
+  T_List_454 T_DATA_606 -> T_List_454 T_DATA_606 -> Bool
+d_eqListDATA_620 v0 v1
   = let v2 = coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8 in
     coe
       (case coe v0 of
@@ -752,15 +749,15 @@ d_eqListDATA_622 v0 v1
                 C__'8759'__460 v5 v6
                   -> coe
                        MAlonzo.Code.Data.Bool.Base.d__'8743'__24
-                       (coe d_eqDATA_620 (coe v3) (coe v5))
-                       (coe d_eqListDATA_622 (coe v4) (coe v6))
+                       (coe d_eqDATA_618 (coe v3) (coe v5))
+                       (coe d_eqListDATA_620 (coe v4) (coe v6))
                 _ -> coe v2
          _ -> MAlonzo.RTE.mazUnreachableError)
 -- Utils.eqListPairDATA
-d_eqListPairDATA_624 ::
-  T_List_454 (T__'215'__436 T_DATA_608 T_DATA_608) ->
-  T_List_454 (T__'215'__436 T_DATA_608 T_DATA_608) -> Bool
-d_eqListPairDATA_624 v0 v1
+d_eqListPairDATA_622 ::
+  T_List_454 (T__'215'__436 T_DATA_606 T_DATA_606) ->
+  T_List_454 (T__'215'__436 T_DATA_606 T_DATA_606) -> Bool
+d_eqListPairDATA_622 v0 v1
   = let v2 = coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8 in
     coe
       (case coe v0 of
@@ -777,78 +774,78 @@ d_eqListPairDATA_624 v0 v1
                               C__'44'__450 v9 v10
                                 -> coe
                                      MAlonzo.Code.Data.Bool.Base.d__'8743'__24
-                                     (coe d_eqDATA_620 (coe v5) (coe v9))
+                                     (coe d_eqDATA_618 (coe v5) (coe v9))
                                      (coe
                                         MAlonzo.Code.Data.Bool.Base.d__'8743'__24
-                                        (coe d_eqDATA_620 (coe v6) (coe v10))
-                                        (coe d_eqListPairDATA_624 (coe v4) (coe v8)))
+                                        (coe d_eqDATA_618 (coe v6) (coe v10))
+                                        (coe d_eqListPairDATA_622 (coe v4) (coe v8)))
                               _ -> MAlonzo.RTE.mazUnreachableError
                        _ -> coe v2
                 _ -> MAlonzo.RTE.mazUnreachableError
          _ -> MAlonzo.RTE.mazUnreachableError)
 -- Utils.Bls12-381-G1-Element
-type T_Bls12'45'381'45'G1'45'Element_680 = G1.Element
-d_Bls12'45'381'45'G1'45'Element_680
+type T_Bls12'45'381'45'G1'45'Element_678 = G1.Element
+d_Bls12'45'381'45'G1'45'Element_678
   = error
       "MAlonzo Runtime Error: postulate evaluated: Utils.Bls12-381-G1-Element"
 -- Utils.eqBls12-381-G1-Element
-d_eqBls12'45'381'45'G1'45'Element_682 ::
-  T_Bls12'45'381'45'G1'45'Element_680 ->
-  T_Bls12'45'381'45'G1'45'Element_680 -> Bool
-d_eqBls12'45'381'45'G1'45'Element_682 = (==)
+d_eqBls12'45'381'45'G1'45'Element_680 ::
+  T_Bls12'45'381'45'G1'45'Element_678 ->
+  T_Bls12'45'381'45'G1'45'Element_678 -> Bool
+d_eqBls12'45'381'45'G1'45'Element_680 = (==)
 -- Utils.Bls12-381-G2-Element
-type T_Bls12'45'381'45'G2'45'Element_684 = G2.Element
-d_Bls12'45'381'45'G2'45'Element_684
+type T_Bls12'45'381'45'G2'45'Element_682 = G2.Element
+d_Bls12'45'381'45'G2'45'Element_682
   = error
       "MAlonzo Runtime Error: postulate evaluated: Utils.Bls12-381-G2-Element"
 -- Utils.eqBls12-381-G2-Element
-d_eqBls12'45'381'45'G2'45'Element_686 ::
-  T_Bls12'45'381'45'G2'45'Element_684 ->
-  T_Bls12'45'381'45'G2'45'Element_684 -> Bool
-d_eqBls12'45'381'45'G2'45'Element_686 = (==)
+d_eqBls12'45'381'45'G2'45'Element_684 ::
+  T_Bls12'45'381'45'G2'45'Element_682 ->
+  T_Bls12'45'381'45'G2'45'Element_682 -> Bool
+d_eqBls12'45'381'45'G2'45'Element_684 = (==)
 -- Utils.Bls12-381-MlResult
-type T_Bls12'45'381'45'MlResult_688 = Pairing.MlResult
-d_Bls12'45'381'45'MlResult_688
+type T_Bls12'45'381'45'MlResult_686 = Pairing.MlResult
+d_Bls12'45'381'45'MlResult_686
   = error
       "MAlonzo Runtime Error: postulate evaluated: Utils.Bls12-381-MlResult"
 -- Utils.eqBls12-381-MlResult
-d_eqBls12'45'381'45'MlResult_690 ::
-  T_Bls12'45'381'45'MlResult_688 ->
-  T_Bls12'45'381'45'MlResult_688 -> Bool
-d_eqBls12'45'381'45'MlResult_690 = (==)
+d_eqBls12'45'381'45'MlResult_688 ::
+  T_Bls12'45'381'45'MlResult_686 ->
+  T_Bls12'45'381'45'MlResult_686 -> Bool
+d_eqBls12'45'381'45'MlResult_688 = (==)
 -- Utils.Value
-type T_Value_692 = V.Value
-d_Value_692
+type T_Value_690 = V.Value
+d_Value_690
   = error "MAlonzo Runtime Error: postulate evaluated: Utils.Value"
 -- Utils.eqValue
-d_eqValue_694 :: T_Value_692 -> T_Value_692 -> Bool
-d_eqValue_694 = (==)
+d_eqValue_692 :: T_Value_690 -> T_Value_690 -> Bool
+d_eqValue_692 = (==)
 -- Utils.valueFromList
-d_valueFromList_696
+d_valueFromList_694
   = error
       "MAlonzo Runtime Error: postulate evaluated: Utils.valueFromList"
 -- Utils.Kind
-d_Kind_698 = ()
-type T_Kind_698 = KIND
-pattern C_'42'_700 = Star
-pattern C_'9839'_702 = Sharp
-pattern C__'8658'__704 a0 a1 = Arrow a0 a1
-check_'42'_700 :: T_Kind_698
-check_'42'_700 = Star
-check_'9839'_702 :: T_Kind_698
-check_'9839'_702 = Sharp
-check__'8658'__704 :: T_Kind_698 -> T_Kind_698 -> T_Kind_698
-check__'8658'__704 = Arrow
-cover_Kind_698 :: KIND -> ()
-cover_Kind_698 x
+d_Kind_696 = ()
+type T_Kind_696 = KIND
+pattern C_'42'_698 = Star
+pattern C_'9839'_700 = Sharp
+pattern C__'8658'__702 a0 a1 = Arrow a0 a1
+check_'42'_698 :: T_Kind_696
+check_'42'_698 = Star
+check_'9839'_700 :: T_Kind_696
+check_'9839'_700 = Sharp
+check__'8658'__702 :: T_Kind_696 -> T_Kind_696 -> T_Kind_696
+check__'8658'__702 = Arrow
+cover_Kind_696 :: KIND -> ()
+cover_Kind_696 x
   = case x of
       Star -> ()
       Sharp -> ()
       Arrow _ _ -> ()
 -- Utils.TRACE
-d_TRACE_714 ::
+d_TRACE_712 ::
   () ->
   MAlonzo.Code.Agda.Builtin.String.T_String_6 -> AgdaAny -> AgdaAny
-d_TRACE_714 ~v0 ~v1 v2 = du_TRACE_714 v2
-du_TRACE_714 :: AgdaAny -> AgdaAny
-du_TRACE_714 v0 = coe v0
+d_TRACE_712 ~v0 ~v1 v2 = du_TRACE_712 v2
+du_TRACE_712 :: AgdaAny -> AgdaAny
+du_TRACE_712 v0 = coe v0

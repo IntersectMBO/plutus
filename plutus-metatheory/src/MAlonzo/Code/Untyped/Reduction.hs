@@ -2266,7 +2266,7 @@ d_progress_640 v0
              MAlonzo.Code.Untyped.C_constr_34 v3 v4
                -> let v5
                         = coe
-                            MAlonzo.Code.Untyped.CEK.du_lookup'63'_1164 (coe v3) (coe v2) in
+                            MAlonzo.Code.Untyped.CEK.du_lookup'63'_1160 (coe v3) (coe v2) in
                   coe
                     (case coe v5 of
                        MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 v6
@@ -2312,7 +2312,7 @@ d_refl'45''8773'_1320 v0
 d_integer_1322 :: MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4
 d_integer_1322
   = coe
-      MAlonzo.Code.RawU.du_tag2TyTag_234
+      MAlonzo.Code.RawU.du_tag2TyTag_242
       (coe MAlonzo.Code.RawU.C_integer_30)
 -- Untyped.Reduction.con-integer
 d_con'45'integer_1326 ::
@@ -2323,7 +2323,7 @@ du_con'45'integer_1326 ::
 du_con'45'integer_1326 v0
   = coe
       MAlonzo.Code.Untyped.C_con_28
-      (coe MAlonzo.Code.RawU.C_tmCon_208 (coe d_integer_1322) (coe v0))
+      (coe MAlonzo.Code.RawU.C_tmCon_216 (coe d_integer_1322) (coe v0))
 -- Untyped.Reduction.ex1
 d_ex1_1338 :: MAlonzo.Code.Untyped.T__'8866'_14
 d_ex1_1338

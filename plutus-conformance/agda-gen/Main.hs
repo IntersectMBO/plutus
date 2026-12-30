@@ -145,6 +145,10 @@ builtinSupported = \case
   RotateByteString -> True
   CountSetBits -> True
   FindFirstSetBit -> True
+  LengthOfArray -> True
+  ListToArray -> True
+  IndexArray -> True
+  MultiIndexArray -> True
   -- Postulated: hashes and signatures.
   Sha2_256 -> False
   Sha3_256 -> False
@@ -161,11 +165,6 @@ builtinSupported = \case
   SerialiseData -> False
   -- Postulated: not formalised yet.
   ExpModInteger -> False
-  -- Postulated: array.
-  LengthOfArray -> False
-  ListToArray -> False
-  IndexArray -> False
-  MultiIndexArray -> False
   -- Postulated: value.
   InsertCoin -> False
   LookupCoin -> False
@@ -224,7 +223,7 @@ constantProblems (Some (ValueOf uni0 x0)) = go uni0 x0
     go DefaultUniData _ = []
     go (DefaultUniList t) xs = concatMap (go t) xs
     go (DefaultUniPair a b) (x, y) = go a x ++ go b y
-    go (DefaultUniArray t) xs = Postulated "array constant" : concatMap (go t) (toList xs)
+    go (DefaultUniArray t) xs = concatMap (go t) xs
     go DefaultUniByteString _ = []
     go DefaultUniValue _ = [Postulated "value constant"]
     go DefaultUniBLS12_381_G1_Element _ = [Unprintable "bls12_381_G1_element constant"]

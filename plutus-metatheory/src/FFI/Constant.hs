@@ -6,8 +6,8 @@
 of Plutus Core.
 
 The two representations differ because bytestrings do (see "FFI.ByteString"),
-also when they occur inside 'Data', lists, pairs and arrays. The compiled Agda
-code only works with the types defined here. Constants are converted when a term
+also when they occur inside 'Data', lists, pairs and arrays, and because arrays
+are lists in Agda (see @Builtin.Array.Base@). The compiled Agda code only works with the types defined here. Constants are converted when a term
 is passed to Agda or back, and @DATA@ also when it is passed to a builtin or a
 costing function that is implemented in Haskell. -}
 module FFI.Constant
@@ -23,7 +23,7 @@ module FFI.Constant
 import Control.DeepSeq (NFData (..))
 import Data.Bifunctor (bimap)
 import Data.Text (Text)
-import Data.Vector.Strict (Vector)
+import Data.Vector.Strict qualified as Vector
 import FFI.ByteString (ByteString, fromHS, toHS)
 import PlutusCore.Crypto.BLS12_381.G1 qualified as G1
 import PlutusCore.Crypto.BLS12_381.G2 qualified as G2
@@ -74,7 +74,7 @@ data Tag a where
   TagValue :: Tag (Esc Value)
   TagPair :: Tag (Esc a) -> Tag (Esc b) -> Tag (Esc (a, b))
   TagList :: Tag (Esc a) -> Tag (Esc [a])
-  TagArray :: Tag (Esc a) -> Tag (Esc (Vector a))
+  TagArray :: Tag (Esc a) -> Tag (Esc [a])
   TagBLS12_381_G1_Element :: Tag (Esc G1.Element)
   TagBLS12_381_G2_Element :: Tag (Esc G2.Element)
   TagBLS12_381_MlResult :: Tag (Esc Pairing.MlResult)
@@ -117,7 +117,7 @@ tagToHS (TagPair s t) = case (tagToHS s, tagToHS t) of
 tagToHS (TagList t) = case tagToHS t of
   ToHS u f -> ToHS (DefaultUniList u) (map f)
 tagToHS (TagArray t) = case tagToHS t of
-  ToHS u f -> ToHS (DefaultUniArray u) (fmap f)
+  ToHS u f -> ToHS (DefaultUniArray u) (Vector.fromList . map f)
 tagToHS TagBLS12_381_G1_Element = ToHS DefaultUniBLS12_381_G1_Element id
 tagToHS TagBLS12_381_G2_Element = ToHS DefaultUniBLS12_381_G2_Element id
 tagToHS TagBLS12_381_MlResult = ToHS DefaultUniBLS12_381_MlResult id
@@ -139,7 +139,7 @@ tagFromHS (DefaultUniPair u v) = case (tagFromHS u, tagFromHS v) of
 tagFromHS (DefaultUniList u) = case tagFromHS u of
   FromHS t f -> FromHS (TagList t) (map f)
 tagFromHS (DefaultUniArray u) = case tagFromHS u of
-  FromHS t f -> FromHS (TagArray t) (fmap f)
+  FromHS t f -> FromHS (TagArray t) (map f . Vector.toList)
 tagFromHS DefaultUniBLS12_381_G1_Element = FromHS TagBLS12_381_G1_Element id
 tagFromHS DefaultUniBLS12_381_G2_Element = FromHS TagBLS12_381_G2_Element id
 tagFromHS DefaultUniBLS12_381_MlResult = FromHS TagBLS12_381_MlResult id

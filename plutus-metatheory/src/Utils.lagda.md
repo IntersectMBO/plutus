@@ -31,6 +31,7 @@ open import Level using (_⊔_)
 
 open import Builtin.ByteString.Base using (ByteString)
 import Builtin.ByteString.Base as BS
+open import Builtin.Array.Base using (Array)
 
 {-# FOREIGN GHC import Raw #-}
 
@@ -285,15 +286,13 @@ mapM f = sequence ∘ map f
 ```
 ## Arrays
 
+Arrays are defined in `Builtin.Array.Base`, as lists of the standard library. Array
+literals in certificates and in the conformance tests are written with the lists defined
+above, and converted by `mkArray`.
+
 ```
-postulate Array : Set → Set
-{-# FOREIGN GHC import qualified Data.Vector.Strict as Strict #-}
-{-# COMPILE GHC Array = type Strict.Vector #-}
-
-
--- This only exists for literal arrays in certificates.
-postulate
-  mkArray : {A : Set} → List A → Array A
+mkArray : {A : Set} → List A → Array A
+mkArray = toList
 ```
 ## DATA
 ```

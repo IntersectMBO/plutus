@@ -29,9 +29,8 @@ test-lengthOfArray-01 = (UApp (UForce (UBuiltin lengthOfArray)) (UCon (tagCon (a
 expected-lengthOfArray-01 : Result
 expected-lengthOfArray-01 = success (UCon (tagCon integer (ℤ.pos 0)))
 
--- Pending: array constant; postulated builtin `lengthOfArray`.
-pending-lengthOfArray-01 : Set
-pending-lengthOfArray-01 = Pending (evalRaw test-lengthOfArray-01 ≡ expected-lengthOfArray-01)
+_ : evalRaw test-lengthOfArray-01 ≡ expected-lengthOfArray-01
+_ = refl
 ```
 
 ## lengthOfArray-02
@@ -45,7 +44,6 @@ test-lengthOfArray-02 = (UApp (UForce (UBuiltin lengthOfArray)) (UCon (tagCon (a
 expected-lengthOfArray-02 : Result
 expected-lengthOfArray-02 = success (UCon (tagCon integer (ℤ.pos 3)))
 
--- Pending: array constant; postulated builtin `lengthOfArray`.
-pending-lengthOfArray-02 : Set
-pending-lengthOfArray-02 = Pending (evalRaw test-lengthOfArray-02 ≡ expected-lengthOfArray-02)
+_ : evalRaw test-lengthOfArray-02 ≡ expected-lengthOfArray-02
+_ = refl
 ```

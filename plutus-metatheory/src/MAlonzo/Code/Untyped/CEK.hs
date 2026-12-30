@@ -23,6 +23,7 @@ import qualified MAlonzo.Code.Agda.Builtin.List
 import qualified MAlonzo.Code.Agda.Builtin.Maybe
 import qualified MAlonzo.Code.Agda.Builtin.String
 import qualified MAlonzo.Code.Builtin
+import qualified MAlonzo.Code.Builtin.Array.Base
 import qualified MAlonzo.Code.Builtin.ByteString
 import qualified MAlonzo.Code.Builtin.CInteger
 import qualified MAlonzo.Code.Builtin.Constant.AtomicType
@@ -104,7 +105,7 @@ d_discharge_126 v0
       C_V'45'con_50 v1 v2
         -> coe
              MAlonzo.Code.Untyped.C_con_28
-             (coe MAlonzo.Code.RawU.C_tmCon_208 (coe v1) (coe v2))
+             (coe MAlonzo.Code.RawU.C_tmCon_216 (coe v1) (coe v2))
       C_V'45'delay_54 v1 v2 v3
         -> coe
              MAlonzo.Code.Untyped.C_delay_26
@@ -1664,7 +1665,7 @@ d_BUILTIN_302 v0
                                                                  MAlonzo.Code.Builtin.Signature.C_atomic_12
                                                                  v15)
                                                               (coe
-                                                                 MAlonzo.Code.Builtin.d_SHA2'45'256_436
+                                                                 MAlonzo.Code.Builtin.d_SHA2'45'256_418
                                                                  (coe v13))
                                                        _ -> coe v11
                                                 _ -> coe v11
@@ -1705,7 +1706,7 @@ d_BUILTIN_302 v0
                                                                  MAlonzo.Code.Builtin.Signature.C_atomic_12
                                                                  v15)
                                                               (coe
-                                                                 MAlonzo.Code.Builtin.d_SHA3'45'256_444
+                                                                 MAlonzo.Code.Builtin.d_SHA3'45'256_426
                                                                  (coe v13))
                                                        _ -> coe v11
                                                 _ -> coe v11
@@ -1746,7 +1747,7 @@ d_BUILTIN_302 v0
                                                                  MAlonzo.Code.Builtin.Signature.C_atomic_12
                                                                  v15)
                                                               (coe
-                                                                 MAlonzo.Code.Builtin.d_BLAKE2B'45'256_452
+                                                                 MAlonzo.Code.Builtin.d_BLAKE2B'45'256_434
                                                                  (coe v13))
                                                        _ -> coe v11
                                                 _ -> coe v11
@@ -1820,7 +1821,7 @@ d_BUILTIN_302 v0
                                                                                                                                (coe
                                                                                                                                   MAlonzo.Code.Builtin.Constant.AtomicType.C_aBool_16))
                                                                                                                             (coe
-                                                                                                                               MAlonzo.Code.Builtin.d_verifyEd25519Sig_492
+                                                                                                                               MAlonzo.Code.Builtin.d_verifyEd25519Sig_474
                                                                                                                                (coe
                                                                                                                                   v29)
                                                                                                                                (coe
@@ -2001,7 +2002,7 @@ d_BUILTIN_302 v0
                                                                                                                                (coe
                                                                                                                                   MAlonzo.Code.Builtin.Constant.AtomicType.C_aBool_16))
                                                                                                                             (coe
-                                                                                                                               MAlonzo.Code.Builtin.d_verifySchnorrSecp256k1Sig_504
+                                                                                                                               MAlonzo.Code.Builtin.d_verifySchnorrSecp256k1Sig_486
                                                                                                                                (coe
                                                                                                                                   v29)
                                                                                                                                (coe
@@ -2228,7 +2229,7 @@ d_BUILTIN_302 v0
                                                                  (coe
                                                                     MAlonzo.Code.Builtin.Constant.AtomicType.C_aString_12))
                                                               (coe
-                                                                 MAlonzo.Code.Builtin.d_DECODEUTF8_484
+                                                                 MAlonzo.Code.Builtin.d_DECODEUTF8_466
                                                                  (coe v13))
                                                        _ -> coe v11
                                                 _ -> coe v11
@@ -2779,8 +2780,8 @@ d_BUILTIN_302 v0
                                                                        (coe
                                                                           MAlonzo.Code.Builtin.Constant.AtomicType.C_aInteger_8))
                                                                     (coe
-                                                                       MAlonzo.Code.Builtin.d_HSlengthOfArray_420
-                                                                       erased v21))
+                                                                       MAlonzo.Code.Builtin.Array.Base.d_lengthOfArray_10
+                                                                       erased (coe v21)))
                                                           _ -> coe v19
                                                    _ -> coe v19)
                                          _ -> coe v18)
@@ -2827,11 +2828,8 @@ d_BUILTIN_302 v0
                                                                        MAlonzo.Code.Builtin.Signature.C_array_20
                                                                        v23)
                                                                     (coe
-                                                                       MAlonzo.Code.Builtin.d_HSlistToArray_426
-                                                                       erased
-                                                                       (coe
-                                                                          MAlonzo.Code.Utils.du_toList_512
-                                                                          (coe v21))))
+                                                                       MAlonzo.Code.Utils.du_toList_512
+                                                                       (coe v21)))
                                                           _ -> coe v19
                                                    _ -> coe v19)
                                          _ -> coe v18)
@@ -2868,70 +2866,14 @@ d_BUILTIN_302 v0
                                                                          MAlonzo.Code.Builtin.Signature.C_atomic_12 v32
                                                                            -> case coe v32 of
                                                                                 MAlonzo.Code.Builtin.Constant.AtomicType.C_aInteger_8
-                                                                                  -> let v33
-                                                                                           = MAlonzo.Code.Data.Integer.Properties.d__'8804''63'__2880
-                                                                                               (coe
-                                                                                                  (0 ::
-                                                                                                     Integer))
-                                                                                               (coe
-                                                                                                  v30) in
-                                                                                     coe
-                                                                                       (case coe
-                                                                                               v33 of
-                                                                                          MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32 v34 v35
-                                                                                            -> if coe
-                                                                                                    v34
-                                                                                                 then coe
-                                                                                                        seq
-                                                                                                        (coe
-                                                                                                           v35)
-                                                                                                        (let v36
-                                                                                                               = MAlonzo.Code.Data.Integer.Properties.d__'60''63'__3190
-                                                                                                                   (coe
-                                                                                                                      v30)
-                                                                                                                   (coe
-                                                                                                                      MAlonzo.Code.Builtin.d_HSlengthOfArray_420
-                                                                                                                      erased
-                                                                                                                      v26) in
-                                                                                                         coe
-                                                                                                           (case coe
-                                                                                                                   v36 of
-                                                                                                              MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32 v37 v38
-                                                                                                                -> if coe
-                                                                                                                        v37
-                                                                                                                     then coe
-                                                                                                                            seq
-                                                                                                                            (coe
-                                                                                                                               v38)
-                                                                                                                            (coe
-                                                                                                                               MAlonzo.Code.Utils.C_inj'8322'_14
-                                                                                                                               (coe
-                                                                                                                                  C_V'45'con_50
-                                                                                                                                  (coe
-                                                                                                                                     v28)
-                                                                                                                                  (coe
-                                                                                                                                     MAlonzo.Code.Builtin.d_HSindexArray_430
-                                                                                                                                     erased
-                                                                                                                                     v26
-                                                                                                                                     v30)))
-                                                                                                                     else coe
-                                                                                                                            seq
-                                                                                                                            (coe
-                                                                                                                               v38)
-                                                                                                                            (coe
-                                                                                                                               MAlonzo.Code.Utils.C_inj'8321'_12
-                                                                                                                               (coe
-                                                                                                                                  MAlonzo.Code.Utils.C_userError_428))
-                                                                                                              _ -> MAlonzo.RTE.mazUnreachableError))
-                                                                                                 else coe
-                                                                                                        seq
-                                                                                                        (coe
-                                                                                                           v35)
-                                                                                                        (coe
-                                                                                                           MAlonzo.Code.Utils.C_inj'8321'_12
-                                                                                                           (coe
-                                                                                                              MAlonzo.Code.Utils.C_userError_428))
-                                                                                          _ -> MAlonzo.RTE.mazUnreachableError)
+                                                                                  -> coe
+                                                                                       d_constant_294
+                                                                                       (coe v28)
+                                                                                       (coe
+                                                                                          MAlonzo.Code.Builtin.Array.Base.d_indexArray_18
+                                                                                          erased
+                                                                                          (coe v26)
+                                                                                          (coe v30))
                                                                                 _ -> coe v10
                                                                          _ -> coe v10
                                                                   _ -> coe v10
@@ -2979,27 +2921,27 @@ d_BUILTIN_302 v0
                                                                                               MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18
                                                                                                 -> case coe
                                                                                                           v54 of
-                                                                                                     MAlonzo.Code.Utils.C_ConstrDATA_610 v57 v58
+                                                                                                     MAlonzo.Code.Utils.C_ConstrDATA_608 v57 v58
                                                                                                        -> coe
                                                                                                             MAlonzo.Code.Utils.C_inj'8322'_14
                                                                                                             (coe
                                                                                                                v38)
-                                                                                                     MAlonzo.Code.Utils.C_MapDATA_612 v57
+                                                                                                     MAlonzo.Code.Utils.C_MapDATA_610 v57
                                                                                                        -> coe
                                                                                                             MAlonzo.Code.Utils.C_inj'8322'_14
                                                                                                             (coe
                                                                                                                v31)
-                                                                                                     MAlonzo.Code.Utils.C_ListDATA_614 v57
+                                                                                                     MAlonzo.Code.Utils.C_ListDATA_612 v57
                                                                                                        -> coe
                                                                                                             MAlonzo.Code.Utils.C_inj'8322'_14
                                                                                                             (coe
                                                                                                                v24)
-                                                                                                     MAlonzo.Code.Utils.C_iDATA_616 v57
+                                                                                                     MAlonzo.Code.Utils.C_iDATA_614 v57
                                                                                                        -> coe
                                                                                                             MAlonzo.Code.Utils.C_inj'8322'_14
                                                                                                             (coe
                                                                                                                v17)
-                                                                                                     MAlonzo.Code.Utils.C_bDATA_618 v57
+                                                                                                     MAlonzo.Code.Utils.C_bDATA_616 v57
                                                                                                        -> coe
                                                                                                             MAlonzo.Code.Utils.C_inj'8322'_14
                                                                                                             (coe
@@ -3069,7 +3011,7 @@ d_BUILTIN_302 v0
                                                                                                           MAlonzo.Code.Builtin.Signature.C_atomic_12
                                                                                                           v29)
                                                                                                        (coe
-                                                                                                          MAlonzo.Code.Utils.C_ConstrDATA_610
+                                                                                                          MAlonzo.Code.Utils.C_ConstrDATA_608
                                                                                                           (coe
                                                                                                              v21)
                                                                                                           (coe
@@ -3129,7 +3071,7 @@ d_BUILTIN_302 v0
                                                                                                 MAlonzo.Code.Builtin.Signature.C_atomic_12
                                                                                                 v22)
                                                                                              (coe
-                                                                                                MAlonzo.Code.Utils.C_MapDATA_612
+                                                                                                MAlonzo.Code.Utils.C_MapDATA_610
                                                                                                 (coe
                                                                                                    v13)))
                                                                                    _ -> coe v11
@@ -3179,7 +3121,7 @@ d_BUILTIN_302 v0
                                                                            MAlonzo.Code.Builtin.Signature.C_atomic_12
                                                                            v17)
                                                                         (coe
-                                                                           MAlonzo.Code.Utils.C_ListDATA_614
+                                                                           MAlonzo.Code.Utils.C_ListDATA_612
                                                                            (coe v13)))
                                                               _ -> coe v11
                                                        _ -> coe v11
@@ -3224,7 +3166,7 @@ d_BUILTIN_302 v0
                                                                     (coe
                                                                        MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18))
                                                                  (coe
-                                                                    MAlonzo.Code.Utils.C_iDATA_616
+                                                                    MAlonzo.Code.Utils.C_iDATA_614
                                                                     (coe v13)))
                                                        _ -> coe v11
                                                 _ -> coe v11
@@ -3268,7 +3210,7 @@ d_BUILTIN_302 v0
                                                                     (coe
                                                                        MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18))
                                                                  (coe
-                                                                    MAlonzo.Code.Utils.C_bDATA_618
+                                                                    MAlonzo.Code.Utils.C_bDATA_616
                                                                     (coe v13)))
                                                        _ -> coe v11
                                                 _ -> coe v11
@@ -3304,7 +3246,7 @@ d_BUILTIN_302 v0
                                                   -> case coe v15 of
                                                        MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18
                                                          -> case coe v13 of
-                                                              MAlonzo.Code.Utils.C_ConstrDATA_610 v16 v17
+                                                              MAlonzo.Code.Utils.C_ConstrDATA_608 v16 v17
                                                                 -> coe
                                                                      MAlonzo.Code.Utils.C_inj'8322'_14
                                                                      (coe
@@ -3358,7 +3300,7 @@ d_BUILTIN_302 v0
                                                   -> case coe v15 of
                                                        MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18
                                                          -> case coe v13 of
-                                                              MAlonzo.Code.Utils.C_MapDATA_612 v16
+                                                              MAlonzo.Code.Utils.C_MapDATA_610 v16
                                                                 -> coe
                                                                      MAlonzo.Code.Utils.C_inj'8322'_14
                                                                      (coe
@@ -3409,7 +3351,7 @@ d_BUILTIN_302 v0
                                                   -> case coe v15 of
                                                        MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18
                                                          -> case coe v13 of
-                                                              MAlonzo.Code.Utils.C_ListDATA_614 v16
+                                                              MAlonzo.Code.Utils.C_ListDATA_612 v16
                                                                 -> coe
                                                                      MAlonzo.Code.Utils.C_inj'8322'_14
                                                                      (coe
@@ -3455,7 +3397,7 @@ d_BUILTIN_302 v0
                                                   -> case coe v15 of
                                                        MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18
                                                          -> case coe v13 of
-                                                              MAlonzo.Code.Utils.C_iDATA_616 v16
+                                                              MAlonzo.Code.Utils.C_iDATA_614 v16
                                                                 -> coe
                                                                      MAlonzo.Code.Utils.C_inj'8322'_14
                                                                      (coe
@@ -3500,7 +3442,7 @@ d_BUILTIN_302 v0
                                                   -> case coe v15 of
                                                        MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18
                                                          -> case coe v13 of
-                                                              MAlonzo.Code.Utils.C_bDATA_618 v16
+                                                              MAlonzo.Code.Utils.C_bDATA_616 v16
                                                                 -> coe
                                                                      MAlonzo.Code.Utils.C_inj'8322'_14
                                                                      (coe
@@ -3566,7 +3508,7 @@ d_BUILTIN_302 v0
                                                                                                    (coe
                                                                                                       MAlonzo.Code.Builtin.Constant.AtomicType.C_aBool_16))
                                                                                                 (coe
-                                                                                                   MAlonzo.Code.Utils.d_eqDATA_620
+                                                                                                   MAlonzo.Code.Utils.d_eqDATA_618
                                                                                                    (coe
                                                                                                       v21)
                                                                                                    (coe
@@ -4621,7 +4563,7 @@ d_BUILTIN_302 v0
                                                                                                 (coe
                                                                                                    MAlonzo.Code.Builtin.Constant.AtomicType.C_aBls12'45'381'45'g1'45'element_22))
                                                                                              (coe
-                                                                                                MAlonzo.Code.Builtin.d_BLS12'45'381'45'G1'45'hashToGroup_516
+                                                                                                MAlonzo.Code.Builtin.d_BLS12'45'381'45'G1'45'hashToGroup_498
                                                                                                 (coe
                                                                                                    v21)
                                                                                                 (coe
@@ -5009,7 +4951,7 @@ d_BUILTIN_302 v0
                                                                                                 (coe
                                                                                                    MAlonzo.Code.Builtin.Constant.AtomicType.C_aBls12'45'381'45'g2'45'element_24))
                                                                                              (coe
-                                                                                                MAlonzo.Code.Builtin.d_BLS12'45'381'45'G2'45'hashToGroup_526
+                                                                                                MAlonzo.Code.Builtin.d_BLS12'45'381'45'G2'45'hashToGroup_508
                                                                                                 (coe
                                                                                                    v21)
                                                                                                 (coe
@@ -5341,7 +5283,7 @@ d_BUILTIN_302 v0
                                                                  MAlonzo.Code.Builtin.Signature.C_atomic_12
                                                                  v15)
                                                               (coe
-                                                                 MAlonzo.Code.Builtin.d_KECCAK'45'256_460
+                                                                 MAlonzo.Code.Builtin.d_KECCAK'45'256_442
                                                                  (coe v13))
                                                        _ -> coe v11
                                                 _ -> coe v11
@@ -5382,7 +5324,7 @@ d_BUILTIN_302 v0
                                                                  MAlonzo.Code.Builtin.Signature.C_atomic_12
                                                                  v15)
                                                               (coe
-                                                                 MAlonzo.Code.Builtin.d_BLAKE2B'45'224_468
+                                                                 MAlonzo.Code.Builtin.d_BLAKE2B'45'224_450
                                                                  (coe v13))
                                                        _ -> coe v11
                                                 _ -> coe v11
@@ -6317,7 +6259,7 @@ d_BUILTIN_302 v0
                                                                  MAlonzo.Code.Builtin.Signature.C_atomic_12
                                                                  v15)
                                                               (coe
-                                                                 MAlonzo.Code.Builtin.d_RIPEMD'45'160_476
+                                                                 MAlonzo.Code.Builtin.d_RIPEMD'45'160_458
                                                                  (coe v13))
                                                        _ -> coe v11
                                                 _ -> coe v11
@@ -6694,10 +6636,10 @@ d_BUILTIN_302 v0
                                                                                   -> case coe v34 of
                                                                                        MAlonzo.Code.Builtin.Constant.AtomicType.C_aInteger_8
                                                                                          -> let v35
-                                                                                                  = coe
-                                                                                                      MAlonzo.Code.Builtin.d_HSmultiIndexArray_434
+                                                                                                  = MAlonzo.Code.Builtin.Array.Base.d_multiIndexArray_92
                                                                                                       erased
-                                                                                                      v26
+                                                                                                      (coe
+                                                                                                         v26)
                                                                                                       (coe
                                                                                                          MAlonzo.Code.Utils.du_toList_512
                                                                                                          (coe
@@ -6991,18 +6933,18 @@ d_BUILTIN_302 v0
                      _ -> coe v2))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.CEK.mkFullyAppliedBuiltin
-d_mkFullyAppliedBuiltin_1098 ::
+d_mkFullyAppliedBuiltin_1094 ::
   MAlonzo.Code.Builtin.T_Builtin_2 ->
   Integer ->
   MAlonzo.Code.Utils.T__'8724'_'8803'__194 ->
   Integer ->
   MAlonzo.Code.Utils.T__'8724'_'8803'__194 -> T_BApp_42 -> T_BApp_42
-d_mkFullyAppliedBuiltin_1098 ~v0 ~v1 ~v2 ~v3 ~v4 v5
-  = du_mkFullyAppliedBuiltin_1098 v5
-du_mkFullyAppliedBuiltin_1098 :: T_BApp_42 -> T_BApp_42
-du_mkFullyAppliedBuiltin_1098 v0 = coe v0
+d_mkFullyAppliedBuiltin_1094 ~v0 ~v1 ~v2 ~v3 ~v4 v5
+  = du_mkFullyAppliedBuiltin_1094 v5
+du_mkFullyAppliedBuiltin_1094 :: T_BApp_42 -> T_BApp_42
+du_mkFullyAppliedBuiltin_1094 v0 = coe v0
 -- Untyped.CEK.BUILTIN'
-d_BUILTIN''_1142 ::
+d_BUILTIN''_1138 ::
   MAlonzo.Code.Builtin.T_Builtin_2 ->
   Integer ->
   MAlonzo.Code.Utils.T__'8724'_'8803'__194 ->
@@ -7011,16 +6953,16 @@ d_BUILTIN''_1142 ::
   T_BApp_42 ->
   MAlonzo.Code.Utils.T_Either_6
     MAlonzo.Code.Utils.T_RuntimeError_424 T_Value_14
-d_BUILTIN''_1142 v0 ~v1 ~v2 ~v3 ~v4 v5 = du_BUILTIN''_1142 v0 v5
-du_BUILTIN''_1142 ::
+d_BUILTIN''_1138 v0 ~v1 ~v2 ~v3 ~v4 v5 = du_BUILTIN''_1138 v0 v5
+du_BUILTIN''_1138 ::
   MAlonzo.Code.Builtin.T_Builtin_2 ->
   T_BApp_42 ->
   MAlonzo.Code.Utils.T_Either_6
     MAlonzo.Code.Utils.T_RuntimeError_424 T_Value_14
-du_BUILTIN''_1142 v0 v1 = coe d_BUILTIN_302 v0 v1
+du_BUILTIN''_1138 v0 v1 = coe d_BUILTIN_302 v0 v1
 -- Untyped.CEK.ival
-d_ival_1148 :: MAlonzo.Code.Builtin.T_Builtin_2 -> T_Value_14
-d_ival_1148 v0
+d_ival_1144 :: MAlonzo.Code.Builtin.T_Builtin_2 -> T_Value_14
+d_ival_1144 v0
   = coe
       d_V'45'I_258 (coe v0) (coe (0 :: Integer))
       (coe
@@ -7039,30 +6981,30 @@ d_ival_1148 v0
                (coe MAlonzo.Code.Builtin.d_signature_322 (coe v0)))))
       (coe MAlonzo.Code.Utils.C_start_198) (coe C_base_94)
 -- Untyped.CEK.pushValueFrames
-d_pushValueFrames_1152 :: T_Stack_6 -> T_Stack_6 -> T_Stack_6
-d_pushValueFrames_1152 v0 v1
+d_pushValueFrames_1148 :: T_Stack_6 -> T_Stack_6 -> T_Stack_6
+d_pushValueFrames_1148 v0 v1
   = case coe v1 of
       C_ε_10 -> coe v0
       C__'44'__12 v2 v3
         -> coe
-             d_pushValueFrames_1152
+             d_pushValueFrames_1148
              (coe C__'44'__12 (coe v0) (coe C_'45''183'v_202 (coe v3))) (coe v2)
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.CEK.lookup?
-d_lookup'63'_1164 :: () -> Integer -> [AgdaAny] -> Maybe AgdaAny
-d_lookup'63'_1164 ~v0 v1 v2 = du_lookup'63'_1164 v1 v2
-du_lookup'63'_1164 :: Integer -> [AgdaAny] -> Maybe AgdaAny
-du_lookup'63'_1164 v0 v1
+d_lookup'63'_1160 :: () -> Integer -> [AgdaAny] -> Maybe AgdaAny
+d_lookup'63'_1160 ~v0 v1 v2 = du_lookup'63'_1160 v1 v2
+du_lookup'63'_1160 :: Integer -> [AgdaAny] -> Maybe AgdaAny
+du_lookup'63'_1160 v0 v1
   = case coe v1 of
       [] -> coe MAlonzo.Code.Agda.Builtin.Maybe.C_nothing_18
       (:) v2 v3
         -> case coe v0 of
              0 -> coe MAlonzo.Code.Agda.Builtin.Maybe.C_just_16 (coe v2)
              _ -> let v4 = subInt (coe v0) (coe (1 :: Integer)) in
-                  coe (coe du_lookup'63'_1164 (coe v4) (coe v3))
+                  coe (coe du_lookup'63'_1160 (coe v4) (coe v3))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.CEK.lookup?-deterministic
-d_lookup'63''45'deterministic_1188 ::
+d_lookup'63''45'deterministic_1184 ::
   () ->
   AgdaAny ->
   AgdaAny ->
@@ -7071,15 +7013,15 @@ d_lookup'63''45'deterministic_1188 ::
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12 ->
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12 ->
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_lookup'63''45'deterministic_1188 = erased
+d_lookup'63''45'deterministic_1184 = erased
 -- Untyped.CEK.caseCon
-d_caseCon_1214 ::
+d_caseCon_1210 ::
   Integer ->
   T_Stack_6 ->
   T_Env_16 ->
   MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4 ->
   AgdaAny -> [MAlonzo.Code.Untyped.T__'8866'_14] -> T_State_218
-d_caseCon_1214 v0 v1 v2 v3 v4 v5
+d_caseCon_1210 v0 v1 v2 v3 v4 v5
   = let v6 = coe C_'9670'_228 in
     coe
       (case coe v3 of
@@ -7091,7 +7033,7 @@ d_caseCon_1214 v0 v1 v2 v3 v4 v5
                            coe
                              MAlonzo.Code.Data.Maybe.Base.du_maybe_32
                              (coe C__'894'_'9659'__222 (coe v0) (coe v1) (coe v2))
-                             (coe C_'9670'_228) (coe du_lookup'63'_1164 (coe v4) (coe v5))
+                             (coe C_'9670'_228) (coe du_lookup'63'_1160 (coe v4) (coe v5))
                        _ -> coe v6
                 MAlonzo.Code.Builtin.Constant.AtomicType.C_aUnit_14
                   -> coe
@@ -7134,7 +7076,7 @@ d_caseCon_1214 v0 v1 v2 v3 v4 v5
                                _ -> coe v6)
                 MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18
                   -> case coe v4 of
-                       MAlonzo.Code.Utils.C_ConstrDATA_610 v9 v10
+                       MAlonzo.Code.Utils.C_ConstrDATA_608 v9 v10
                          -> case coe v9 of
                               _ | coe geqInt (coe v9) (coe (0 :: Integer)) ->
                                   coe
@@ -7154,7 +7096,7 @@ d_caseCon_1214 v0 v1 v2 v3 v4 v5
                                                       v8))
                                                 (coe v10))))
                                        (coe v2))
-                                    (coe C_'9670'_228) (coe du_lookup'63'_1164 (coe v9) (coe v5))
+                                    (coe C_'9670'_228) (coe du_lookup'63'_1160 (coe v9) (coe v5))
                               _ -> coe v6
                        _ -> coe v6
                 _ -> coe v6
@@ -7181,7 +7123,7 @@ d_caseCon_1214 v0 v1 v2 v3 v4 v5
                                 -> coe
                                      C__'894'_'9659'__222 (coe v0)
                                      (coe
-                                        d_pushValueFrames_1152 (coe v1)
+                                        d_pushValueFrames_1148 (coe v1)
                                         (coe
                                            C__'44'__12
                                            (coe
@@ -7198,7 +7140,7 @@ d_caseCon_1214 v0 v1 v2 v3 v4 v5
                                        -> coe
                                             C__'894'_'9659'__222 (coe v0)
                                             (coe
-                                               d_pushValueFrames_1152 (coe v1)
+                                               d_pushValueFrames_1148 (coe v1)
                                                (coe
                                                   C__'44'__12
                                                   (coe
@@ -7224,7 +7166,7 @@ d_caseCon_1214 v0 v1 v2 v3 v4 v5
                                 -> coe
                                      C__'894'_'9659'__222 (coe v0)
                                      (coe
-                                        d_pushValueFrames_1152 (coe v1)
+                                        d_pushValueFrames_1148 (coe v1)
                                         (coe
                                            C__'44'__12
                                            (coe
@@ -7237,8 +7179,8 @@ d_caseCon_1214 v0 v1 v2 v3 v4 v5
                 _ -> MAlonzo.RTE.mazUnreachableError
          _ -> coe v6)
 -- Untyped.CEK.step
-d_step_1312 :: T_State_218 -> T_State_218
-d_step_1312 v0
+d_step_1308 :: T_State_218 -> T_State_218
+d_step_1308 v0
   = case coe v0 of
       C__'894'_'9659'__222 v1 v2 v3 v4
         -> case coe v4 of
@@ -7266,7 +7208,7 @@ d_step_1312 v0
                     (coe C_V'45'delay_54 (coe v1) (coe v3) (coe v5))
              MAlonzo.Code.Untyped.C_con_28 v5
                -> case coe v5 of
-                    MAlonzo.Code.RawU.C_tmCon_208 v6 v7
+                    MAlonzo.Code.RawU.C_tmCon_216 v6 v7
                       -> coe
                            C__'9669'__224 (coe v2) (coe C_V'45'con_50 (coe v6) (coe v7))
                     _ -> MAlonzo.RTE.mazUnreachableError
@@ -7293,7 +7235,7 @@ d_step_1312 v0
                        (coe C_case'45'_216 (coe v1) (coe v3) (coe v6)))
                     (coe v3) (coe v5)
              MAlonzo.Code.Untyped.C_builtin_44 v5
-               -> coe C__'9669'__224 (coe v2) (coe d_ival_1148 (coe v5))
+               -> coe C__'9669'__224 (coe v2) (coe d_ival_1144 (coe v5))
              MAlonzo.Code.Untyped.C_error_46 -> coe C_'9670'_228
              _ -> MAlonzo.RTE.mazUnreachableError
       C__'9669'__224 v1 v2
@@ -7323,7 +7265,7 @@ d_step_1312 v0
                              -> case coe v10 of
                                   0 -> coe
                                          MAlonzo.Code.Utils.du_either_22
-                                         (coe du_BUILTIN''_1142 (coe v6) (coe C_app_106 v12 v2))
+                                         (coe du_BUILTIN''_1138 (coe v6) (coe C_app_106 v12 v2))
                                          (coe (\ v13 -> coe C_'9670'_228))
                                          (coe C__'9669'__224 (coe v3))
                                   _ -> let v13 = subInt (coe v10) (coe (1 :: Integer)) in
@@ -7343,7 +7285,7 @@ d_step_1312 v0
                            C_V'45'con_50 v5 v6 -> coe C_'9670'_228
                            C_V'45'delay_54 v5 v6 v7
                              -> coe
-                                  d_step_1312
+                                  d_step_1308
                                   (coe C__'894'_'9659'__222 (coe v5) (coe v3) (coe v6) (coe v7))
                            C_V'45'constr_60 v5 v6 -> coe C_'9670'_228
                            C_V'45'I'8658'_74 v5 v6 v7 v8 v9 v10 v11 -> coe C_'9670'_228
@@ -7378,7 +7320,7 @@ d_step_1312 v0
                            C_V'45'ƛ_46 v8 v9 v10 -> coe C_'9670'_228
                            C_V'45'con_50 v8 v9
                              -> coe
-                                  d_caseCon_1214 (coe v5) (coe v3) (coe v6) (coe v8) (coe v9)
+                                  d_caseCon_1210 (coe v5) (coe v3) (coe v6) (coe v8) (coe v9)
                                   (coe v7)
                            C_V'45'delay_54 v8 v9 v10 -> coe C_'9670'_228
                            C_V'45'constr_60 v8 v9
@@ -7386,8 +7328,8 @@ d_step_1312 v0
                                   MAlonzo.Code.Data.Maybe.Base.du_maybe_32
                                   (coe
                                      C__'894'_'9659'__222 (coe v5)
-                                     (coe d_pushValueFrames_1152 (coe v3) (coe v9)) (coe v6))
-                                  (coe C_'9670'_228) (coe du_lookup'63'_1164 (coe v8) (coe v7))
+                                     (coe d_pushValueFrames_1148 (coe v3) (coe v9)) (coe v6))
+                                  (coe C_'9670'_228) (coe du_lookup'63'_1160 (coe v8) (coe v7))
                            C_V'45'I'8658'_74 v8 v9 v10 v11 v12 v13 v14 -> coe C_'9670'_228
                            C_V'45'IΠ_90 v8 v9 v10 v11 v12 v13 v14 v15 -> coe C_'9670'_228
                            _ -> MAlonzo.RTE.mazUnreachableError
@@ -7397,24 +7339,24 @@ d_step_1312 v0
       C_'9670'_228 -> coe v0
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Untyped.CEK.stepper
-d_stepper_1558 ::
+d_stepper_1554 ::
   Integer ->
   T_State_218 ->
   MAlonzo.Code.Utils.T_Either_6
     MAlonzo.Code.Utils.T_RuntimeError_424 T_State_218
-d_stepper_1558 v0 v1
+d_stepper_1554 v0 v1
   = case coe v0 of
       0 -> coe
              MAlonzo.Code.Utils.C_inj'8321'_12
              (coe MAlonzo.Code.Utils.C_gasError_426)
       _ -> let v2 = subInt (coe v0) (coe (1 :: Integer)) in
            coe
-             (let v3 = d_step_1312 (coe v1) in
+             (let v3 = d_step_1308 (coe v1) in
               coe
                 (case coe v3 of
                    C__'894'_'9659'__222 v4 v5 v6 v7
-                     -> coe d_stepper_1558 (coe v2) (coe v3)
-                   C__'9669'__224 v4 v5 -> coe d_stepper_1558 (coe v2) (coe v3)
+                     -> coe d_stepper_1554 (coe v2) (coe v3)
+                   C__'9669'__224 v4 v5 -> coe d_stepper_1554 (coe v2) (coe v3)
                    C_'9633'_226 v4 -> coe MAlonzo.Code.Utils.C_inj'8322'_14 (coe v3)
                    C_'9670'_228 -> coe MAlonzo.Code.Utils.C_inj'8322'_14 (coe v3)
                    _ -> MAlonzo.RTE.mazUnreachableError))

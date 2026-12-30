@@ -21,6 +21,7 @@ import qualified MAlonzo.RTE
 import qualified Data.Text
 import qualified MAlonzo.Code.Agda.Builtin.Bool
 import qualified MAlonzo.Code.Agda.Builtin.Equality
+import qualified MAlonzo.Code.Agda.Builtin.List
 import qualified MAlonzo.Code.Agda.Builtin.Sigma
 import qualified MAlonzo.Code.Agda.Builtin.String
 import qualified MAlonzo.Code.Agda.Builtin.Unit
@@ -158,10 +159,10 @@ check_bool_36 = C.TagBool
 check_unit_38 ::
   T_Tag_28 (T_Esc_24 MAlonzo.Code.Agda.Builtin.Unit.T_'8868'_6)
 check_unit_38 = C.TagUnit
-check_pdata_40 :: T_Tag_28 (T_Esc_24 MAlonzo.Code.Utils.T_DATA_608)
+check_pdata_40 :: T_Tag_28 (T_Esc_24 MAlonzo.Code.Utils.T_DATA_606)
 check_pdata_40 = C.TagData
 check_value_42 ::
-  T_Tag_28 (T_Esc_24 MAlonzo.Code.Utils.T_Value_692)
+  T_Tag_28 (T_Esc_24 MAlonzo.Code.Utils.T_Value_690)
 check_value_42 = C.TagValue
 check_pair_48 ::
   forall xA.
@@ -178,19 +179,20 @@ check_list_52 = C.TagList
 check_array_56 ::
   forall xA.
     T_Tag_28 (T_Esc_24 xA) ->
-    T_Tag_28 (T_Esc_24 (MAlonzo.Code.Utils.T_Array_602 xA))
+    T_Tag_28
+      (T_Esc_24 (MAlonzo.Code.Agda.Builtin.List.T_List_10 () xA))
 check_array_56 = C.TagArray
 check_bls12'45'381'45'g1'45'element_58 ::
   T_Tag_28
-    (T_Esc_24 MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680)
+    (T_Esc_24 MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678)
 check_bls12'45'381'45'g1'45'element_58 = C.TagBLS12_381_G1_Element
 check_bls12'45'381'45'g2'45'element_60 ::
   T_Tag_28
-    (T_Esc_24 MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684)
+    (T_Esc_24 MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682)
 check_bls12'45'381'45'g2'45'element_60 = C.TagBLS12_381_G2_Element
 check_bls12'45'381'45'mlresult_62 ::
   T_Tag_28
-    (T_Esc_24 MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_688)
+    (T_Esc_24 MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_686)
 check_bls12'45'381'45'mlresult_62 = C.TagBLS12_381_MlResult
 cover_Tag_28 :: C.Tag a1 -> ()
 cover_Tag_28 x
@@ -381,7 +383,7 @@ du_decTagCon''_126 v0 v1 v2 v3
                 _ -> coe v4
          C_pdata_40
            -> case coe v2 of
-                C_pdata_40 -> coe MAlonzo.Code.Utils.d_eqDATA_620 (coe v1) (coe v3)
+                C_pdata_40 -> coe MAlonzo.Code.Utils.d_eqDATA_618 (coe v1) (coe v3)
                 _ -> coe v4
          C_pair_48 v7 v8
            -> case coe v1 of
@@ -422,13 +424,32 @@ du_decTagCon''_126 v0 v1 v2 v3
                        _ -> coe v4
                 _ -> MAlonzo.RTE.mazUnreachableError
          C_array_56 v6
-           -> case coe v2 of
-                C_array_56 v8 -> coe MAlonzo.Code.Agda.Builtin.Bool.C_false_8
-                _ -> coe v4
+           -> case coe v1 of
+                []
+                  -> case coe v2 of
+                       C_array_56 v8
+                         -> case coe v3 of
+                              [] -> coe MAlonzo.Code.Agda.Builtin.Bool.C_true_10
+                              _ -> coe v4
+                       _ -> coe v4
+                (:) v7 v8
+                  -> case coe v2 of
+                       C_array_56 v10
+                         -> case coe v3 of
+                              (:) v11 v12
+                                -> coe
+                                     MAlonzo.Code.Data.Bool.Base.d__'8743'__24
+                                     (coe du_decTagCon''_126 (coe v6) (coe v7) (coe v10) (coe v11))
+                                     (coe
+                                        du_decTagCon''_126 (coe C_array_56 v6) (coe v8)
+                                        (coe C_array_56 v10) (coe v12))
+                              _ -> coe v4
+                       _ -> coe v4
+                _ -> MAlonzo.RTE.mazUnreachableError
          _ -> coe v4)
 -- RawU.decTagCon
-d_decTagCon_194 :: T_TagCon_108 -> T_TagCon_108 -> Bool
-d_decTagCon_194 v0 v1
+d_decTagCon_202 :: T_TagCon_108 -> T_TagCon_108 -> Bool
+d_decTagCon_202 v0 v1
   = case coe v0 of
       C_tagCon_112 v3 v4
         -> case coe v1 of
@@ -437,50 +458,50 @@ d_decTagCon_194 v0 v1
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError
 -- RawU.TmCon
-d_TmCon_204 = ()
-data T_TmCon_204
-  = C_tmCon_208 MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4
+d_TmCon_212 = ()
+data T_TmCon_212
+  = C_tmCon_216 MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4
                 AgdaAny
 -- RawU.Untyped
-d_Untyped_210 = ()
-type T_Untyped_210 = UTerm
-pattern C_UVar_212 a0 = UVar a0
-pattern C_ULambda_214 a0 = ULambda a0
-pattern C_UApp_216 a0 a1 = UApp a0 a1
-pattern C_UCon_218 a0 = UCon a0
-pattern C_UError_220 = UError
-pattern C_UBuiltin_222 a0 = UBuiltin a0
-pattern C_UDelay_224 a0 = UDelay a0
-pattern C_UForce_226 a0 = UForce a0
-pattern C_UConstr_228 a0 a1 = UConstr a0 a1
-pattern C_UCase_230 a0 a1 = UCase a0 a1
-check_UVar_212 :: Integer -> T_Untyped_210
-check_UVar_212 = UVar
-check_ULambda_214 :: T_Untyped_210 -> T_Untyped_210
-check_ULambda_214 = ULambda
-check_UApp_216 :: T_Untyped_210 -> T_Untyped_210 -> T_Untyped_210
-check_UApp_216 = UApp
-check_UCon_218 :: T_TagCon_108 -> T_Untyped_210
-check_UCon_218 = UCon
-check_UError_220 :: T_Untyped_210
-check_UError_220 = UError
-check_UBuiltin_222 ::
-  MAlonzo.Code.Builtin.T_Builtin_2 -> T_Untyped_210
-check_UBuiltin_222 = UBuiltin
-check_UDelay_224 :: T_Untyped_210 -> T_Untyped_210
-check_UDelay_224 = UDelay
-check_UForce_226 :: T_Untyped_210 -> T_Untyped_210
-check_UForce_226 = UForce
-check_UConstr_228 ::
+d_Untyped_218 = ()
+type T_Untyped_218 = UTerm
+pattern C_UVar_220 a0 = UVar a0
+pattern C_ULambda_222 a0 = ULambda a0
+pattern C_UApp_224 a0 a1 = UApp a0 a1
+pattern C_UCon_226 a0 = UCon a0
+pattern C_UError_228 = UError
+pattern C_UBuiltin_230 a0 = UBuiltin a0
+pattern C_UDelay_232 a0 = UDelay a0
+pattern C_UForce_234 a0 = UForce a0
+pattern C_UConstr_236 a0 a1 = UConstr a0 a1
+pattern C_UCase_238 a0 a1 = UCase a0 a1
+check_UVar_220 :: Integer -> T_Untyped_218
+check_UVar_220 = UVar
+check_ULambda_222 :: T_Untyped_218 -> T_Untyped_218
+check_ULambda_222 = ULambda
+check_UApp_224 :: T_Untyped_218 -> T_Untyped_218 -> T_Untyped_218
+check_UApp_224 = UApp
+check_UCon_226 :: T_TagCon_108 -> T_Untyped_218
+check_UCon_226 = UCon
+check_UError_228 :: T_Untyped_218
+check_UError_228 = UError
+check_UBuiltin_230 ::
+  MAlonzo.Code.Builtin.T_Builtin_2 -> T_Untyped_218
+check_UBuiltin_230 = UBuiltin
+check_UDelay_232 :: T_Untyped_218 -> T_Untyped_218
+check_UDelay_232 = UDelay
+check_UForce_234 :: T_Untyped_218 -> T_Untyped_218
+check_UForce_234 = UForce
+check_UConstr_236 ::
   Integer ->
-  MAlonzo.Code.Utils.T_List_454 T_Untyped_210 -> T_Untyped_210
-check_UConstr_228 = UConstr
-check_UCase_230 ::
-  T_Untyped_210 ->
-  MAlonzo.Code.Utils.T_List_454 T_Untyped_210 -> T_Untyped_210
-check_UCase_230 = UCase
-cover_Untyped_210 :: UTerm -> ()
-cover_Untyped_210 x
+  MAlonzo.Code.Utils.T_List_454 T_Untyped_218 -> T_Untyped_218
+check_UConstr_236 = UConstr
+check_UCase_238 ::
+  T_Untyped_218 ->
+  MAlonzo.Code.Utils.T_List_454 T_Untyped_218 -> T_Untyped_218
+check_UCase_238 = UCase
+cover_Untyped_218 :: UTerm -> ()
+cover_Untyped_218 x
   = case x of
       UVar _ -> ()
       ULambda _ -> ()
@@ -493,15 +514,15 @@ cover_Untyped_210 x
       UConstr _ _ -> ()
       UCase _ _ -> ()
 -- RawU.tag2TyTag
-d_tag2TyTag_234 ::
+d_tag2TyTag_242 ::
   () ->
   T_Tag_28 AgdaAny ->
   MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4
-d_tag2TyTag_234 ~v0 v1 = du_tag2TyTag_234 v1
-du_tag2TyTag_234 ::
+d_tag2TyTag_242 ~v0 v1 = du_tag2TyTag_242 v1
+du_tag2TyTag_242 ::
   T_Tag_28 AgdaAny ->
   MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4
-du_tag2TyTag_234 v0
+du_tag2TyTag_242 v0
   = case coe v0 of
       C_integer_30
         -> coe
@@ -534,15 +555,15 @@ du_tag2TyTag_234 v0
       C_pair_48 v3 v4
         -> coe
              MAlonzo.Code.Builtin.Signature.C_pair_24
-             (coe du_tag2TyTag_234 (coe v3)) (coe du_tag2TyTag_234 (coe v4))
+             (coe du_tag2TyTag_242 (coe v3)) (coe du_tag2TyTag_242 (coe v4))
       C_list_52 v2
         -> coe
              MAlonzo.Code.Builtin.Signature.C_list_16
-             (coe du_tag2TyTag_234 (coe v2))
+             (coe du_tag2TyTag_242 (coe v2))
       C_array_56 v2
         -> coe
              MAlonzo.Code.Builtin.Signature.C_array_20
-             (coe du_tag2TyTag_234 (coe v2))
+             (coe du_tag2TyTag_242 (coe v2))
       C_bls12'45'381'45'g1'45'element_58
         -> coe
              MAlonzo.Code.Builtin.Signature.C_atomic_12
@@ -560,62 +581,62 @@ du_tag2TyTag_234 v0
                 MAlonzo.Code.Builtin.Constant.AtomicType.C_aBls12'45'381'45'mlresult_26)
       _ -> MAlonzo.RTE.mazUnreachableError
 -- RawU.tagLemma
-d_tagLemma_248 ::
+d_tagLemma_256 ::
   () ->
   T_Tag_28 (T_Esc_24 AgdaAny) ->
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_tagLemma_248 = erased
+d_tagLemma_256 = erased
 -- RawU.tagCon2TmCon
-d_tagCon2TmCon_258 :: T_TagCon_108 -> T_TmCon_204
-d_tagCon2TmCon_258 v0
+d_tagCon2TmCon_266 :: T_TagCon_108 -> T_TmCon_212
+d_tagCon2TmCon_266 v0
   = case coe v0 of
       C_tagCon_112 v2 v3
         -> case coe v2 of
              C_integer_30
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe MAlonzo.Code.Builtin.Constant.AtomicType.C_aInteger_8))
                     (coe v3)
              C_bytestring_32
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe MAlonzo.Code.Builtin.Constant.AtomicType.C_aBytestring_10))
                     (coe v3)
              C_string_34
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe MAlonzo.Code.Builtin.Constant.AtomicType.C_aString_12))
                     (coe v3)
              C_bool_36
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe MAlonzo.Code.Builtin.Constant.AtomicType.C_aBool_16))
                     (coe v3)
              C_unit_38
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe MAlonzo.Code.Builtin.Constant.AtomicType.C_aUnit_14))
                     (coe MAlonzo.Code.Agda.Builtin.Unit.C_tt_8)
              C_pdata_40
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe MAlonzo.Code.Builtin.Constant.AtomicType.C_aData_18))
                     (coe v3)
              C_value_42
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe MAlonzo.Code.Builtin.Constant.AtomicType.C_aValue_20))
@@ -624,28 +645,28 @@ d_tagCon2TmCon_258 v0
                -> coe
                     seq (coe v3)
                     (coe
-                       C_tmCon_208
+                       C_tmCon_216
                        (coe
                           MAlonzo.Code.Builtin.Signature.C_pair_24
-                          (coe du_tag2TyTag_234 (coe v6)) (coe du_tag2TyTag_234 (coe v7)))
+                          (coe du_tag2TyTag_242 (coe v6)) (coe du_tag2TyTag_242 (coe v7)))
                        (coe v3))
              C_list_52 v5
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_list_16
-                       (coe du_tag2TyTag_234 (coe v5)))
+                       (coe du_tag2TyTag_242 (coe v5)))
                     (coe v3)
              C_array_56 v5
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_array_20
-                       (coe du_tag2TyTag_234 (coe v5)))
+                       (coe du_tag2TyTag_242 (coe v5)))
                     (coe v3)
              C_bls12'45'381'45'g1'45'element_58
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe
@@ -653,7 +674,7 @@ d_tagCon2TmCon_258 v0
                     (coe v3)
              C_bls12'45'381'45'g2'45'element_60
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe
@@ -661,7 +682,7 @@ d_tagCon2TmCon_258 v0
                     (coe v3)
              C_bls12'45'381'45'mlresult_62
                -> coe
-                    C_tmCon_208
+                    C_tmCon_216
                     (coe
                        MAlonzo.Code.Builtin.Signature.C_atomic_12
                        (coe
@@ -670,10 +691,10 @@ d_tagCon2TmCon_258 v0
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError
 -- RawU.tyTag2Tag
-d_tyTag2Tag_314 ::
+d_tyTag2Tag_322 ::
   MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4 ->
   MAlonzo.Code.Agda.Builtin.Sigma.T_Σ_14
-d_tyTag2Tag_314 v0
+d_tyTag2Tag_322 v0
   = case coe v0 of
       MAlonzo.Code.Builtin.Signature.C_atomic_12 v2
         -> case coe v2 of
@@ -715,7 +736,7 @@ d_tyTag2Tag_314 v0
                     (coe C_bls12'45'381'45'mlresult_62)
              _ -> MAlonzo.RTE.mazUnreachableError
       MAlonzo.Code.Builtin.Signature.C_list_16 v2
-        -> let v3 = d_tyTag2Tag_314 (coe v2) in
+        -> let v3 = d_tyTag2Tag_322 (coe v2) in
            coe
              (case coe v3 of
                 MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32 v4 v5
@@ -724,7 +745,7 @@ d_tyTag2Tag_314 v0
                        (coe C_list_52 v5)
                 _ -> MAlonzo.RTE.mazUnreachableError)
       MAlonzo.Code.Builtin.Signature.C_array_20 v2
-        -> let v3 = d_tyTag2Tag_314 (coe v2) in
+        -> let v3 = d_tyTag2Tag_322 (coe v2) in
            coe
              (case coe v3 of
                 MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32 v4 v5
@@ -733,9 +754,9 @@ d_tyTag2Tag_314 v0
                        (coe C_array_56 v5)
                 _ -> MAlonzo.RTE.mazUnreachableError)
       MAlonzo.Code.Builtin.Signature.C_pair_24 v2 v3
-        -> let v4 = d_tyTag2Tag_314 (coe v2) in
+        -> let v4 = d_tyTag2Tag_322 (coe v2) in
            coe
-             (let v5 = d_tyTag2Tag_314 (coe v3) in
+             (let v5 = d_tyTag2Tag_322 (coe v3) in
               coe
                 (case coe v4 of
                    MAlonzo.Code.Agda.Builtin.Sigma.C__'44'__32 v6 v7
@@ -748,15 +769,15 @@ d_tyTag2Tag_314 v0
                    _ -> MAlonzo.RTE.mazUnreachableError))
       _ -> MAlonzo.RTE.mazUnreachableError
 -- RawU.tyTagLemma
-d_tyTagLemma_362 ::
+d_tyTagLemma_370 ::
   MAlonzo.Code.Builtin.Signature.T__'8866''9839'_4 ->
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_tyTagLemma_362 = erased
+d_tyTagLemma_370 = erased
 -- RawU.tmCon2TagCon
-d_tmCon2TagCon_372 :: T_TmCon_204 -> T_TagCon_108
-d_tmCon2TagCon_372 v0
+d_tmCon2TagCon_380 :: T_TmCon_212 -> T_TagCon_108
+d_tmCon2TagCon_380 v0
   = case coe v0 of
-      C_tmCon_208 v1 v2
+      C_tmCon_216 v1 v2
         -> case coe v1 of
              MAlonzo.Code.Builtin.Signature.C_atomic_12 v4
                -> case coe v4 of
@@ -789,7 +810,7 @@ d_tmCon2TagCon_372 v0
                     (coe
                        C_list_52
                        (MAlonzo.Code.Agda.Builtin.Sigma.d_snd_30
-                          (coe d_tyTag2Tag_314 (coe v4))))
+                          (coe d_tyTag2Tag_322 (coe v4))))
                     v2
              MAlonzo.Code.Builtin.Signature.C_array_20 v4
                -> coe
@@ -797,7 +818,7 @@ d_tmCon2TagCon_372 v0
                     (coe
                        C_array_56
                        (MAlonzo.Code.Agda.Builtin.Sigma.d_snd_30
-                          (coe d_tyTag2Tag_314 (coe v4))))
+                          (coe d_tyTag2Tag_322 (coe v4))))
                     v2
              MAlonzo.Code.Builtin.Signature.C_pair_24 v4 v5
                -> coe
@@ -807,9 +828,9 @@ d_tmCon2TagCon_372 v0
                        (coe
                           C_pair_48
                           (MAlonzo.Code.Agda.Builtin.Sigma.d_snd_30
-                             (coe d_tyTag2Tag_314 (coe v4)))
+                             (coe d_tyTag2Tag_322 (coe v4)))
                           (MAlonzo.Code.Agda.Builtin.Sigma.d_snd_30
-                             (coe d_tyTag2Tag_314 (coe v5))))
+                             (coe d_tyTag2Tag_322 (coe v5))))
                        v2)
              _ -> MAlonzo.RTE.mazUnreachableError
       _ -> MAlonzo.RTE.mazUnreachableError

@@ -16,7 +16,7 @@ open import Data.Fin using (Fin;suc;zero)
 open import Data.Nat using (ℕ;zero;suc)
 open import Data.Nat.Properties using (+-identityʳ)
 open import Function using (case_of_;_$_)
-open import Data.Integer using (_<?_;_+_;_-_;∣_∣;_≤?_;_≟_;ℤ) renaming (_*_ to _**_)
+open import Data.Integer using (_+_;_-_;∣_∣;_≤?_;_≟_;ℤ) renaming (_*_ to _**_)
 open import Data.Bool using (true;false;if_then_else_)
 open import Data.Empty using (⊥)
 open import Agda.Builtin.String using (primStringAppend; primStringEquality)
@@ -39,6 +39,7 @@ open _⊢♯
 open Sig
 open import RawU using (TmCon;tmCon;TyTag;decTyTag;⟦_⟧tag)
 import Builtin.ByteString as BS
+import Builtin.Array.Base as Array
 import Builtin.CInteger as CInt
 open CInt using (CInteger; cInt)
 open import Data.Integer using (_≤?_)
@@ -422,23 +423,17 @@ BUILTIN nullList = λ
   ; _ -> inj₁ userError
   }
 BUILTIN lengthOfArray = λ
-  { (app (app⋆ base) (V-con (array _) as)) → inj₂ (V-con integer (HSlengthOfArray as))
-    ; _ -> inj₁ userError
+  { (app (app⋆ base) (V-con (array _) as)) → inj₂ (V-con integer (Array.lengthOfArray as))
+  ; _ -> inj₁ userError
   }
 BUILTIN listToArray = λ
-  { (app (app⋆ base) (V-con (list t) ls)) → inj₂ (V-con (array t) (HSlistToArray (toList ls)))
-    ; _ -> inj₁ userError
+  { (app (app⋆ base) (V-con (list t) ls)) → inj₂ (V-con (array t) (Array.listToArray (toList ls)))
+  ; _ -> inj₁ userError
   }
 BUILTIN indexArray = λ
   { (app (app (app⋆ base) (V-con (array t) as)) (V-con integer i)) →
-      case Data.Integer.ℤ.pos 0 ≤? i of λ
-        { (no  _) -> inj₁ userError
-        ; (yes _) -> case i <? HSlengthOfArray as of λ
-          { (no _)  -> inj₁ userError
-          ; (yes _) -> inj₂ (V-con t (HSindexArray as i))
-          }
-        }
-    ; _ -> inj₁ userError
+      constant t (Array.indexArray as i)
+  ; _ -> inj₁ userError
   }
 BUILTIN chooseData = λ
   { (app (app (app (app (app (app (app⋆ base) (V-con pdata (ConstrDATA x₁ x₂))) v) _) _) _) _) → inj₂ v
@@ -675,7 +670,7 @@ BUILTIN bls12-381-G2-multiScalarMul = λ
   }
 BUILTIN multiIndexArray = λ
   { (app (app (app⋆ base) (V-con (array A) as)) (V-con (list integer) is))
-      → case HSmultiIndexArray as (toList is) of λ
+      → case Array.multiIndexArray as (toList is) of λ
         { (just r) → inj₂ (V-con (list A) (fromList r))
         ; nothing  → inj₁ userError
         }

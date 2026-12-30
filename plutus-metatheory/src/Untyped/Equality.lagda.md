@@ -29,7 +29,7 @@ open import Builtin using (Builtin; decBuiltin)
 open import Builtin.Signature using (_⊢♯)
 import Data.Fin.Properties using (_≟_)
 import Data.Nat.Properties using (_≟_)
-open import Data.Integer using (ℤ)
+open import Data.Integer using (ℤ; +_)
 import Data.Integer.Properties using (_≟_)
 import Data.String.Properties using (_≟_)
 import Data.Bool.Properties using (_≟_)
@@ -61,26 +61,10 @@ open import Algorithmic using (⟦_⟧)
 open import Type using (Ctx⋆)
 open import Type.BetaNormal using (_⊢Nf⋆_)
 
-{-# FOREIGN GHC data HasEq a = Eq a => HasEq #-}
-postulate
-  HasEq : Set → Set
-{-# COMPILE GHC HasEq = type HasEq #-}
-
-postulate
-    hasEq-TyTag : (t : TyTag) → HasEq ⟦ t ⟧tag
-
 record HsEq (A : Set) : Set where
   field
     hsEq : A → A → Bool
 open HsEq {{...}} public
-
--- This uses the same mechanism as `builtinEq` below.
--- This is only used in the decidable equality function which also
--- uses `refl` to unify the two sides and defacto confirms or refutes
--- structural equality.
-eqArray : {A : Set} → {{HE : HasEq A}} → U.Array A → U.Array A → Bool
-eqArray _ _ = Bool.true
-{-# COMPILE GHC eqArray = \ _ HasEq -> (==) #-}
 
 ```
 Several of the decision procedures depend on other `DecEq` instances, so it is useful
@@ -203,7 +187,7 @@ each stage has a completely different representation of the types.
 
 ## Type-checking time vs runtime
 
-In Agda, some of the types are postulated, such as `Value`, `Array` and the BLS12-381
+In Agda, some of the types are postulated, such as `Value` and the BLS12-381
 types, which means that at type-checking time we may only rely on Agda's unification
 algorithm to decide equality. This can be done by matching on `refl`, which checks
 whether the left hand side and the right hand side of `≡` are definitionally equal.
@@ -218,9 +202,9 @@ representationally equivalent to the Haskell types they compile to. If we were t
 implement the types in Agda, they would need to be equivalent to the highly optimized
 and complicated Haskell types, and this is not feasible.
 
-ByteStrings are the exception: they are implemented in Agda, and converted to and from
-Haskell's ByteStrings wherever compiled code calls Haskell. Their equality is therefore
-decided by an ordinary Agda function.
+ByteStrings and arrays are the exceptions: they are implemented in Agda, and converted to and
+from Haskell's ByteStrings and vectors wherever compiled code calls Haskell. Their equality is
+therefore decided by an ordinary Agda function.
 
 We also cannot de-couple the Agda types from the Haskell types because the Agda
 specification of UPLC is also used in conformance testing.
@@ -244,8 +228,6 @@ fromDec : {A : Set} → {{DE : DecEq A}} → HsEq A
 fromDec = record { hsEq = λ x₁ x₂ → isYes (x₁ ≟ x₂) }
 
 instance
-  HsEqArray : {A : Set} {{HE : HasEq A}} → HsEq (U.Array A)
-  HsEqArray {{HE = HE}} = record { hsEq = eqArray {{HE}}}
   HsEqList : {A : Set} {{DE : DecEq A}} → HsEq (U.List A)
   HsEqList = fromDec
   HsEqPair : {A B : Set} {{DE-A : DecEq A}} {{DE-B : DecEq B}} → HsEq (A × B)
@@ -273,7 +255,7 @@ HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBls12-381-g1-element ⟧tag = HsEqBlsG1
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBls12-381-g2-element ⟧tag = HsEqBlsG2
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBls12-381-mlresult ⟧tag = HsEqBlsMlResult
 HsEq-⟦ _⊢♯.list t ⟧tag = HsEqList {A = ⟦ t ⟧tag} {{DE = DecEq-⟦ t ⟧tag }}
-HsEq-⟦ _⊢♯.array t ⟧tag = HsEqArray {A = ⟦ t ⟧tag} {{HE = hasEq-TyTag t}}
+HsEq-⟦ _⊢♯.array t ⟧tag = fromDec {{DE = DecEq-⟦ _⊢♯.array t ⟧tag}}
 HsEq-⟦ _⊢♯.pair t₁ t₂ ⟧tag = HsEqPair {A = ⟦ t₁ ⟧tag} {B = ⟦ t₂ ⟧tag} {{DE-A = DecEq-⟦ t₁ ⟧tag}} {{DE-B = DecEq-⟦ t₂ ⟧tag}}
 ```
 
@@ -318,16 +300,6 @@ return the correct result based on that. In the `yes` case, matching on `refl` w
 while in the `no` case, we return a phony negative proof. This is safe to do because we're
 at runtime and the proof gets erased anyway.
 
-```
--- This is split out because the HTML generator can't handle double nested instance arguments!
-hsEqArrayHelper : (t : TyTag) → HsEq (U.Array ⟦ t ⟧tag)
-hsEqArrayHelper t = HsEqArray {A = ⟦ t ⟧tag} {{HE = hasEq-TyTag t}}
-
-decEq-Array-⟦_⟧tag :
-                     (t : TyTag)
-                     → DecidableEquality ⟦ _⊢♯.array t ⟧tag
-decEq-Array-⟦ t ⟧tag = builtinEq {A = U.Array ⟦ t ⟧tag} {{HS = hsEqArrayHelper t}}
-```
 # Decidable Equality for TmCon
 
 The `TmCon` type inserts constants into Terms, so it is built from the
@@ -353,7 +325,14 @@ decEq-⟦ _⊢♯.list t ⟧tag (x U.∷ v) (x₁ U.∷ v₁) with decEq-⟦ t �
 ... | yes p with decEq-⟦ _⊢♯.list t ⟧tag v v₁
 ...                  | yes q = yes (cong₂ U._∷_ p q)
 ...                  | no ¬v=v₁ = no λ { refl → ¬v=v₁ refl }
-decEq-⟦ _⊢♯.array t ⟧tag = decEq-Array-⟦ t ⟧tag
+decEq-⟦ _⊢♯.array t ⟧tag [] [] = yes refl
+decEq-⟦ _⊢♯.array t ⟧tag [] (y ∷ ys) = no λ ()
+decEq-⟦ _⊢♯.array t ⟧tag (x ∷ xs) [] = no λ ()
+decEq-⟦ _⊢♯.array t ⟧tag (x ∷ xs) (y ∷ ys) with decEq-⟦ t ⟧tag x y
+... | no ¬x=y = no λ { refl → ¬x=y refl }
+... | yes p with decEq-⟦ _⊢♯.array t ⟧tag xs ys
+...           | yes q = yes (cong₂ _∷_ p q)
+...           | no ¬xs=ys = no λ { refl → ¬xs=ys refl }
 decEq-⟦ _⊢♯.pair t₁ t₂ ⟧tag (proj₁ U., proj₂) (proj₃ U., proj₄) with (decEq-⟦ t₁ ⟧tag proj₁ proj₃) ×-dec (decEq-⟦ t₂ ⟧tag proj₂ proj₄)
 ... | yes ( p , q ) = yes (cong₂ U._,_ p q)
 ... | no ¬pq = no λ { refl → ¬pq (refl , refl) }
@@ -365,6 +344,28 @@ decEq-TmCon (tmCon t x) (tmCon t₁ x₁) with t ≟ t₁
 ...   | no ¬p = no λ { refl → ¬p refl }
 
 ```
+
+For example, arrays are only equal if they have the same elements, also inside other
+constants:
+
+```
+private
+  integers : TyTag
+  integers = _⊢♯.array (_⊢♯.atomic AtomicTyCon.aInteger)
+
+_ : isYes (decEq-⟦ integers ⟧tag (+ 1 ∷ + 2 ∷ []) (+ 1 ∷ + 2 ∷ [])) ≡ true
+_ = refl
+
+_ : isYes (decEq-⟦ integers ⟧tag (+ 1 ∷ + 2 ∷ []) (+ 1 ∷ + 3 ∷ [])) ≡ false
+_ = refl
+
+_ : isYes (decEq-⟦ integers ⟧tag (+ 1 ∷ []) (+ 1 ∷ + 2 ∷ [])) ≡ false
+_ = refl
+
+_ : isYes (decEq-⟦ _⊢♯.list integers ⟧tag ((+ 1 ∷ []) U.∷ U.[]) ([] U.∷ U.[])) ≡ false
+_ = refl
+```
+
 The Decidable Equality of terms needs to use the other instances, so we can present
 that now.
 ```

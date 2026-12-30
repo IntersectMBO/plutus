@@ -28,9 +28,8 @@ test-emptyArray = (UCon (tagCon (array integer) (mkArray (([])))))
 expected-emptyArray : Result
 expected-emptyArray = success (UCon (tagCon (array integer) (mkArray (([])))))
 
--- Pending: array constant.
-pending-emptyArray : Set
-pending-emptyArray = Pending (evalRaw test-emptyArray ≡ expected-emptyArray)
+_ : evalRaw test-emptyArray ≡ expected-emptyArray
+_ = refl
 ```
 
 ## illTypedArray-01
@@ -51,9 +50,8 @@ test-simpleArray = (UCon (tagCon (array bool) (mkArray ((true ∷ false ∷ true
 expected-simpleArray : Result
 expected-simpleArray = success (UCon (tagCon (array bool) (mkArray ((true ∷ false ∷ true ∷ [])))))
 
--- Pending: array constant.
-pending-simpleArray : Set
-pending-simpleArray = Pending (evalRaw test-simpleArray ≡ expected-simpleArray)
+_ : evalRaw test-simpleArray ≡ expected-simpleArray
+_ = refl
 ```
 
 ## unitArray
@@ -66,7 +64,6 @@ test-unitArray = (UCon (tagCon (array unit) (mkArray ((tt ∷ tt ∷ tt ∷ tt �
 expected-unitArray : Result
 expected-unitArray = success (UCon (tagCon (array unit) (mkArray ((tt ∷ tt ∷ tt ∷ tt ∷ tt ∷ [])))))
 
--- Pending: array constant.
-pending-unitArray : Set
-pending-unitArray = Pending (evalRaw test-unitArray ≡ expected-unitArray)
+_ : evalRaw test-unitArray ≡ expected-unitArray
+_ = refl
 ```

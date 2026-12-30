@@ -29,9 +29,8 @@ test-multiIndexArray-01 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-01 : Result
 expected-multiIndexArray-01 = success (UCon (tagCon (list integer) ((ℤ.pos 30) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-01 : Set
-pending-multiIndexArray-01 = Pending (evalRaw test-multiIndexArray-01 ≡ expected-multiIndexArray-01)
+_ : evalRaw test-multiIndexArray-01 ≡ expected-multiIndexArray-01
+_ = refl
 ```
 
 ## multiIndexArray-02
@@ -45,9 +44,8 @@ test-multiIndexArray-02 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-02 : Result
 expected-multiIndexArray-02 = success (UCon (tagCon (list integer) ((ℤ.pos 10) ∷ (ℤ.pos 50) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-02 : Set
-pending-multiIndexArray-02 = Pending (evalRaw test-multiIndexArray-02 ≡ expected-multiIndexArray-02)
+_ : evalRaw test-multiIndexArray-02 ≡ expected-multiIndexArray-02
+_ = refl
 ```
 
 ## multiIndexArray-03
@@ -61,9 +59,8 @@ test-multiIndexArray-03 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-03 : Result
 expected-multiIndexArray-03 = success (UCon (tagCon (list integer) ((ℤ.pos 10) ∷ (ℤ.pos 20) ∷ (ℤ.pos 30) ∷ (ℤ.pos 40) ∷ (ℤ.pos 50) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-03 : Set
-pending-multiIndexArray-03 = Pending (evalRaw test-multiIndexArray-03 ≡ expected-multiIndexArray-03)
+_ : evalRaw test-multiIndexArray-03 ≡ expected-multiIndexArray-03
+_ = refl
 ```
 
 ## multiIndexArray-04
@@ -77,9 +74,8 @@ test-multiIndexArray-04 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-04 : Result
 expected-multiIndexArray-04 = success (UCon (tagCon (list integer) ((ℤ.pos 50) ∷ (ℤ.pos 40) ∷ (ℤ.pos 30) ∷ (ℤ.pos 20) ∷ (ℤ.pos 10) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-04 : Set
-pending-multiIndexArray-04 = Pending (evalRaw test-multiIndexArray-04 ≡ expected-multiIndexArray-04)
+_ : evalRaw test-multiIndexArray-04 ≡ expected-multiIndexArray-04
+_ = refl
 ```
 
 ## multiIndexArray-05
@@ -93,9 +89,8 @@ test-multiIndexArray-05 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-05 : Result
 expected-multiIndexArray-05 = success (UCon (tagCon (list integer) ((ℤ.pos 10) ∷ (ℤ.pos 30) ∷ (ℤ.pos 50) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-05 : Set
-pending-multiIndexArray-05 = Pending (evalRaw test-multiIndexArray-05 ≡ expected-multiIndexArray-05)
+_ : evalRaw test-multiIndexArray-05 ≡ expected-multiIndexArray-05
+_ = refl
 ```
 
 ## multiIndexArray-06
@@ -109,9 +104,8 @@ test-multiIndexArray-06 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-06 : Result
 expected-multiIndexArray-06 = success (UCon (tagCon (list integer) ((ℤ.pos 30) ∷ (ℤ.pos 30) ∷ (ℤ.pos 30) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-06 : Set
-pending-multiIndexArray-06 = Pending (evalRaw test-multiIndexArray-06 ≡ expected-multiIndexArray-06)
+_ : evalRaw test-multiIndexArray-06 ≡ expected-multiIndexArray-06
+_ = refl
 ```
 
 ## multiIndexArray-07
@@ -125,9 +119,8 @@ test-multiIndexArray-07 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-07 : Result
 expected-multiIndexArray-07 = success (UCon (tagCon (list integer) ((ℤ.pos 50) ∷ (ℤ.pos 10) ∷ (ℤ.pos 10) ∷ (ℤ.pos 30) ∷ (ℤ.pos 20) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-07 : Set
-pending-multiIndexArray-07 = Pending (evalRaw test-multiIndexArray-07 ≡ expected-multiIndexArray-07)
+_ : evalRaw test-multiIndexArray-07 ≡ expected-multiIndexArray-07
+_ = refl
 ```
 
 ## multiIndexArray-08
@@ -141,9 +134,8 @@ test-multiIndexArray-08 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-08 : Result
 expected-multiIndexArray-08 = success (UCon (tagCon (list integer) ([])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-08 : Set
-pending-multiIndexArray-08 = Pending (evalRaw test-multiIndexArray-08 ≡ expected-multiIndexArray-08)
+_ : evalRaw test-multiIndexArray-08 ≡ expected-multiIndexArray-08
+_ = refl
 ```
 
 ## multiIndexArray-09
@@ -157,9 +149,8 @@ test-multiIndexArray-09 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-09 : Result
 expected-multiIndexArray-09 = success (UCon (tagCon (list integer) ([])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-09 : Set
-pending-multiIndexArray-09 = Pending (evalRaw test-multiIndexArray-09 ≡ expected-multiIndexArray-09)
+_ : evalRaw test-multiIndexArray-09 ≡ expected-multiIndexArray-09
+_ = refl
 ```
 
 ## multiIndexArray-10
@@ -173,9 +164,8 @@ test-multiIndexArray-10 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-10 : Result
 expected-multiIndexArray-10 = failure
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-10 : Set
-pending-multiIndexArray-10 = Pending (evalRaw test-multiIndexArray-10 ≡ expected-multiIndexArray-10)
+_ : evalRaw test-multiIndexArray-10 ≡ expected-multiIndexArray-10
+_ = refl
 ```
 
 ## multiIndexArray-11
@@ -189,9 +179,8 @@ test-multiIndexArray-11 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-11 : Result
 expected-multiIndexArray-11 = failure
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-11 : Set
-pending-multiIndexArray-11 = Pending (evalRaw test-multiIndexArray-11 ≡ expected-multiIndexArray-11)
+_ : evalRaw test-multiIndexArray-11 ≡ expected-multiIndexArray-11
+_ = refl
 ```
 
 ## multiIndexArray-12
@@ -205,9 +194,8 @@ test-multiIndexArray-12 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-12 : Result
 expected-multiIndexArray-12 = failure
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-12 : Set
-pending-multiIndexArray-12 = Pending (evalRaw test-multiIndexArray-12 ≡ expected-multiIndexArray-12)
+_ : evalRaw test-multiIndexArray-12 ≡ expected-multiIndexArray-12
+_ = refl
 ```
 
 ## multiIndexArray-13
@@ -221,9 +209,8 @@ test-multiIndexArray-13 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-13 : Result
 expected-multiIndexArray-13 = failure
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-13 : Set
-pending-multiIndexArray-13 = Pending (evalRaw test-multiIndexArray-13 ≡ expected-multiIndexArray-13)
+_ : evalRaw test-multiIndexArray-13 ≡ expected-multiIndexArray-13
+_ = refl
 ```
 
 ## multiIndexArray-14
@@ -237,9 +224,8 @@ test-multiIndexArray-14 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-14 : Result
 expected-multiIndexArray-14 = failure
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-14 : Set
-pending-multiIndexArray-14 = Pending (evalRaw test-multiIndexArray-14 ≡ expected-multiIndexArray-14)
+_ : evalRaw test-multiIndexArray-14 ≡ expected-multiIndexArray-14
+_ = refl
 ```
 
 ## multiIndexArray-15
@@ -253,9 +239,8 @@ test-multiIndexArray-15 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-15 : Result
 expected-multiIndexArray-15 = failure
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-15 : Set
-pending-multiIndexArray-15 = Pending (evalRaw test-multiIndexArray-15 ≡ expected-multiIndexArray-15)
+_ : evalRaw test-multiIndexArray-15 ≡ expected-multiIndexArray-15
+_ = refl
 ```
 
 ## multiIndexArray-16
@@ -269,9 +254,8 @@ test-multiIndexArray-16 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-16 : Result
 expected-multiIndexArray-16 = failure
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-16 : Set
-pending-multiIndexArray-16 = Pending (evalRaw test-multiIndexArray-16 ≡ expected-multiIndexArray-16)
+_ : evalRaw test-multiIndexArray-16 ≡ expected-multiIndexArray-16
+_ = refl
 ```
 
 ## multiIndexArray-17
@@ -285,9 +269,8 @@ test-multiIndexArray-17 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-17 : Result
 expected-multiIndexArray-17 = success (UCon (tagCon (list integer) ((ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ (ℤ.pos 42) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-17 : Set
-pending-multiIndexArray-17 = Pending (evalRaw test-multiIndexArray-17 ≡ expected-multiIndexArray-17)
+_ : evalRaw test-multiIndexArray-17 ≡ expected-multiIndexArray-17
+_ = refl
 ```
 
 ## multiIndexArray-18
@@ -301,9 +284,8 @@ test-multiIndexArray-18 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-18 : Result
 expected-multiIndexArray-18 = failure
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-18 : Set
-pending-multiIndexArray-18 = Pending (evalRaw test-multiIndexArray-18 ≡ expected-multiIndexArray-18)
+_ : evalRaw test-multiIndexArray-18 ≡ expected-multiIndexArray-18
+_ = refl
 ```
 
 ## multiIndexArray-19
@@ -317,9 +299,8 @@ test-multiIndexArray-19 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-19 : Result
 expected-multiIndexArray-19 = success (UCon (tagCon (list bool) (true ∷ false ∷ true ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-19 : Set
-pending-multiIndexArray-19 = Pending (evalRaw test-multiIndexArray-19 ≡ expected-multiIndexArray-19)
+_ : evalRaw test-multiIndexArray-19 ≡ expected-multiIndexArray-19
+_ = refl
 ```
 
 ## multiIndexArray-20
@@ -333,9 +314,8 @@ test-multiIndexArray-20 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-20 : Result
 expected-multiIndexArray-20 = success (UCon (tagCon (list bytestring) ((mkByteString "ff01") ∷ (mkByteString "00") ∷ (mkByteString "ff01") ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-20 : Set
-pending-multiIndexArray-20 = Pending (evalRaw test-multiIndexArray-20 ≡ expected-multiIndexArray-20)
+_ : evalRaw test-multiIndexArray-20 ≡ expected-multiIndexArray-20
+_ = refl
 ```
 
 ## multiIndexArray-21
@@ -349,9 +329,8 @@ test-multiIndexArray-21 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-21 : Result
 expected-multiIndexArray-21 = success (UCon (tagCon (list string) ("beta" ∷ "alpha" ∷ "beta" ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-21 : Set
-pending-multiIndexArray-21 = Pending (evalRaw test-multiIndexArray-21 ≡ expected-multiIndexArray-21)
+_ : evalRaw test-multiIndexArray-21 ≡ expected-multiIndexArray-21
+_ = refl
 ```
 
 ## multiIndexArray-22
@@ -365,9 +344,8 @@ test-multiIndexArray-22 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-22 : Result
 expected-multiIndexArray-22 = success (UCon (tagCon (list unit) (tt ∷ tt ∷ tt ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-22 : Set
-pending-multiIndexArray-22 = Pending (evalRaw test-multiIndexArray-22 ≡ expected-multiIndexArray-22)
+_ : evalRaw test-multiIndexArray-22 ≡ expected-multiIndexArray-22
+_ = refl
 ```
 
 ## multiIndexArray-23
@@ -381,9 +359,8 @@ test-multiIndexArray-23 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-23 : Result
 expected-multiIndexArray-23 = success (UCon (tagCon (list pdata) ((ListDATA ((bDATA (mkByteString "ff")) ∷ (iDATA (ℤ.pos 20)) ∷ [])) ∷ (ConstrDATA (ℤ.pos 1) ((iDATA (ℤ.pos 10)) ∷ [])) ∷ (ListDATA ((bDATA (mkByteString "ff")) ∷ (iDATA (ℤ.pos 20)) ∷ [])) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-23 : Set
-pending-multiIndexArray-23 = Pending (evalRaw test-multiIndexArray-23 ≡ expected-multiIndexArray-23)
+_ : evalRaw test-multiIndexArray-23 ≡ expected-multiIndexArray-23
+_ = refl
 ```
 
 ## multiIndexArray-24
@@ -397,9 +374,8 @@ test-multiIndexArray-24 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-24 : Result
 expected-multiIndexArray-24 = success (UCon (tagCon (list (list integer)) (([]) ∷ ((ℤ.pos 10) ∷ (ℤ.pos 20) ∷ []) ∷ ([]) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-24 : Set
-pending-multiIndexArray-24 = Pending (evalRaw test-multiIndexArray-24 ≡ expected-multiIndexArray-24)
+_ : evalRaw test-multiIndexArray-24 ≡ expected-multiIndexArray-24
+_ = refl
 ```
 
 ## multiIndexArray-25
@@ -413,9 +389,8 @@ test-multiIndexArray-25 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-25 : Result
 expected-multiIndexArray-25 = success (UCon (tagCon (list (pair integer bool)) (((ℤ.pos 20) , true) ∷ ((ℤ.pos 10) , false) ∷ ((ℤ.pos 20) , true) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-25 : Set
-pending-multiIndexArray-25 = Pending (evalRaw test-multiIndexArray-25 ≡ expected-multiIndexArray-25)
+_ : evalRaw test-multiIndexArray-25 ≡ expected-multiIndexArray-25
+_ = refl
 ```
 
 ## multiIndexArray-26
@@ -429,7 +404,6 @@ test-multiIndexArray-26 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon 
 expected-multiIndexArray-26 : Result
 expected-multiIndexArray-26 = success (UCon (tagCon (list (array integer)) ((mkArray (([]))) ∷ (mkArray (((ℤ.pos 10) ∷ (ℤ.pos 20) ∷ []))) ∷ (mkArray (([]))) ∷ [])))
 
--- Pending: array constant; postulated builtin `multiIndexArray`.
-pending-multiIndexArray-26 : Set
-pending-multiIndexArray-26 = Pending (evalRaw test-multiIndexArray-26 ≡ expected-multiIndexArray-26)
+_ : evalRaw test-multiIndexArray-26 ≡ expected-multiIndexArray-26
+_ = refl
 ```

@@ -37,7 +37,7 @@ open import Agda.Builtin.Int using (Int)
 open import Agda.Builtin.String using (String)
 open import Builtin.ByteString.Base using (ByteString)
 open import Builtin.CByteString using (cBS;mkCByteString)
-open import Utils using (Maybe;DATA;Value;Bls12-381-G1-Element;Bls12-381-G2-Element;Bls12-381-MlResult;♯;Array)
+open import Utils using (Maybe;DATA;Value;Bls12-381-G1-Element;Bls12-381-G2-Element;Bls12-381-MlResult;♯)
 import Utils as U
 open import Builtin.Signature using (Sig;sig;_⊢♯;_/_⊢⋆;Args)
                  using (integer;string;bytestring;unit;bool;pdata;value;bls12-381-g1-element;bls12-381-g2-element;bls12-381-mlresult)
@@ -575,10 +575,6 @@ postulate
   assetCOUNT                  : Value → Int
   keepPOLICIES                : List ByteString → Value → Maybe Value
   dropPOLICIES                : List ByteString → Value → Maybe Value
-  HSlengthOfArray             : {A : Set} → Array A → ℤ
-  HSlistToArray               : {A : Set} → (ls : List A) → Array A
-  HSindexArray                : {A : Set} → Array A → ℤ → A
-  HSmultiIndexArray           : {A : Set} → Array A → List ℤ → Maybe (List A)
 ```
 
 Some of these builtins fail if one of their ByteString arguments is longer than 65536
@@ -765,17 +761,6 @@ BLS12-381-G2-hashToGroup message dst = do
 {-# COMPILE GHC assetCOUNT = toInteger . Value.totalSize #-}
 {-# COMPILE GHC keepPOLICIES = \ bs v -> builtinResultToMaybe (Value.keepPolicies (map toHS bs) v) #-}
 {-# COMPILE GHC dropPOLICIES = \ bs v -> builtinResultToMaybe (Value.dropPolicies (map toHS bs) v) #-}
-
-
-{-# FOREIGN GHC import qualified Data.Vector.Strict as Strict #-}
-{-# FOREIGN GHC import qualified PlutusCore.Arrays as Arrays #-}
-
-
--- These have to consume the hidden {A : Set} param in the Agda.
-{-# COMPILE GHC HSlengthOfArray = \() -> \as -> toInteger (Strict.length as) #-}
-{-# COMPILE GHC HSlistToArray = \() -> Strict.fromList #-}
-{-# COMPILE GHC HSindexArray = \() -> \as -> \i -> as Strict.! (fromInteger i) #-}
-{-# COMPILE GHC HSmultiIndexArray = \() -> \as -> \is -> builtinResultToMaybe $ Arrays.multiIndexArray as is #-}
 
 -- no binding needed for appendStr
 -- no binding needed for traceStr

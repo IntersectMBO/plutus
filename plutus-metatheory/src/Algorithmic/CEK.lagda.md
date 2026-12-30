@@ -16,7 +16,7 @@ open import Function using (_∘_)
 open import Relation.Binary.PropositionalEquality using (_≡_;refl;sym;cong;trans)
 open import Data.Unit using (⊤;tt)
 open import Data.Sum using (_⊎_;inj₁;inj₂)
-open import Data.Integer using (_<?_;_+_;_-_;∣_∣;_≤?_;_≟_;ℤ)
+open import Data.Integer using (_+_;_-_;∣_∣;_≤?_;_≟_;ℤ)
                          renaming (_*_ to _**_)
 open import Data.Bool using (true;false)
 open import Relation.Nullary using (no;yes)
@@ -50,6 +50,7 @@ open Builtin.Signature.FromSig _⊢Nf⋆_ _⊢Ne⋆_ ne ` _·_ ^ con _⇒_   Π
 open SigTy
 
 import Builtin.ByteString as BS
+import Builtin.Array.Base as Array
 import Builtin.CInteger as CInt
 open CInt using (CInteger; cInt)
 ```
@@ -333,13 +334,9 @@ BUILTIN tailList (Λ̂ A $ V-con []) = inj₁ (con (ne ((^ list) · A)))
 BUILTIN tailList (Λ̂ A $ V-con (_ ∷ xs)) = inj₂ (V-con xs)
 BUILTIN nullList (Λ̂ B $ V-con []) = inj₂ (V-con true)
 BUILTIN nullList (Λ̂ B $ V-con (_ ∷ _)) = inj₂ (V-con false)
-BUILTIN lengthOfArray (Λ̂ A $ V-con as) = inj₂ (V-con (HSlengthOfArray as))
-BUILTIN listToArray (Λ̂ A $ V-con ls) = inj₂ (V-con (HSlistToArray (toList ls)))
-BUILTIN indexArray {A = A'} (Λ̂ A $ V-con as $ V-con i) with Data.Integer.ℤ.pos 0 ≤? i
-... | no  _ = inj₁ (con A)
-... | yes _ with i <? HSlengthOfArray as
-... | no _  = inj₁ (con A)
-... | yes _ = inj₂ (V-con (HSindexArray as i))
+BUILTIN lengthOfArray (Λ̂ A $ V-con as) = inj₂ (V-con (Array.lengthOfArray as))
+BUILTIN listToArray (Λ̂ A $ V-con ls) = inj₂ (V-con (Array.listToArray (toList ls)))
+BUILTIN indexArray (Λ̂ A $ V-con as $ V-con i) = constant (Array.indexArray as i)
 BUILTIN chooseData (Λ̂ A $ V-con (ConstrDATA _ _) $ c $ _ $ _ $ _ $ _) = inj₂ c
 BUILTIN chooseData (Λ̂ A $ V-con (MapDATA _)      $ _ $ m $ _ $ _ $ _) = inj₂ m
 BUILTIN chooseData (Λ̂ A $ V-con (ListDATA _)     $ _ $ _ $ l $ _ $ _) = inj₂ l
@@ -397,7 +394,7 @@ BUILTIN bls12-381-G2-multiScalarMul (base $ V-con is $ V-con es) with BLS12-381-
 ... | just r = inj₂ (V-con r)
 ... | nothing = inj₁ (con-atomic aBls12-381-g2-element)
 BUILTIN multiIndexArray (Λ̂ A $ V-con as $ V-con is)
-  with HSmultiIndexArray as (toList is)
+  with Array.multiIndexArray as (toList is)
 ... | just r = inj₂ (V-con (fromList r))
 ... | nothing = inj₁ (con (ne (^ list · A)))
 BUILTIN policies (base $ V-con v) = inj₂ (V-con (fromList (POLICIES v)))

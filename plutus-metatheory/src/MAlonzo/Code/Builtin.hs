@@ -58,8 +58,6 @@ import PlutusCore.Crypto.BLS12_381.G2 qualified as G2
 import PlutusCore.Crypto.BLS12_381.Pairing qualified as Pairing
 import PlutusCore.Crypto.ExpMod qualified as ExpMod
 import PlutusCore.Evaluation.Machine.ExMemoryUsage (ValueOuterSize(..))
-import qualified Data.Vector.Strict as Strict
-import qualified PlutusCore.Arrays as Arrays
 builtinResultToMaybe :: BuiltinResult a -> Maybe a
 builtinResultToMaybe = reoption
 -- Builtin.Builtin
@@ -2808,7 +2806,7 @@ d_HSDECODEUTF8_346 ::
 d_HSDECODEUTF8_346 = eitherToMaybe . decodeUtf8' . toHS
 -- Builtin.serialiseDATA
 d_serialiseDATA_348 ::
-  MAlonzo.Code.Utils.T_DATA_608 ->
+  MAlonzo.Code.Utils.T_DATA_606 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
 d_serialiseDATA_348 = fromHS . BSL.toStrict . serialise . dataToHS
 -- Builtin.insertCOIN
@@ -2816,155 +2814,155 @@ d_insertCOIN_350 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   Integer ->
-  MAlonzo.Code.Utils.T_Value_692 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Value_692
+    () MAlonzo.Code.Utils.T_Value_690
 d_insertCOIN_350
   = \ccy tok x v -> builtinResultToMaybe $ Value.insertCoin (toHS ccy) (toHS tok) x v
 -- Builtin.lookupCOIN
 d_lookupCOIN_352 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
-  MAlonzo.Code.Utils.T_Value_692 -> Integer
+  MAlonzo.Code.Utils.T_Value_690 -> Integer
 d_lookupCOIN_352
   = \ccy tok v -> Value.lookupCoin (toHS ccy) (toHS tok) v
 -- Builtin.unionVALUE
 d_unionVALUE_354 ::
-  MAlonzo.Code.Utils.T_Value_692 ->
-  MAlonzo.Code.Utils.T_Value_692 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Value_692
+    () MAlonzo.Code.Utils.T_Value_690
 d_unionVALUE_354
   = \v1 v2 -> builtinResultToMaybe $ Value.unionValue v1 v2
 -- Builtin.valueCONTAINS
 d_valueCONTAINS_356 ::
-  MAlonzo.Code.Utils.T_Value_692 ->
-  MAlonzo.Code.Utils.T_Value_692 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10 () Bool
 d_valueCONTAINS_356
   = \v1 v2 -> builtinResultToMaybe $ Value.valueContains v1 v2
 -- Builtin.scaleVALUE
 d_scaleVALUE_358 ::
   Integer ->
-  MAlonzo.Code.Utils.T_Value_692 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Value_692
+    () MAlonzo.Code.Utils.T_Value_690
 d_scaleVALUE_358
   = \n v -> builtinResultToMaybe $ Value.scaleValue n v
 -- Builtin.valueDATA
 d_valueDATA_360 ::
-  MAlonzo.Code.Utils.T_Value_692 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_DATA_608
+    () MAlonzo.Code.Utils.T_DATA_606
 d_valueDATA_360
   = \v -> fmap dataFromHS $ builtinResultToMaybe $ Value.valueData v
 -- Builtin.unValueDATA
 d_unValueDATA_362 ::
-  MAlonzo.Code.Utils.T_DATA_608 ->
+  MAlonzo.Code.Utils.T_DATA_606 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Value_692
+    () MAlonzo.Code.Utils.T_Value_690
 d_unValueDATA_362
   = \d -> builtinResultToMaybe $ Value.unValueData (dataToHS d)
 -- Builtin.BLS12-381-G1-add
 d_BLS12'45'381'45'G1'45'add_364 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678
 d_BLS12'45'381'45'G1'45'add_364 = G1.add
 -- Builtin.BLS12-381-G1-neg
 d_BLS12'45'381'45'G1'45'neg_366 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678
 d_BLS12'45'381'45'G1'45'neg_366 = G1.neg
 -- Builtin.BLS12-381-G1-scalarMul
 d_BLS12'45'381'45'G1'45'scalarMul_368 ::
   Integer ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678
 d_BLS12'45'381'45'G1'45'scalarMul_368 = G1.scalarMul
 -- Builtin.BLS12-381-G1-equal
 d_BLS12'45'381'45'G1'45'equal_370 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680 -> Bool
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678 -> Bool
 d_BLS12'45'381'45'G1'45'equal_370 = (==)
 -- Builtin.HSBLS12-381-G1-hashToGroup
 d_HSBLS12'45'381'45'G1'45'hashToGroup_372 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680
+    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678
 d_HSBLS12'45'381'45'G1'45'hashToGroup_372
   = \m d -> eitherToMaybe $ G1.hashToGroup (toHS m) (toHS d)
 -- Builtin.BLS12-381-G1-compress
 d_BLS12'45'381'45'G1'45'compress_374 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
 d_BLS12'45'381'45'G1'45'compress_374 = fromHS . G1.compress
 -- Builtin.BLS12-381-G1-uncompress
 d_BLS12'45'381'45'G1'45'uncompress_376 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680
+    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678
 d_BLS12'45'381'45'G1'45'uncompress_376
   = eitherToMaybe . G1.uncompress . toHS
 -- Builtin.BLS12-381-G2-add
 d_BLS12'45'381'45'G2'45'add_378 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682
 d_BLS12'45'381'45'G2'45'add_378 = G2.add
 -- Builtin.BLS12-381-G2-neg
 d_BLS12'45'381'45'G2'45'neg_380 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682
 d_BLS12'45'381'45'G2'45'neg_380 = G2.neg
 -- Builtin.BLS12-381-G2-scalarMul
 d_BLS12'45'381'45'G2'45'scalarMul_382 ::
   Integer ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682
 d_BLS12'45'381'45'G2'45'scalarMul_382 = G2.scalarMul
 -- Builtin.BLS12-381-G2-equal
 d_BLS12'45'381'45'G2'45'equal_384 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684 -> Bool
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682 -> Bool
 d_BLS12'45'381'45'G2'45'equal_384 = (==)
 -- Builtin.HSBLS12-381-G2-hashToGroup
 d_HSBLS12'45'381'45'G2'45'hashToGroup_386 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684
+    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682
 d_HSBLS12'45'381'45'G2'45'hashToGroup_386
   = \m d -> eitherToMaybe $ G2.hashToGroup (toHS m) (toHS d)
 -- Builtin.BLS12-381-G2-compress
 d_BLS12'45'381'45'G2'45'compress_388 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
 d_BLS12'45'381'45'G2'45'compress_388 = fromHS . G2.compress
 -- Builtin.BLS12-381-G2-uncompress
 d_BLS12'45'381'45'G2'45'uncompress_390 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684
+    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682
 d_BLS12'45'381'45'G2'45'uncompress_390
   = eitherToMaybe . G2.uncompress . toHS
 -- Builtin.BLS12-381-millerLoop
 d_BLS12'45'381'45'millerLoop_392 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_688
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_686
 d_BLS12'45'381'45'millerLoop_392 = Pairing.millerLoop
 -- Builtin.BLS12-381-mulMlResult
 d_BLS12'45'381'45'mulMlResult_394 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_688 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_688 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_688
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_686 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_686 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_686
 d_BLS12'45'381'45'mulMlResult_394 = Pairing.mulMlResult
 -- Builtin.BLS12-381-finalVerify
 d_BLS12'45'381'45'finalVerify_396 ::
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_688 ->
-  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_688 -> Bool
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_686 ->
+  MAlonzo.Code.Utils.T_Bls12'45'381'45'MlResult_686 -> Bool
 d_BLS12'45'381'45'finalVerify_396 = Pairing.finalVerify
 -- Builtin.HSKECCAK-256
 d_HSKECCAK'45'256_398 ::
@@ -2992,78 +2990,52 @@ d_expModINTEGER_404
 d_BLS12'45'381'45'G1'45'multiScalarMul_406 ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10
-    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680 ->
+    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680
+    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678
 d_BLS12'45'381'45'G1'45'multiScalarMul_406
   = \s p -> builtinResultToMaybe $ G1.multiScalarMul s p
 -- Builtin.BLS12-381-G2-multiScalarMul
 d_BLS12'45'381'45'G2'45'multiScalarMul_408 ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10
-    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684 ->
+    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684
+    () MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682
 d_BLS12'45'381'45'G2'45'multiScalarMul_408
   = \s p -> builtinResultToMaybe $ G2.multiScalarMul s p
 -- Builtin.POLICIES
 d_POLICIES_410 ::
-  MAlonzo.Code.Utils.T_Value_692 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
   MAlonzo.Code.Agda.Builtin.List.T_List_10
     () MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
 d_POLICIES_410 = map fromHS . Value.policies
 -- Builtin.assetCOUNT
-d_assetCOUNT_412 :: MAlonzo.Code.Utils.T_Value_692 -> Integer
+d_assetCOUNT_412 :: MAlonzo.Code.Utils.T_Value_690 -> Integer
 d_assetCOUNT_412 = toInteger . Value.totalSize
 -- Builtin.keepPOLICIES
 d_keepPOLICIES_414 ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10
     () MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
-  MAlonzo.Code.Utils.T_Value_692 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Value_692
+    () MAlonzo.Code.Utils.T_Value_690
 d_keepPOLICIES_414
   = \ bs v -> builtinResultToMaybe (Value.keepPolicies (map toHS bs) v)
 -- Builtin.dropPOLICIES
 d_dropPOLICIES_416 ::
   MAlonzo.Code.Agda.Builtin.List.T_List_10
     () MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
-  MAlonzo.Code.Utils.T_Value_692 ->
+  MAlonzo.Code.Utils.T_Value_690 ->
   MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-    () MAlonzo.Code.Utils.T_Value_692
+    () MAlonzo.Code.Utils.T_Value_690
 d_dropPOLICIES_416
   = \ bs v -> builtinResultToMaybe (Value.dropPolicies (map toHS bs) v)
--- Builtin.HSlengthOfArray
-d_HSlengthOfArray_420 ::
-  forall xA. () -> MAlonzo.Code.Utils.T_Array_602 xA -> Integer
-d_HSlengthOfArray_420 = \() -> \as -> toInteger (Strict.length as)
--- Builtin.HSlistToArray
-d_HSlistToArray_426 ::
-  forall xA.
-    () ->
-    MAlonzo.Code.Agda.Builtin.List.T_List_10 () xA ->
-    MAlonzo.Code.Utils.T_Array_602 xA
-d_HSlistToArray_426 = \() -> Strict.fromList
--- Builtin.HSindexArray
-d_HSindexArray_430 ::
-  forall xA. () -> MAlonzo.Code.Utils.T_Array_602 xA -> Integer -> xA
-d_HSindexArray_430
-  = \() -> \as -> \i -> as Strict.! (fromInteger i)
--- Builtin.HSmultiIndexArray
-d_HSmultiIndexArray_434 ::
-  forall xA.
-    () ->
-    MAlonzo.Code.Utils.T_Array_602 xA ->
-    MAlonzo.Code.Agda.Builtin.List.T_List_10 () Integer ->
-    MAlonzo.Code.Agda.Builtin.Maybe.T_Maybe_10
-      () (MAlonzo.Code.Agda.Builtin.List.T_List_10 () xA)
-d_HSmultiIndexArray_434
-  = \() -> \as -> \is -> builtinResultToMaybe $ Arrays.multiIndexArray as is
 -- Builtin.SHA2-256
-d_SHA2'45'256_436 ::
+d_SHA2'45'256_418 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   Maybe MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
-d_SHA2'45'256_436 v0
+d_SHA2'45'256_418 v0
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v0))
@@ -3076,10 +3048,10 @@ d_SHA2'45'256_436 v0
                      (coe d_HSSHA2'45'256_332 v2)
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.SHA3-256
-d_SHA3'45'256_444 ::
+d_SHA3'45'256_426 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   Maybe MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
-d_SHA3'45'256_444 v0
+d_SHA3'45'256_426 v0
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v0))
@@ -3092,10 +3064,10 @@ d_SHA3'45'256_444 v0
                      (coe d_HSSHA3'45'256_334 v2)
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.BLAKE2B-256
-d_BLAKE2B'45'256_452 ::
+d_BLAKE2B'45'256_434 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   Maybe MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
-d_BLAKE2B'45'256_452 v0
+d_BLAKE2B'45'256_434 v0
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v0))
@@ -3108,10 +3080,10 @@ d_BLAKE2B'45'256_452 v0
                      (coe d_HSBLAKE2B'45'256_336 v2)
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.KECCAK-256
-d_KECCAK'45'256_460 ::
+d_KECCAK'45'256_442 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   Maybe MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
-d_KECCAK'45'256_460 v0
+d_KECCAK'45'256_442 v0
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v0))
@@ -3124,10 +3096,10 @@ d_KECCAK'45'256_460 v0
                      (coe d_HSKECCAK'45'256_398 v2)
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.BLAKE2B-224
-d_BLAKE2B'45'224_468 ::
+d_BLAKE2B'45'224_450 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   Maybe MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
-d_BLAKE2B'45'224_468 v0
+d_BLAKE2B'45'224_450 v0
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v0))
@@ -3140,10 +3112,10 @@ d_BLAKE2B'45'224_468 v0
                      (coe d_HSBLAKE2B'45'224_400 v2)
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.RIPEMD-160
-d_RIPEMD'45'160_476 ::
+d_RIPEMD'45'160_458 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   Maybe MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6
-d_RIPEMD'45'160_476 v0
+d_RIPEMD'45'160_458 v0
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v0))
@@ -3156,10 +3128,10 @@ d_RIPEMD'45'160_476 v0
                      (coe d_HSRIPEMD'45'160_402 v2)
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.DECODEUTF8
-d_DECODEUTF8_484 ::
+d_DECODEUTF8_466 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   Maybe MAlonzo.Code.Agda.Builtin.String.T_String_6
-d_DECODEUTF8_484 v0
+d_DECODEUTF8_466 v0
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v0))
@@ -3170,11 +3142,11 @@ d_DECODEUTF8_484 v0
                 -> coe d_HSDECODEUTF8_346 v2
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.verifyEd25519Sig
-d_verifyEd25519Sig_492 ::
+d_verifyEd25519Sig_474 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 -> Maybe Bool
-d_verifyEd25519Sig_492 v0 v1 v2
+d_verifyEd25519Sig_474 v0 v1 v2
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v1))
@@ -3185,11 +3157,11 @@ d_verifyEd25519Sig_492 v0 v1 v2
                 -> coe d_HSverifyEd25519Sig_338 v0 v4 v2
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.verifySchnorrSecp256k1Sig
-d_verifySchnorrSecp256k1Sig_504 ::
+d_verifySchnorrSecp256k1Sig_486 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 -> Maybe Bool
-d_verifySchnorrSecp256k1Sig_504 v0 v1 v2
+d_verifySchnorrSecp256k1Sig_486 v0 v1 v2
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v1))
@@ -3200,11 +3172,11 @@ d_verifySchnorrSecp256k1Sig_504 v0 v1 v2
                 -> coe d_HSverifySchnorrSecp256k1Sig_342 v0 v4 v2
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.BLS12-381-G1-hashToGroup
-d_BLS12'45'381'45'G1'45'hashToGroup_516 ::
+d_BLS12'45'381'45'G1'45'hashToGroup_498 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
-  Maybe MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_680
-d_BLS12'45'381'45'G1'45'hashToGroup_516 v0 v1
+  Maybe MAlonzo.Code.Utils.T_Bls12'45'381'45'G1'45'Element_678
+d_BLS12'45'381'45'G1'45'hashToGroup_498 v0 v1
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v0))
@@ -3215,11 +3187,11 @@ d_BLS12'45'381'45'G1'45'hashToGroup_516 v0 v1
                 -> coe d_HSBLS12'45'381'45'G1'45'hashToGroup_372 v3 v1
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.BLS12-381-G2-hashToGroup
-d_BLS12'45'381'45'G2'45'hashToGroup_526 ::
+d_BLS12'45'381'45'G2'45'hashToGroup_508 ::
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
   MAlonzo.Code.Builtin.ByteString.Base.T_ByteString_6 ->
-  Maybe MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_684
-d_BLS12'45'381'45'G2'45'hashToGroup_526 v0 v1
+  Maybe MAlonzo.Code.Utils.T_Bls12'45'381'45'G2'45'Element_682
+d_BLS12'45'381'45'G2'45'hashToGroup_508 v0 v1
   = coe
       MAlonzo.Code.Data.Maybe.Base.du__'62''62''61'__72
       (coe MAlonzo.Code.Builtin.CByteString.d_mkCByteString_16 (coe v0))
@@ -3230,8 +3202,8 @@ d_BLS12'45'381'45'G2'45'hashToGroup_526 v0 v1
                 -> coe d_HSBLS12'45'381'45'G2'45'hashToGroup_386 v3 v1
               _ -> MAlonzo.RTE.mazUnreachableError))
 -- Builtin.enumBuiltin
-d_enumBuiltin_536 :: T_Builtin_2 -> Integer
-d_enumBuiltin_536 v0
+d_enumBuiltin_518 :: T_Builtin_2 -> Integer
+d_enumBuiltin_518 v0
   = case coe v0 of
       C_addInteger_4 -> coe (0 :: Integer)
       C_subtractInteger_6 -> coe (1 :: Integer)
@@ -3341,18 +3313,18 @@ d_enumBuiltin_536 v0
       C_dropPolicies_214 -> coe (105 :: Integer)
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Builtin.enumBuiltin-injective
-d_enumBuiltin'45'injective_542 ::
+d_enumBuiltin'45'injective_524 ::
   T_Builtin_2 ->
   T_Builtin_2 ->
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12 ->
   MAlonzo.Code.Agda.Builtin.Equality.T__'8801'__12
-d_enumBuiltin'45'injective_542 = erased
+d_enumBuiltin'45'injective_524 = erased
 -- Builtin.decBuiltin
-d_decBuiltin_550 ::
+d_decBuiltin_532 ::
   T_Builtin_2 ->
   T_Builtin_2 ->
   MAlonzo.Code.Relation.Nullary.Decidable.Core.T_Dec_20
-d_decBuiltin_550 v0 v1
+d_decBuiltin_532 v0 v1
   = let v2
           = coe
               MAlonzo.Code.Relation.Nullary.Decidable.Core.du_map'8242'_178
@@ -3360,12 +3332,12 @@ d_decBuiltin_550 v0 v1
               (\ v2 ->
                  coe
                    MAlonzo.Code.Data.Nat.Properties.du_'8801''8658''8801''7495'_2786
-                   (coe d_enumBuiltin_536 (coe v0)))
+                   (coe d_enumBuiltin_518 (coe v0)))
               (coe
                  MAlonzo.Code.Relation.Nullary.Decidable.Core.d_T'63'_72
                  (coe
-                    eqInt (coe d_enumBuiltin_536 (coe v0))
-                    (coe d_enumBuiltin_536 (coe v1)))) in
+                    eqInt (coe d_enumBuiltin_518 (coe v0))
+                    (coe d_enumBuiltin_518 (coe v1)))) in
     coe
       (case coe v2 of
          MAlonzo.Code.Relation.Nullary.Decidable.Core.C__because__32 v3 v4
@@ -3384,9 +3356,9 @@ d_decBuiltin_550 v0 v1
                           (coe MAlonzo.Code.Relation.Nullary.Reflects.C_of'8319'_26))
          _ -> MAlonzo.RTE.mazUnreachableError)
 -- Builtin.showBuiltin
-d_showBuiltin_574 ::
+d_showBuiltin_556 ::
   T_Builtin_2 -> MAlonzo.Code.Agda.Builtin.String.T_String_6
-d_showBuiltin_574 v0
+d_showBuiltin_556 v0
   = case coe v0 of
       C_addInteger_4 -> coe ("addInteger" :: Data.Text.Text)
       C_subtractInteger_6 -> coe ("subtractInteger" :: Data.Text.Text)
@@ -3526,8 +3498,8 @@ d_showBuiltin_574 v0
       C_dropPolicies_214 -> coe ("dropPolicies" :: Data.Text.Text)
       _ -> MAlonzo.RTE.mazUnreachableError
 -- Builtin.builtinList
-d_builtinList_576 :: [T_Builtin_2]
-d_builtinList_576
+d_builtinList_558 :: [T_Builtin_2]
+d_builtinList_558
   = coe
       MAlonzo.Code.Agda.Builtin.List.C__'8759'__22 (coe C_addInteger_4)
       (coe

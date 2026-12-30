@@ -29,9 +29,8 @@ test-indexArray-01 = (UApp (UApp (UForce (UBuiltin indexArray)) (UCon (tagCon (a
 expected-indexArray-01 : Result
 expected-indexArray-01 = success (UCon (tagCon integer (ℤ.pos 2)))
 
--- Pending: array constant; postulated builtin `indexArray`.
-pending-indexArray-01 : Set
-pending-indexArray-01 = Pending (evalRaw test-indexArray-01 ≡ expected-indexArray-01)
+_ : evalRaw test-indexArray-01 ≡ expected-indexArray-01
+_ = refl
 ```
 
 ## indexArray-02
@@ -45,9 +44,8 @@ test-indexArray-02 = (UApp (UApp (UForce (UBuiltin indexArray)) (UCon (tagCon (a
 expected-indexArray-02 : Result
 expected-indexArray-02 = failure
 
--- Pending: array constant; postulated builtin `indexArray`.
-pending-indexArray-02 : Set
-pending-indexArray-02 = Pending (evalRaw test-indexArray-02 ≡ expected-indexArray-02)
+_ : evalRaw test-indexArray-02 ≡ expected-indexArray-02
+_ = refl
 ```
 
 ## indexArray-03
@@ -61,7 +59,6 @@ test-indexArray-03 = (UApp (UApp (UForce (UBuiltin indexArray)) (UCon (tagCon (a
 expected-indexArray-03 : Result
 expected-indexArray-03 = failure
 
--- Pending: array constant; postulated builtin `indexArray`.
-pending-indexArray-03 : Set
-pending-indexArray-03 = Pending (evalRaw test-indexArray-03 ≡ expected-indexArray-03)
+_ : evalRaw test-indexArray-03 ≡ expected-indexArray-03
+_ = refl
 ```
