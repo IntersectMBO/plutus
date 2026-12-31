@@ -29,7 +29,7 @@ open import Builtin using (Builtin; decBuiltin)
 open import Builtin.Signature using (_⊢♯)
 import Data.Fin.Properties using (_≟_)
 import Data.Nat.Properties using (_≟_)
-open import Data.Integer using (ℤ)
+open import Data.Integer using (ℤ; +_)
 import Data.Integer.Properties using (_≟_)
 import Data.String.Properties using (_≟_)
 import Data.Bool.Properties using (_≟_)
@@ -42,6 +42,7 @@ open import Relation.Nullary.Decidable.Core using (isYes)
 open import Data.Product using (_,_)
 open import Relation.Nullary using (_×-dec_)
 open import Utils as U using (Either; _×_; _,_)
+import Builtin.ByteString.Base as BS
 import Data.List.Properties as LP using (≡-dec)
 open import Builtin.Constant.AtomicType using (decAtomicTyCon)
 open import Agda.Builtin.TrustMe using (primTrustMe)
@@ -60,26 +61,10 @@ open import Algorithmic using (⟦_⟧)
 open import Type using (Ctx⋆)
 open import Type.BetaNormal using (_⊢Nf⋆_)
 
-{-# FOREIGN GHC data HasEq a = Eq a => HasEq #-}
-postulate
-  HasEq : Set → Set
-{-# COMPILE GHC HasEq = type HasEq #-}
-
-postulate
-    hasEq-TyTag : (t : TyTag) → HasEq ⟦ t ⟧tag
-
 record HsEq (A : Set) : Set where
   field
     hsEq : A → A → Bool
 open HsEq {{...}} public
-
--- This uses the same mechanism as eqBytestring.
--- This is only used in the decidable equality function which also
--- uses `refl` to unify the two sides and defacto confirms or refutes
--- structural equality.
-eqArray : {A : Set} → {{HE : HasEq A}} → U.Array A → U.Array A → Bool
-eqArray _ _ = Bool.true
-{-# COMPILE GHC eqArray = \ _ HasEq -> (==) #-}
 
 ```
 Several of the decision procedures depend on other `DecEq` instances, so it is useful
@@ -147,6 +132,9 @@ instance
   DecEq-String : DecEq String
   DecEq-String ._≟_ = Data.String.Properties._≟_
 
+  DecEq-ByteString : DecEq BS.ByteString
+  DecEq-ByteString ._≟_ = BS._≟_
+
   DecEq-Unit : DecEq ⊤
   DecEq-Unit ._≟_ = Data.Unit.Properties._≟_
 
@@ -199,20 +187,24 @@ each stage has a completely different representation of the types.
 
 ## Type-checking time vs runtime
 
-In Agda, the types are postulated, which means that at type-checking time we
-may only rely on Agda's unification algorithm to decide equality. This can be
-done by matching on `refl`, which checks whether the left hand side and the
-right hand side of `≡` are definitionally equal. However, this does not translate
-to the runtime stage, since at runtime the values which the `≡` type depends on
-are erased. Therefore, we need to somehow "inject" a Haskell equality function which
-triggers only at the runtime stage.
+In Agda, some of the types are postulated, such as `Value` and the BLS12-381
+types, which means that at type-checking time we may only rely on Agda's unification
+algorithm to decide equality. This can be done by matching on `refl`, which checks
+whether the left hand side and the right hand side of `≡` are definitionally equal.
+However, this does not translate to the runtime stage, since at runtime the values which
+the `≡` type depends on are erased. Therefore, we need to somehow "inject" a Haskell
+equality function which triggers only at the runtime stage.
 
-## Why not just implement the builtin types in Agda?
+## Why not just implement these types in Agda?
 
 The problem is that Agda's FFI only allows non-postulated Agda types which are
 representationally equivalent to the Haskell types they compile to. If we were to
 implement the types in Agda, they would need to be equivalent to the highly optimized
 and complicated Haskell types, and this is not feasible.
+
+ByteStrings and arrays are the exceptions: they are implemented in Agda, and converted to and
+from Haskell's ByteStrings and vectors wherever compiled code calls Haskell. Their equality is
+therefore decided by an ordinary Agda function.
 
 We also cannot de-couple the Agda types from the Haskell types because the Agda
 specification of UPLC is also used in conformance testing.
@@ -236,10 +228,6 @@ fromDec : {A : Set} → {{DE : DecEq A}} → HsEq A
 fromDec = record { hsEq = λ x₁ x₂ → isYes (x₁ ≟ x₂) }
 
 instance
-  HsEqBytestring : HsEq U.ByteString
-  HsEqBytestring = record { hsEq = U.eqByteString }
-  HsEqArray : {A : Set} {{HE : HasEq A}} → HsEq (U.Array A)
-  HsEqArray {{HE = HE}} = record { hsEq = eqArray {{HE}}}
   HsEqList : {A : Set} {{DE : DecEq A}} → HsEq (U.List A)
   HsEqList = fromDec
   HsEqPair : {A B : Set} {{DE-A : DecEq A}} {{DE-B : DecEq B}} → HsEq (A × B)
@@ -257,7 +245,7 @@ instance
 
 HsEq-⟦_⟧tag : (t : TyTag) → HsEq ⟦ t ⟧tag
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aInteger ⟧tag = fromDec
-HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBytestring ⟧tag = HsEqBytestring
+HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBytestring ⟧tag = fromDec
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aString ⟧tag = fromDec
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aUnit ⟧tag = fromDec
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBool ⟧tag = fromDec
@@ -267,7 +255,7 @@ HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBls12-381-g1-element ⟧tag = HsEqBlsG1
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBls12-381-g2-element ⟧tag = HsEqBlsG2
 HsEq-⟦ _⊢♯.atomic AtomicTyCon.aBls12-381-mlresult ⟧tag = HsEqBlsMlResult
 HsEq-⟦ _⊢♯.list t ⟧tag = HsEqList {A = ⟦ t ⟧tag} {{DE = DecEq-⟦ t ⟧tag }}
-HsEq-⟦ _⊢♯.array t ⟧tag = HsEqArray {A = ⟦ t ⟧tag} {{HE = hasEq-TyTag t}}
+HsEq-⟦ _⊢♯.array t ⟧tag = fromDec {{DE = DecEq-⟦ _⊢♯.array t ⟧tag}}
 HsEq-⟦ _⊢♯.pair t₁ t₂ ⟧tag = HsEqPair {A = ⟦ t₁ ⟧tag} {B = ⟦ t₂ ⟧tag} {{DE-A = DecEq-⟦ t₁ ⟧tag}} {{DE-B = DecEq-⟦ t₂ ⟧tag}}
 ```
 
@@ -284,44 +272,34 @@ builtinEq {A} x y with hsEq x y
 ...             | refl = yes refl
 ```
 
-Let's look at the behavior of `builtinEq (mkByteString "foo") (mkByteString "foo")` vs
-`builtinEq (mkByteString "foo") (mkByteString "bar")`.
+Let's look at the behavior of `builtinEq p p` vs `builtinEq p q`, where `p` and `q` are
+elements of the BLS12-381 group G1. The type of these elements is postulated, so there is no
+way to write down a concrete one in Agda, and we use variables instead.
 
-
-At type-checking time, if the two bytestrings are definitionally equal unification will succeed,
+At type-checking time, if the two elements are definitionally equal unification will succeed,
 and the function will return `yes refl`.
 
 ```
-_ : isYes (builtinEq (U.mkByteString "") (U.mkByteString "")) ≡ true
-_ = refl
+_ : (p : U.Bls12-381-G1-Element) → isYes (builtinEq p p) ≡ true
+_ = λ _ → refl
 ```
 
 There is no way to return `no` because there is no way to prove that the two
-terms are not equal without extra information about the `ByteString` type. But
+terms are not equal without extra information about the `Bls12-381-G1-Element` type. But
 this is enough to make Agda not succesfully type-check the program, since it
 gets stuck while trying to normalize `primTrustMe`:
 
 ```
 -- The following does not type check because reduction gets stuck
--- _ : isNo (builtinEq (U.mkByteString "foo") (U.mkByteString "bar")) ≡ false
--- _ = refl
+-- _ : (p q : U.Bls12-381-G1-Element) → isNo (builtinEq p q) ≡ true
+-- _ = λ _ _ → refl
 ```
 
-At runtime, `hsEq` will defer to the Haskell implementation of bytestring equality, and return
-the correct result based on that. In the `yes` case, matching on `refl` will be a no-op,
+At runtime, `hsEq` will defer to the Haskell implementation of equality on G1 elements, and
+return the correct result based on that. In the `yes` case, matching on `refl` will be a no-op,
 while in the `no` case, we return a phony negative proof. This is safe to do because we're
 at runtime and the proof gets erased anyway.
 
-```
--- This is split out because the HTML generator can't handle double nested instance arguments!
-hsEqArrayHelper : (t : TyTag) → HsEq (U.Array ⟦ t ⟧tag)
-hsEqArrayHelper t = HsEqArray {A = ⟦ t ⟧tag} {{HE = hasEq-TyTag t}}
-
-decEq-Array-⟦_⟧tag :
-                     (t : TyTag)
-                     → DecidableEquality ⟦ _⊢♯.array t ⟧tag
-decEq-Array-⟦ t ⟧tag = builtinEq {A = U.Array ⟦ t ⟧tag} {{HS = hsEqArrayHelper t}}
-```
 # Decidable Equality for TmCon
 
 The `TmCon` type inserts constants into Terms, so it is built from the
@@ -330,7 +308,7 @@ type tag and semantics equality decision procedures.
 ```
 
 decEq-⟦ _⊢♯.atomic AtomicTyCon.aInteger ⟧tag = Data.Integer.Properties._≟_
-decEq-⟦ _⊢♯.atomic AtomicTyCon.aBytestring ⟧tag = builtinEq
+decEq-⟦ _⊢♯.atomic AtomicTyCon.aBytestring ⟧tag = BS._≟_
 decEq-⟦ _⊢♯.atomic AtomicTyCon.aString ⟧tag = Data.String.Properties._≟_
 decEq-⟦ _⊢♯.atomic AtomicTyCon.aUnit ⟧tag = Data.Unit.Properties._≟_
 decEq-⟦ _⊢♯.atomic AtomicTyCon.aBool ⟧tag = Data.Bool.Properties._≟_
@@ -347,7 +325,14 @@ decEq-⟦ _⊢♯.list t ⟧tag (x U.∷ v) (x₁ U.∷ v₁) with decEq-⟦ t �
 ... | yes p with decEq-⟦ _⊢♯.list t ⟧tag v v₁
 ...                  | yes q = yes (cong₂ U._∷_ p q)
 ...                  | no ¬v=v₁ = no λ { refl → ¬v=v₁ refl }
-decEq-⟦ _⊢♯.array t ⟧tag = decEq-Array-⟦ t ⟧tag
+decEq-⟦ _⊢♯.array t ⟧tag [] [] = yes refl
+decEq-⟦ _⊢♯.array t ⟧tag [] (y ∷ ys) = no λ ()
+decEq-⟦ _⊢♯.array t ⟧tag (x ∷ xs) [] = no λ ()
+decEq-⟦ _⊢♯.array t ⟧tag (x ∷ xs) (y ∷ ys) with decEq-⟦ t ⟧tag x y
+... | no ¬x=y = no λ { refl → ¬x=y refl }
+... | yes p with decEq-⟦ _⊢♯.array t ⟧tag xs ys
+...           | yes q = yes (cong₂ _∷_ p q)
+...           | no ¬xs=ys = no λ { refl → ¬xs=ys refl }
 decEq-⟦ _⊢♯.pair t₁ t₂ ⟧tag (proj₁ U., proj₂) (proj₃ U., proj₄) with (decEq-⟦ t₁ ⟧tag proj₁ proj₃) ×-dec (decEq-⟦ t₂ ⟧tag proj₂ proj₄)
 ... | yes ( p , q ) = yes (cong₂ U._,_ p q)
 ... | no ¬pq = no λ { refl → ¬pq (refl , refl) }
@@ -359,6 +344,28 @@ decEq-TmCon (tmCon t x) (tmCon t₁ x₁) with t ≟ t₁
 ...   | no ¬p = no λ { refl → ¬p refl }
 
 ```
+
+For example, arrays are only equal if they have the same elements, also inside other
+constants:
+
+```
+private
+  integers : TyTag
+  integers = _⊢♯.array (_⊢♯.atomic AtomicTyCon.aInteger)
+
+_ : isYes (decEq-⟦ integers ⟧tag (+ 1 ∷ + 2 ∷ []) (+ 1 ∷ + 2 ∷ [])) ≡ true
+_ = refl
+
+_ : isYes (decEq-⟦ integers ⟧tag (+ 1 ∷ + 2 ∷ []) (+ 1 ∷ + 3 ∷ [])) ≡ false
+_ = refl
+
+_ : isYes (decEq-⟦ integers ⟧tag (+ 1 ∷ []) (+ 1 ∷ + 2 ∷ [])) ≡ false
+_ = refl
+
+_ : isYes (decEq-⟦ _⊢♯.list integers ⟧tag ((+ 1 ∷ []) U.∷ U.[]) ([] U.∷ U.[])) ≡ false
+_ = refl
+```
+
 The Decidable Equality of terms needs to use the other instances, so we can present
 that now.
 ```

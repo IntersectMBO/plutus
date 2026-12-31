@@ -29,9 +29,8 @@ test-listToArray-01 = (UApp (UForce (UBuiltin listToArray)) (UCon (tagCon (list 
 expected-listToArray-01 : Result
 expected-listToArray-01 = success (UCon (tagCon (array integer) (mkArray (([])))))
 
--- Pending: array constant; postulated builtin `listToArray`.
-pending-listToArray-01 : Set
-pending-listToArray-01 = Pending (evalRaw test-listToArray-01 ≡ expected-listToArray-01)
+_ : evalRaw test-listToArray-01 ≡ expected-listToArray-01
+_ = refl
 ```
 
 ## listToArray-02
@@ -45,7 +44,6 @@ test-listToArray-02 = (UApp (UForce (UBuiltin listToArray)) (UCon (tagCon (list 
 expected-listToArray-02 : Result
 expected-listToArray-02 = success (UCon (tagCon (array integer) (mkArray (((ℤ.pos 11) ∷ (ℤ.pos 22) ∷ (ℤ.pos 33) ∷ (ℤ.pos 44) ∷ (ℤ.pos 55) ∷ (ℤ.pos 66) ∷ (ℤ.pos 77) ∷ (ℤ.pos 88) ∷ (ℤ.pos 99) ∷ [])))))
 
--- Pending: array constant; postulated builtin `listToArray`.
-pending-listToArray-02 : Set
-pending-listToArray-02 = Pending (evalRaw test-listToArray-02 ≡ expected-listToArray-02)
+_ : evalRaw test-listToArray-02 ≡ expected-listToArray-02
+_ = refl
 ```

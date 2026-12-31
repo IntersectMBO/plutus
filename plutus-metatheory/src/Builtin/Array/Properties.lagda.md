@@ -13,14 +13,14 @@ open import Builtin.Array.Base
 open import Data.List
 open import Data.Empty using (⊥)
 open import Data.Unit using (⊤; tt)
-open import Data.Nat using (ℕ; _<?_; zero; suc; _<_; z≤n; s≤s; _≥_)
+open import Data.Nat using (ℕ; _<?_; _≤?_; zero; suc; _<_; z≤n; s≤s; _≤_; _≥_; _>_)
 open import Data.Nat.Properties using (<-asym; <⇒≱)
 open import Data.Integer using (ℤ; -[1+_]; +_)
 open import Data.Maybe using (Maybe; nothing; just)
 open import Data.Fin using (fromℕ<; Fin; toℕ ; zero; suc)
 open import Data.Fin.Properties using (toℕ<n; toℕ-fromℕ<; fromℕ<-toℕ)
 open import Relation.Nullary using (Dec;yes;no)
-open import Relation.Binary.PropositionalEquality using (_≡_; refl; subst)
+open import Relation.Binary.PropositionalEquality using (_≡_; refl; subst; trans; cong; sym)
 open import Data.Product using (∃; _,_)
 
 absurd : ∀ {A : Set} → ⊥ → A
@@ -34,6 +34,7 @@ private variable
   A : Set
   xs : Array A
   i : ℕ
+  is : List ℤ
 ```
 
 ## Properties of `length`
@@ -63,6 +64,29 @@ indexArray-≥ {i = i} {xs = xs} i≥len
 
 ## Properties of `multiIndexArray`
 
+### The limit on the number of indices
+
+Up to `maximumIndexCount` indices, `multiIndexArray` is the same as `indexAll`, which has no
+limit. With more indices it fails, even if they are all valid.
+
+```
+multiIndexArray-≤ :
+  length is ≤ maximumIndexCount
+  → multiIndexArray xs is ≡ indexAll xs is
+multiIndexArray-≤ {is = is} len≤max
+  with length is ≤? maximumIndexCount
+... | yes _ = refl
+... | no len≰max = absurd (len≰max len≤max)
+
+multiIndexArray-> :
+  length is > maximumIndexCount
+  → multiIndexArray xs is ≡ nothing
+multiIndexArray-> {is = is} len>max
+  with length is ≤? maximumIndexCount
+... | yes len≤max = absurd (<⇒≱ len>max len≤max)
+... | no _ = refl
+```
+
 ### The `range` function
 
 Ranges are needed for stating the `multiIndexArray-all` property below.
@@ -87,15 +111,22 @@ The version that generates elements in `ℤ`, which is the type of indices in ar
 ```
 rangeℤ : ℕ → ℕ → List ℤ
 rangeℤ n len = map (+_) (range n len)
+
+length-rangeℤ : ∀ n len → length (rangeℤ n len) ≡ len
+length-rangeℤ n zero = refl
+length-rangeℤ n (suc len) = cong suc (length-rangeℤ (suc n) len)
 ```
 
 ### Indexing all valid indices is the identity
 
-Given an array `xs`, if we lookup all indices `0 .. length xs - 1`, we obtain a
-list which is identical to xs (after converting back to an array). I.e. we prove the following lemma.
+Given an array `xs` with at most `maximumIndexCount` elements, if we lookup all indices
+`0 .. length xs - 1`, we obtain a list which is identical to xs (after converting back to an
+array). I.e. we prove the following lemma.
 
 ```text
-multiIndexArray-all : multiIndexArray xs (rangeℤ 0 (length xs)) ≡ just (listToArray xs)
+multiIndexArray-all :
+  length xs ≤ maximumIndexCount
+  → multiIndexArray xs (rangeℤ 0 (length xs)) ≡ just (listToArray xs)
 ```
 
 But first, we first we need to prove some lemmas.
@@ -118,7 +149,6 @@ data Drop {A : Set} : ℕ → Array A → Array A → Set where
 ```
 
 ```
-open import Relation.Binary.PropositionalEquality using (cong; sym)
 open import Relation.Binary.PropositionalEquality.Properties
 open ≡-Reasoning
 open import Data.List.Properties using (drop-[])
@@ -177,23 +207,42 @@ Drop-suc (drop-suc drop) = drop-suc (Drop-suc drop)
 
 ### multiIndexArray all indices
 
-The property is proven by generalizing over the start index of the range and the
-resulting tail `ys` of `xs`, the invariant `Drop` captures the relation between
-them.
+We first prove the property for `indexAll`, where it holds for arrays of any length. It is
+proven by generalizing over the start index of the range and the resulting tail `ys` of
+`xs`, the invariant `Drop` captures the relation between them.
 
 ```
-multiIndexArray-all : multiIndexArray xs (rangeℤ 0 (length xs)) ≡ just (listToArray xs)
-multiIndexArray-all {xs = xs} = go 0 xs xs drop-zero
+indexAll-all : indexAll xs (rangeℤ 0 (length xs)) ≡ just (listToArray xs)
+indexAll-all {xs = xs} = go 0 xs xs drop-zero
   where
     go
       : (i : ℕ)
       → (xs : Array A)
       → (ys : Array A)
       → Drop i xs ys
-      → multiIndexArray xs (rangeℤ i (length ys)) ≡ just ys
+      → indexAll xs (rangeℤ i (length ys)) ≡ just ys
     go i [] ys drop-zero = refl
     go i (x ∷ xs) [] drop = refl
     go i (x ∷ xs) (y ∷ ys) drop
       rewrite Drop-indexArray drop
       rewrite go (suc i) (x ∷ xs) ys (Drop-suc drop) = refl
+```
+
+The property of `multiIndexArray` follows, since the range has as many indices as the array
+has elements.
+
+```
+multiIndexArray-all :
+  length xs ≤ maximumIndexCount
+  → multiIndexArray xs (rangeℤ 0 (length xs)) ≡ just (listToArray xs)
+multiIndexArray-all {xs = xs} len≤max =
+  trans (multiIndexArray-≤ {is = indices} indices≤max)
+        (indexAll-all {xs = xs})
+  where
+    indices : List ℤ
+    indices = rangeℤ 0 (length xs)
+
+    indices≤max : length indices ≤ maximumIndexCount
+    indices≤max =
+      subst (_≤ maximumIndexCount) (sym (length-rangeℤ 0 (length xs))) len≤max
 ```

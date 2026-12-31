@@ -21,8 +21,9 @@ open import Agda.Builtin.Int using (pos)
 open import Data.Integer using (ℤ)
 open import Data.String using (String)
 
-open import Utils using (_,_;_∷_;[];DATA;List;ByteString)
-open import Builtin using (HSlengthOfArray)
+open import Utils using (_,_;_∷_;[];DATA;List)
+open import Builtin.ByteString.Base using (ByteString)
+import Builtin.Array.Base as Array
 open import Builtin.Signature using (_⊢♯)
 open _⊢♯
 open import Builtin.Constant.AtomicType using (AtomicTyCon)
@@ -57,14 +58,16 @@ postulate valueOuterDepth : Utils.Value → CostingNat
 {-# FOREIGN GHC import PlutusCore.Evaluation.Machine.ExMemoryUsage #-}
 {-# FOREIGN GHC import PlutusCore.Evaluation.Machine.CostStream #-}
 {-# FOREIGN GHC import Data.SatInt #-}
+{-# FOREIGN GHC import FFI.ByteString (toHS) #-}
+{-# FOREIGN GHC import FFI.Constant (dataToHS) #-}
 {-# FOREIGN GHC size = fromSatInt . sumCostStream . flattenCostRose . memoryUsage #-}
 {-# COMPILE GHC integerSize = size  #-}
-{-# COMPILE GHC byteStringSize = size  #-}
+{-# COMPILE GHC byteStringSize = size . toHS #-}
 {-# COMPILE GHC g1ElementSize = size #-}
 {-# COMPILE GHC g2ElementSize = size #-}
 {-# COMPILE GHC mlResultElementSize = size #-}
-{-# COMPILE GHC dataSize  = size #-}
-{-# COMPILE GHC dataNodeCount  = size . DataNodeCount #-}
+{-# COMPILE GHC dataSize  = size . dataToHS #-}
+{-# COMPILE GHC dataNodeCount  = size . DataNodeCount . dataToHS #-}
 {-# COMPILE GHC boolSize = size #-}
 {-# COMPILE GHC unitSize = size #-}
 {-# COMPILE GHC stringSize  = size #-}
@@ -90,7 +93,7 @@ defaultConstantMeasure (tmCon (atomic aBls12-381-g1-element) x) = g1ElementSize 
 defaultConstantMeasure (tmCon (atomic aBls12-381-g2-element) x) = g2ElementSize x
 defaultConstantMeasure (tmCon (atomic aBls12-381-mlresult) x) = mlResultElementSize x
 defaultConstantMeasure (tmCon (list t) l) = Utils.length l
-defaultConstantMeasure (tmCon (array t) a) with HSlengthOfArray a
+defaultConstantMeasure (tmCon (array t) a) with Array.lengthOfArray a
 ... | ℤ.pos ℕ.zero = 1
 ... | ℤ.pos (ℕ.suc n) = ℕ.suc n
 ... | ℤ.negsuc n = 1
