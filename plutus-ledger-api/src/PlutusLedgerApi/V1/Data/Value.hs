@@ -264,7 +264,7 @@ There is no 'Ord Value' instance since 'Value' is only a partial order, so 'comp
 do the right thing in some cases. -}
 newtype Value = Value {getValue :: Map CurrencySymbol (Map TokenName Integer)}
   deriving stock (Generic, Haskell.Show)
-  deriving newtype (PlutusTx.ToData, PlutusTx.FromData, PlutusTx.UnsafeFromData)
+  deriving newtype (NFData, PlutusTx.ToData, PlutusTx.FromData, PlutusTx.UnsafeFromData)
   deriving (Pretty) via (PrettyShow Value)
 
 instance HasBlueprintDefinition Value where
@@ -693,7 +693,8 @@ newtype Lovelace = Lovelace {getLovelace :: Integer}
   deriving (Pretty) via (PrettyShow Lovelace)
   deriving anyclass (HasBlueprintDefinition)
   deriving newtype
-    ( Haskell.Eq
+    ( NFData
+    , Haskell.Eq
     , Haskell.Ord
     , Haskell.Show
     , Haskell.Num

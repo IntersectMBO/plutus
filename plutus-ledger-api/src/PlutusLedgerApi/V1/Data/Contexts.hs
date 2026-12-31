@@ -70,6 +70,7 @@ module PlutusLedgerApi.V1.Data.Contexts
   , ownCurrencySymbol
   ) where
 
+import Control.DeepSeq (NFData)
 import GHC.Generics (Generic)
 import PlutusTx
 import PlutusTx.AsData qualified as PlutusTx
@@ -110,7 +111,7 @@ PlutusTx.asData
       , txInInfoResolved :: TxOut
       }
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 makeLift ''TxInInfo
@@ -130,7 +131,7 @@ PlutusTx.asData
       | Rewarding StakingCredential
       | Certifying DCert
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
       deriving (Pretty) via (PrettyShow ScriptPurpose)
     |]
 
@@ -167,7 +168,7 @@ PlutusTx.asData
       -- \^ Hash of the pending transaction body (i.e. transaction excluding witnesses)
 
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 makeLift ''TxInfo
@@ -211,7 +212,7 @@ PlutusTx.asData
       -- \^ the purpose of the currently-executing script
 
       deriving stock (Generic, Haskell.Eq, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 makeLift ''ScriptContext

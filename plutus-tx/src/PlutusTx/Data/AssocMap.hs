@@ -37,6 +37,7 @@ module PlutusTx.Data.AssocMap
   , mapMaybeWithKey
   ) where
 
+import Control.DeepSeq (NFData (..))
 import Data.Coerce (coerce)
 import PlutusTx.Builtins qualified as P
 import PlutusTx.Builtins.Internal qualified as BI
@@ -69,9 +70,15 @@ A `Map` is considered well-defined if it has no duplicate keys. Most operations
 preserve the definedness of the resulting `Map` unless otherwise noted.
 It is important to observe that, in comparison to standard map implementations,
 this implementation provides slow lookup and update operations because it is based
-on a list representation. -}
+on a list representation.
+
+The Haskell `Haskell.Eq` instance compares the underlying `P.BuiltinData`, so unlike for
+@PlutusTx.AssocMap.Map@, the order of the entries matters. There is no PlutusTx `Eq` instance. -}
 newtype Map k a = Map (BuiltinList (BuiltinPair BuiltinData BuiltinData))
-  deriving stock (Haskell.Show)
+  deriving stock (Haskell.Show, Haskell.Eq)
+
+instance NFData (Map k a) where
+  rnf = rnf . P.toBuiltinData
 
 instance P.ToData (Map k a) where
   {-# INLINEABLE toBuiltinData #-}

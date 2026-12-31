@@ -73,6 +73,7 @@ module PlutusLedgerApi.V2.Data.Contexts
   , ownCurrencySymbol
   ) where
 
+import Control.DeepSeq (NFData)
 import GHC.Generics (Generic)
 import PlutusTx
 import PlutusTx.AsData qualified as PlutusTx
@@ -122,7 +123,7 @@ PlutusTx.asData
       , txInInfoResolved :: TxOut
       }
       deriving stock (Generic, Haskell.Show, Haskell.Eq)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
 deriveEq ''TxInInfo
@@ -131,6 +132,19 @@ makeLift ''TxInInfo
 instance Pretty TxInInfo where
   pretty TxInInfo {txInInfoOutRef, txInInfoResolved} =
     pretty txInInfoOutRef <+> "->" <+> pretty txInInfoResolved
+
+{- Note [Haskell Eq for Data-backed types]
+
+The Haskell 'Haskell.Eq' instances of the types defined using @asData@ compare the underlying @Data@.
+This is stricter than for the SOP types: for example, two 'TxInfo's differ if they only differ in the
+order of the entries in a 'Map', a zero quantity in a 'Value', or how a time range is expressed.
+
+@Interval@ and its bounds, 'Value' and @MintValue@ have semantic instances, but these are not used
+when comparing a type which contains them.
+
+Types containing a 'Map' have no PlutusTx 'Eq' instance,
+see Note [No PlutusTx.Eq for types with AssocMap].
+-}
 
 {-| A pending transaction. This is the view as seen by validator scripts,
 so some details are stripped out. -}
@@ -165,10 +179,11 @@ PlutusTx.asData
       }
       -- \^ Hash of the pending transaction body (i.e. transaction excluding witnesses)
 
-      deriving stock (Generic, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving stock (Generic, Haskell.Show, Haskell.Eq)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
+-- See Note [Haskell Eq for Data-backed types] for the Haskell Eq instance.
 makeLift ''TxInfo
 
 instance Pretty TxInfo where
@@ -212,10 +227,11 @@ PlutusTx.asData
       }
       -- \^ the purpose of the currently-executing script
 
-      deriving stock (Generic, Haskell.Show)
-      deriving newtype (PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
+      deriving stock (Generic, Haskell.Show, Haskell.Eq)
+      deriving newtype (NFData, PlutusTx.FromData, PlutusTx.UnsafeFromData, PlutusTx.ToData)
     |]
 
+-- See Note [Haskell Eq for Data-backed types] for the Haskell Eq instance.
 makeLift ''ScriptContext
 
 instance Pretty ScriptContext where

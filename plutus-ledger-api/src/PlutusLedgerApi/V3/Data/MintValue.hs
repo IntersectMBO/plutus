@@ -25,6 +25,7 @@ module PlutusLedgerApi.V3.Data.MintValue
   )
 where
 
+import Control.DeepSeq (NFData)
 import PlutusTx.Prelude as PlutusTx
 
 import GHC.Generics (Generic)
@@ -49,7 +50,7 @@ import Prelude qualified as Haskell
 -- | A 'MintValue' represents assets that are minted and burned in a transaction.
 newtype MintValue = UnsafeMintValue (Map CurrencySymbol (Map TokenName Integer))
   deriving stock (Generic, Haskell.Show)
-  deriving newtype (ToData, FromData, UnsafeFromData)
+  deriving newtype (NFData, ToData, FromData, UnsafeFromData)
   deriving (Pretty) via (PrettyShow MintValue)
 
 {-| Manual Eq instance: two MintValues are equal if they mint and burn the same assets,

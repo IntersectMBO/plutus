@@ -86,6 +86,7 @@ import PlutusTx.Prelude
   )
 import Prettyprinter (Pretty (..))
 
+import Control.DeepSeq (NFData (..))
 import Data.Coerce (coerce)
 import Data.Semigroup qualified as Haskell
 import PlutusTx.ErrorCodes (indexTooLargeError, lastEmptyListError, negativeIndexError)
@@ -95,6 +96,9 @@ import Prelude qualified as Haskell
 encoding/decoding to/from 'Data' is needed. -}
 newtype List a = List (BuiltinList BuiltinData)
   deriving stock (Haskell.Show, Haskell.Eq)
+
+instance NFData (List a) where
+  rnf = rnf . toBuiltinData
 
 instance Eq (List a) where
   {-# INLINEABLE (==) #-}
