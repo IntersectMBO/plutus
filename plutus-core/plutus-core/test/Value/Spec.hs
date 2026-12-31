@@ -96,6 +96,41 @@ prop_unionAssociative v1 v2 v3 =
             else discard
         else discard
 
+{-| Compares @unionValue@ with adding the quantities as unbounded integers and checking the bounds
+at the end. The two values share many of their currencies and tokens. -}
+prop_unionMatchesModel :: Property
+prop_unionMatchesModel =
+  forAll ((,) <$> genValue <*> genValue) $ \(v, v') ->
+    let summed = Map.unionWith (Map.unionWith (+)) (amounts v) (amounts v')
+        expected = traverse (traverse V.quantity) summed
+     in foldr (const . Just) Nothing (V.unionValue v v') === fmap V.pack expected
+  where
+    amounts = Map.map (Map.map V.unQuantity) . V.unpack
+    genValue = V.pack . Map.fromListWith Map.union <$> listOf ((,) <$> genK <*> genInner)
+    genInner = Map.fromList <$> listOf ((,) <$> genK <*> genQuantity)
+    genK = elements . mapMaybe (V.k . B.singleton) $ [0 .. 7]
+    -- Mostly small, so that not every union overflows. Quantities next to 64 bits are added as big
+    -- integers, but give small ones.
+    genQuantity =
+      frequency
+        [ (30, elements . mapMaybe V.quantity $ [-2 .. 2])
+        , (10, elements . mapMaybe V.quantity $ [2 ^ (63 :: Int), negate $ 2 ^ (63 :: Int) + 1])
+        , (1, elements [minBound, maxBound])
+        ]
+
+-- | A number is a valid quantity exactly if it is within the bounds.
+prop_quantityChecksBounds :: Property
+prop_quantityChecksBounds =
+  forAll genInteger $ \i ->
+    (V.unQuantity <$> V.quantity i)
+      === if V.unQuantity minBound <= i && i <= V.unQuantity maxBound then Just i else Nothing
+  where
+    genInteger = do
+      power <- elements [0, 62, 63, 64, 126, 127, 128, 200]
+      offset <- chooseInteger (-2, 2)
+      sign <- elements [-1, 1]
+      pure $ sign * 2 ^ (power :: Int) + offset
+
 prop_insertCoinIdempotent :: Value -> Property
 prop_insertCoinIdempotent v =
   v
@@ -655,6 +690,12 @@ tests =
     , testProperty
         "unionAssociative"
         prop_unionAssociative
+    , testProperty
+        "unionMatchesModel"
+        (withNumTests 1000 prop_unionMatchesModel)
+    , testProperty
+        "quantityChecksBounds"
+        prop_quantityChecksBounds
     , testProperty
         "insertCoinIdempotent"
         prop_insertCoinIdempotent
