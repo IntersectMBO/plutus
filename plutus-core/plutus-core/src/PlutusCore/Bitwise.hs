@@ -43,7 +43,7 @@ import Data.Word (Word16, Word64, byteSwap16, byteSwap64)
 import Foreign.Marshal.Utils (copyBytes, fillBytes)
 import Foreign.Ptr (castPtr, plusPtr)
 import Foreign.Storable (peek, peekByteOff, peekElemOff, poke, pokeByteOff, pokeElemOff)
-import GHC.ByteOrder (ByteOrder (BigEndian, LittleEndian))
+import GHC.ByteOrder (ByteOrder (BigEndian, LittleEndian), targetByteOrder)
 import GHC.Exts
   ( ByteArray#
   , Int (I#)
@@ -645,8 +645,8 @@ on Tier 1 platforms inside `Word64` means that consecutive bit indexes
 according to CIP-122 don't remain that way. We could avoid this by using a
 byte flip followed by an adjustment in the opposite direction, then a byte flip
 back again. However, this is a costly operation, and would also be extremely
-fiddly across stride boundaries, making both performance and implementation
-clarity suffer. Instead, we use a different observation, namely that both
+fiddly across stride boundaries if the offset can be anything. Instead, we use a
+different observation, namely that both
 shifts and rotations on the same input are monoidally homomorphic into
 natural number addition (assuming the same 'direction' for shifts). Using
 this, combined with Euclidean division, we can decompose any shift or
@@ -682,6 +682,11 @@ from our split approach, this cost is essentially negligible, especially
 given that we can operate mutably throughout. We also have an additional
 benefit: if the requested rotation or shift happens to be an exact multiple
 of 8, we can be _much_ faster, as Step 2 becomes unnecessary in that case.
+
+Step 2 itself does use byte flips. With an offset of less than 8 bits, the only
+bits missing from a flipped and shifted word are in the one byte next to it, so
+crossing a stride boundary is as easy as crossing a byte boundary, and a byte
+flip is a single instruction.
 -}
 
 {-| Shifts, as per [CIP-123](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0123).
@@ -713,48 +718,76 @@ unsafeShiftByteString bs bitMove = unsafeDupablePerformIO . BS.useAsCString bs $
       let copyLen = len - bigShift
       -- Since we already zeroed everything, we only do the partial copy.
       copyBytes copyDstPtr srcPtr copyLen
-      when (smallShift > 0) $ do
-        -- When working with the small shift, we have to shift bits across
-        -- byte boundaries. Thus, we have to make sure that:
-        --
-        -- 1. We 'save' our first byte from being processed.
-        -- 2. We can 'select' the bits that would be shifted over the
-        --    boundary and apply them.
-        let !invSmallShift = 8 - smallShift
-        let !mask = 0xFF `Bits.unsafeShiftR` invSmallShift
-        let !firstIx = len - copyLen
-        for_ [len - 1, len - 2 .. firstIx + 1] $ \byteIx -> do
-          -- To handle shifts across byte boundaries, we have to 'read
-          -- backwards', mask off the relevant part, then recombine.
-          !(currentByte :: Word8) <- peekByteOff dstPtr byteIx
-          !(prevByte :: Word8) <- peekByteOff dstPtr (byteIx - 1)
-          let !prevOverflowBits = prevByte Bits..&. mask
-          let !newCurrentByte =
-                (currentByte `Bits.unsafeShiftR` smallShift)
-                  Bits..|. (prevOverflowBits `Bits.unsafeShiftL` invSmallShift)
-          pokeByteOff dstPtr byteIx newCurrentByte
-        !(firstByte :: Word8) <- peekByteOff dstPtr firstIx
-        pokeByteOff dstPtr firstIx (firstByte `Bits.unsafeShiftR` smallShift)
+      when (smallShift > 0) $ shiftRightSmall copyDstPtr copyLen smallShift
     -- This works similarly to `negativeShift` above, but in the opposite direction.
     positiveShift :: Ptr Word8 -> Ptr Word8 -> Int -> Int -> IO ()
     positiveShift srcPtr dstPtr bigShift smallShift = do
       let copySrcPtr = plusPtr srcPtr bigShift
       let copyLen = len - bigShift
       copyBytes dstPtr copySrcPtr copyLen
-      when (smallShift > 0) $ do
-        let !invSmallShift = 8 - smallShift
-        let !mask = 0xFF `Bits.unsafeShiftL` invSmallShift
-        let !lastIx = copyLen - 1
-        for_ [0, 1 .. lastIx - 1] $ \byteIx -> do
-          !(currentByte :: Word8) <- peekByteOff dstPtr byteIx
-          !(nextByte :: Word8) <- peekByteOff dstPtr (byteIx + 1)
-          let !nextOverflowBits = nextByte Bits..&. mask
-          let !newCurrentByte =
-                (currentByte `Bits.unsafeShiftL` smallShift)
-                  Bits..|. (nextOverflowBits `Bits.unsafeShiftR` invSmallShift)
-          pokeByteOff dstPtr byteIx newCurrentByte
-        !(lastByte :: Word8) <- peekByteOff dstPtr lastIx
-        pokeByteOff dstPtr lastIx (lastByte `Bits.unsafeShiftL` smallShift)
+      when (smallShift > 0) $ shiftLeftSmall dstPtr copyLen smallShift
+
+{-| Shift the given number of bytes by 1 to 7 bits towards the first byte, in place. The vacated
+bits at the end become zero. This is Step 2 of Note [Shift and rotation implementation]. -}
+shiftLeftSmall :: Ptr Word8 -> Int -> Int -> IO ()
+shiftLeftSmall ptr len shift = go 0
+  where
+    !invShift = 8 - shift
+    -- All the bytes before this index are done, and the ones from it on are still unchanged.
+    go :: Int -> IO ()
+    go !ix
+      | ix + 8 < len = do
+          w :: Word64 <- peekByteOff ptr ix
+          next :: Word8 <- peekByteOff ptr (ix + 8)
+          pokeByteOff ptr ix . wordBE $
+            (wordBE w `Bits.unsafeShiftL` shift)
+              Bits..|. fromIntegral (next `Bits.unsafeShiftR` invShift)
+          go (ix + 8)
+      | ix + 1 < len = do
+          current :: Word8 <- peekByteOff ptr ix
+          next :: Word8 <- peekByteOff ptr (ix + 1)
+          pokeByteOff ptr ix $
+            (current `Bits.unsafeShiftL` shift) Bits..|. (next `Bits.unsafeShiftR` invShift)
+          go (ix + 1)
+      | ix < len = do
+          current :: Word8 <- peekByteOff ptr ix
+          pokeByteOff ptr ix $ current `Bits.unsafeShiftL` shift
+      | otherwise = pure ()
+
+{-| Like 'shiftLeftSmall', but towards the last byte, so the vacated bits are at the start. We have
+to go backwards for this, or we'd overwrite the bits that we still need. -}
+shiftRightSmall :: Ptr Word8 -> Int -> Int -> IO ()
+shiftRightSmall ptr len shift = go len
+  where
+    !invShift = 8 - shift
+    -- All the bytes from this index on are done, and the ones before it are still unchanged.
+    go :: Int -> IO ()
+    go !end
+      | end > 8 = do
+          w :: Word64 <- peekByteOff ptr (end - 8)
+          previous :: Word8 <- peekByteOff ptr (end - 9)
+          pokeByteOff ptr (end - 8) . wordBE $
+            (wordBE w `Bits.unsafeShiftR` shift)
+              Bits..|. (fromIntegral previous `Bits.unsafeShiftL` (64 - shift))
+          go (end - 8)
+      | end > 1 = do
+          current :: Word8 <- peekByteOff ptr (end - 1)
+          previous :: Word8 <- peekByteOff ptr (end - 2)
+          pokeByteOff ptr (end - 1) $
+            (current `Bits.unsafeShiftR` shift) Bits..|. (previous `Bits.unsafeShiftL` invShift)
+          go (end - 1)
+      | end == 1 = do
+          current :: Word8 <- peekByteOff ptr 0
+          pokeByteOff ptr 0 $ current `Bits.unsafeShiftR` shift
+      | otherwise = pure ()
+
+{-| Convert a word as read from memory to one with the first byte as the most significant one, or
+the other way around. -}
+wordBE :: Word64 -> Word64
+wordBE = case targetByteOrder of
+  LittleEndian -> byteSwap64
+  BigEndian -> id
+{-# INLINE wordBE #-}
 
 {-| Rotations, as per [CIP-123](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0123).
 This is definitely unsafe: calling it with bitMove = minBound::Int can cause a
@@ -780,25 +813,13 @@ unsafeRotateByteString bs bitMove = unsafeDupablePerformIO . BS.useAsCString bs 
       let copyEndDstPtr = plusPtr dstPtr copyStartLen
       copyBytes copyEndDstPtr srcPtr bigRotate
       when (smallRotate > 0) $ do
-        -- This works similarly to shifts
-        let !invSmallRotate = 8 - smallRotate
-        let !mask = 0xFF `Bits.unsafeShiftL` invSmallRotate
-        let !lastIx = len - 1
+        -- This works like a shift, except the bits shifted out of the first byte have to come back
+        -- in the last one.
         !(cloneFirstByte :: Word8) <- peekByteOff dstPtr 0
-        for_ [0, 1 .. lastIx - 1] $ \byteIx -> do
-          !(currentByte :: Word8) <- peekByteOff dstPtr byteIx
-          !(nextByte :: Word8) <- peekByteOff dstPtr (byteIx + 1)
-          let !nextOverflowBits = nextByte Bits..&. mask
-          let !newCurrentByte =
-                (currentByte `Bits.unsafeShiftL` smallRotate)
-                  Bits..|. (nextOverflowBits `Bits.unsafeShiftR` invSmallRotate)
-          pokeByteOff dstPtr byteIx newCurrentByte
-        !(lastByte :: Word8) <- peekByteOff dstPtr lastIx
-        let !firstOverflowBits = cloneFirstByte Bits..&. mask
-        let !newLastByte =
-              (lastByte `Bits.unsafeShiftL` smallRotate)
-                Bits..|. (firstOverflowBits `Bits.unsafeShiftR` invSmallRotate)
-        pokeByteOff dstPtr lastIx newLastByte
+        shiftLeftSmall dstPtr len smallRotate
+        !(lastByte :: Word8) <- peekByteOff dstPtr (len - 1)
+        pokeByteOff dstPtr (len - 1) $
+          lastByte Bits..|. (cloneFirstByte `Bits.unsafeShiftR` (8 - smallRotate))
 
 -- | Counting the number of set bits, as per [CIP-123](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0123).
 countSetBits :: ByteString -> Int
