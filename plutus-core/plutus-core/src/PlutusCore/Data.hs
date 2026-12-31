@@ -10,7 +10,7 @@
 {-# OPTIONS_GHC -fno-cpr-anal #-}
 {-# OPTIONS_GHC -fno-full-laziness #-}
 
-module PlutusCore.Data (Data (..)) where
+module PlutusCore.Data (Data (..), decodeData, encodeData) where
 
 import Codec.CBOR.Decoding (Decoder)
 import Codec.CBOR.Decoding qualified as CBOR
@@ -263,7 +263,7 @@ them as possible for each node:
   runtime has no way of applying a function to an unboxed number and a state token at once, so it
   allocates a partial application first. The same goes for a tag, but there is no alternative
   there.
-- 'pureStrict' is 'pure' for these decoders. By going through 'CBOR.liftST' it makes the state token
+- 'pureST' is 'pure' for these decoders. By going through 'CBOR.liftST' it makes the state token
   available where the result is used, and without it GHC allocates a partial application of the
   continuation for every node.
 - The elements of a list, and the chunks of a bytestring, are consed onto the result of decoding
@@ -292,13 +292,13 @@ decodeDataOfType = \case
   CBOR.TypeNInt -> decodeSmallInteger
   CBOR.TypeNInt64 -> decodeSmallInteger
   -- See Note [The 64-byte limit]
-  CBOR.TypeInteger -> decodeBoundedBigInteger (pureStrict . I)
+  CBOR.TypeInteger -> decodeBoundedBigInteger (pureST . I)
   -- See Note [The 64-byte limit]
-  CBOR.TypeBytes -> decodeBoundedBytes >>= \b -> pureStrict $! bytesData b
-  CBOR.TypeBytesIndef -> decodeBoundedBytesIndef >>= pureStrict . B . concatChunks
+  CBOR.TypeBytes -> decodeBoundedBytes >>= \b -> pureST $! bytesData b
+  CBOR.TypeBytesIndef -> decodeBoundedBytesIndef >>= pureST . B . concatChunks
   CBOR.TypeListLen -> decodeList
   CBOR.TypeListLen64 -> decodeList
-  CBOR.TypeListLenIndef -> CBOR.decodeListLenIndef >> decodeElemsIndef >>= pureStrict . List
+  CBOR.TypeListLenIndef -> CBOR.decodeListLenIndef >> decodeElemsIndef >>= pureST . List
   CBOR.TypeMapLen -> decodeMap
   CBOR.TypeMapLen64 -> decodeMap
   CBOR.TypeMapLenIndef -> decodeMap
@@ -306,7 +306,7 @@ decodeDataOfType = \case
   CBOR.TypeTag64 -> decodeConstr
   t -> fail ("Unrecognized value of type " ++ show t)
   where
-    decodeSmallInteger = CBOR.decodeInteger >>= \i -> integerDataThen pureStrict i
+    decodeSmallInteger = CBOR.decodeInteger >>= \i -> integerDataThen pureST i
 
 {-| @decodeDataThen next@ is the same as @decodeData >>= next@, except the most common kinds of
 nodes are decoded in place. See Note [Decoding Data efficiently]. -}
@@ -333,9 +333,9 @@ decodeDataThen next = \case
 {-# INLINE decodeDataThen #-}
 
 -- | 'pure' as a primitive action of the decoder. See Note [Decoding Data efficiently].
-pureStrict :: a -> Decoder s a
-pureStrict x = CBOR.liftST (pure x)
-{-# INLINE pureStrict #-}
+pureST :: a -> Decoder s a
+pureST x = CBOR.liftST (pure x)
+{-# INLINE pureST #-}
 
 decodeBoundedBigInteger :: (Integer -> Decoder s a) -> Decoder s a
 decodeBoundedBigInteger next = do
@@ -361,7 +361,7 @@ decodeBoundedChunks :: Decoder s [BS.ByteString]
 decodeBoundedChunks =
   CBOR.decodeBreakOr >>= \stop ->
     if stop
-      then pureStrict []
+      then pureST []
       else
         decodeBoundedBytes >>= \b ->
           if BS.null b
@@ -385,9 +385,9 @@ decodeBoundedBytes = do
 decodeList :: Decoder s Data
 decodeList =
   CBOR.decodeListLenOrIndef >>= \case
-    Nothing -> decodeElemsIndef >>= pureStrict . List
-    Just 0 -> pureStrict emptyList
-    Just n -> decodeElemsN n >>= pureStrict . List
+    Nothing -> decodeElemsIndef >>= pureST . List
+    Just 0 -> pureST emptyList
+    Just n -> decodeElemsN n >>= pureST . List
 
 -- | Decode the length and the elements of a list.
 decodeListOfData :: Decoder s [Data]
@@ -397,17 +397,17 @@ decodeListOfData =
     Just n -> decodeElemsN n
 
 decodeElemsN :: Int -> Decoder s [Data]
-decodeElemsN 0 = pureStrict []
+decodeElemsN 0 = pureST []
 decodeElemsN n = CBOR.peekTokenType >>= decodeDataThen (`consTo` decodeElemsN (n - 1))
 
 decodeElemsIndef :: Decoder s [Data]
 decodeElemsIndef =
   CBOR.peekTokenType >>= \case
-    CBOR.TypeBreak -> CBOR.decodeBreakOr *> pureStrict []
+    CBOR.TypeBreak -> CBOR.decodeBreakOr *> pureST []
     tokenType -> decodeDataThen (`consTo` decodeElemsIndef) tokenType
 
 consTo :: x -> Decoder s [x] -> Decoder s [x]
-consTo x rest = rest >>= \xs -> pureStrict (x : xs)
+consTo x rest = rest >>= \xs -> pureST (x : xs)
 {-# INLINE consTo #-}
 
 {-| Not inlined, so that 'decodeDataOfType' is: GHC can't inline all functions that call each other,
@@ -415,14 +415,14 @@ and this one is the least common. -}
 decodeMap :: Decoder s Data
 decodeMap =
   CBOR.decodeMapLenOrIndef >>= \case
-    Nothing -> goIndef >>= pureStrict . Map
-    Just 0 -> pureStrict emptyMap
-    Just n -> goN n >>= pureStrict . Map
+    Nothing -> goIndef >>= pureST . Map
+    Just 0 -> pureST emptyMap
+    Just n -> goN n >>= pureST . Map
   where
     goIndef :: Decoder s [(Data, Data)]
     goIndef =
       CBOR.peekTokenType >>= \case
-        CBOR.TypeBreak -> CBOR.decodeBreakOr *> pureStrict []
+        CBOR.TypeBreak -> CBOR.decodeBreakOr *> pureST []
         tokenType -> decodeDataThen goIndefValue tokenType
 
     goIndefValue :: Data -> Decoder s [(Data, Data)]
@@ -430,7 +430,7 @@ decodeMap =
       CBOR.peekTokenType >>= decodeDataThen (\v -> let !entry = (k, v) in entry `consTo` goIndef)
 
     goN :: Int -> Decoder s [(Data, Data)]
-    goN 0 = pureStrict []
+    goN 0 = pureST []
     goN n = CBOR.peekTokenType >>= decodeDataThen (goNValue (n - 1))
 
     goNValue :: Int -> Data -> Decoder s [(Data, Data)]
@@ -443,7 +443,7 @@ decodeMap =
 
 -- See Note [CBOR alternative tags] for the encoding scheme.
 decodeConstr :: Decoder s Data
-decodeConstr = decodeConstrThen pureStrict
+decodeConstr = decodeConstrThen pureST
 
 -- | @decodeConstrThen next@ is the same as @decodeConstr >>= next@.
 decodeConstrThen :: (Data -> Decoder s a) -> Decoder s a

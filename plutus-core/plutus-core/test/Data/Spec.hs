@@ -225,13 +225,13 @@ prop_decodePrefixAgreesOnNested = forAll gen agreesWithDecoder
       let extra = if null other then 0 else 1
           header = if size < 24 then [0x40 + fromIntegral size] else [0x58, fromIntegral size]
           string i = header <> replicate size (fromIntegral i)
-      after <- chooseInt (0, 3)
-      declared <- (count + extra + after +) <$> chooseInt (-1, 1)
+      following <- chooseInt (0, 3)
+      declared <- (count + extra + following +) <$> chooseInt (-1, 1)
       pure $
         [0x98, fromIntegral $ max 0 declared]
           <> concatMap string [1 .. count]
           <> other
-          <> concatMap string [1 .. after]
+          <> concatMap string [1 .. following]
 
 -- | All inputs of up to two bytes.
 prop_decodePrefixAgreesOnShort :: Property
