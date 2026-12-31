@@ -759,4 +759,6 @@ buildValueWith ctx fouter finner cs = do
         when (q == zeroQuantity) . fail $ ctx <> ": zero quantity"
         let neg' = if q < zeroQuantity then neg + 1 else neg
         goInner (Just t) ((t, q) : acc) neg' xs
-{-# INLINEABLE buildValueWith #-}
+-- INLINE rather than INLINEABLE, because specialising to the monad is not enough: we also want the
+-- two conversion functions, which are different at every call site, to be inlined into the loops.
+{-# INLINE buildValueWith #-}
