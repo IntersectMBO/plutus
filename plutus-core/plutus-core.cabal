@@ -437,6 +437,7 @@ test-suite plutus-core-test
     CostModelInterface.Spec
     CostModelJSON.Spec
     CostModelSafety.Spec
+    Data.Spec
     Evaluation.Machines
     Evaluation.Spec
     Flat.Spec
