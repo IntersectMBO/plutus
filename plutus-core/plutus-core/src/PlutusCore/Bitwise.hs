@@ -328,6 +328,23 @@ unsafeByteStringToInteger statedByteOrder input
        in unsafeDupablePerformIO . BSU.unsafeUseAsCStringLen input $ \(Ptr addr#, I# len#) ->
             integerFromAddr (int2Word# len#) addr# bo#
 
+{- Note [Reading the input in place]
+We access the input of the operations in this module with 'BSU.unsafeUseAsCString' and
+'BSU.unsafeUseAsCStringLen'. Unlike the versions from "Data.ByteString" these don't copy the
+'ByteString' first, which is a waste of time given that we only read it. In return we have to ensure
+the following, and so does anybody changing the code:
+
+1. Nothing is ever written to the pointer. 'ByteString's are immutable, and the input is likely to
+   be shared with the rest of the script. All of the writes go to the memory that 'BSI.create'
+   gives us.
+2. Nothing is read past the end. There's no terminating zero byte, and the input is generally a
+   slice of something bigger. All our loops are bounded by the length. For an empty 'ByteString' the
+   pointer may be null.
+3. The pointer doesn't outlive the callback, in particular not in a thunk that the callback returns.
+4. The pointer may have any alignment, as opposed to that of a fresh copy. When reading 8 bytes at
+   a time as per Note [Loop sectioning], we rely on the platform allowing unaligned reads, which is
+   the case for all of the 64-bit Tier 1 ones. -}
+
 {- Note [Binary bitwise operation implementation and manual specialization]
 
    All of the 'binary' bitwise operations (namely `andByteString`,
@@ -411,8 +428,9 @@ andByteString shouldPad bs1 bs2 =
   where
     go :: ByteString -> ByteString -> Int -> ByteString
     go toCopy toTraverse traverseLen =
-      unsafeDupablePerformIO . BS.useAsCStringLen toCopy $ \(copyPtr, copyLen) ->
-        BS.useAsCString toTraverse $ \traversePtr -> do
+      -- See Note [Reading the input in place].
+      unsafeDupablePerformIO . BSU.unsafeUseAsCStringLen toCopy $ \(copyPtr, copyLen) ->
+        BSU.unsafeUseAsCString toTraverse $ \traversePtr -> do
           BSI.create copyLen $ \dstPtr -> do
             copyBytes dstPtr (castPtr copyPtr) copyLen
             let (bigStrides, littleStrides) = traverseLen `quotRem` 8
@@ -440,8 +458,9 @@ orByteString shouldPad bs1 bs2 =
   where
     go :: ByteString -> ByteString -> Int -> ByteString
     go toCopy toTraverse traverseLen =
-      unsafeDupablePerformIO . BS.useAsCStringLen toCopy $ \(copyPtr, copyLen) ->
-        BS.useAsCString toTraverse $ \traversePtr -> do
+      -- See Note [Reading the input in place].
+      unsafeDupablePerformIO . BSU.unsafeUseAsCStringLen toCopy $ \(copyPtr, copyLen) ->
+        BSU.unsafeUseAsCString toTraverse $ \traversePtr -> do
           BSI.create copyLen $ \dstPtr -> do
             copyBytes dstPtr (castPtr copyPtr) copyLen
             let (bigStrides, littleStrides) = traverseLen `quotRem` 8
@@ -469,8 +488,9 @@ xorByteString shouldPad bs1 bs2 =
   where
     go :: ByteString -> ByteString -> Int -> ByteString
     go toCopy toTraverse traverseLen =
-      unsafeDupablePerformIO . BS.useAsCStringLen toCopy $ \(copyPtr, copyLen) ->
-        BS.useAsCString toTraverse $ \traversePtr -> do
+      -- See Note [Reading the input in place].
+      unsafeDupablePerformIO . BSU.unsafeUseAsCStringLen toCopy $ \(copyPtr, copyLen) ->
+        BSU.unsafeUseAsCString toTraverse $ \traversePtr -> do
           BSI.create copyLen $ \dstPtr -> do
             copyBytes dstPtr (castPtr copyPtr) copyLen
             let (bigStrides, littleStrides) = traverseLen `quotRem` 8
@@ -489,23 +509,25 @@ xorByteString shouldPad bs1 bs2 =
               pokeElemOff smallDstPtr i $ Bits.xor w8_1 w8_2
 {-# INLINEABLE xorByteString #-}
 
+-- See Note [Reading the input in place].
 -- | Bitwise logical complement, as per [CIP-122](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0122).
 complementByteString :: ByteString -> ByteString
-complementByteString bs = unsafeDupablePerformIO . BS.useAsCStringLen bs $ \(srcPtr, len) -> do
-  -- We use loop sectioning here; see Note [Loop sectioning] as to why we do this
-  let (bigStrides, littleStrides) = len `quotRem` 8
-  let offset = bigStrides * 8
-  BSI.create len $ \dstPtr -> do
-    let bigSrcPtr :: Ptr Word64 = castPtr srcPtr
-    let bigDstPtr :: Ptr Word64 = castPtr dstPtr
-    for_ [0 .. bigStrides - 1] $ \i -> do
-      w64 <- peekElemOff bigSrcPtr i
-      pokeElemOff bigDstPtr i . Bits.complement $ w64
-    let smallSrcPtr :: Ptr Word8 = plusPtr srcPtr offset
-    let smallDstPtr :: Ptr Word8 = plusPtr dstPtr offset
-    for_ [0 .. littleStrides - 1] $ \i -> do
-      w8 <- peekElemOff smallSrcPtr i
-      pokeElemOff smallDstPtr i . Bits.complement $ w8
+complementByteString bs =
+  unsafeDupablePerformIO . BSU.unsafeUseAsCStringLen bs $ \(srcPtr, len) -> do
+    -- We use loop sectioning here; see Note [Loop sectioning] as to why we do this
+    let (bigStrides, littleStrides) = len `quotRem` 8
+    let offset = bigStrides * 8
+    BSI.create len $ \dstPtr -> do
+      let bigSrcPtr :: Ptr Word64 = castPtr srcPtr
+      let bigDstPtr :: Ptr Word64 = castPtr dstPtr
+      for_ [0 .. bigStrides - 1] $ \i -> do
+        w64 <- peekElemOff bigSrcPtr i
+        pokeElemOff bigDstPtr i . Bits.complement $ w64
+      let smallSrcPtr :: Ptr Word8 = plusPtr srcPtr offset
+      let smallDstPtr :: Ptr Word8 = plusPtr dstPtr offset
+      for_ [0 .. littleStrides - 1] $ \i -> do
+        w8 <- peekElemOff smallSrcPtr i
+        pokeElemOff smallDstPtr i . Bits.complement $ w8
 {-# INLINEABLE complementByteString #-}
 
 -- | Bit read at index, as per [CIP-122](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0122)
@@ -540,9 +562,9 @@ writeBits bs ixs bit
       Right result -> pure result
   where
     -- This is written in a somewhat strange way. See Note [writeBits and
-    -- exceptions], which covers why we did this.
+    -- exceptions], which covers why we did this, and Note [Reading the input in place].
     go :: IO ByteString
-    go = BS.useAsCString bs $ \srcPtr ->
+    go = BSU.unsafeUseAsCString bs $ \srcPtr ->
       BSI.create len $
         \dstPtr ->
           let go2 (i : is) = setOrClearAtIx dstPtr i *> go2 is
@@ -684,10 +706,11 @@ benefit: if the requested rotation or shift happens to be an exact multiple
 of 8, we can be _much_ faster, as Step 2 becomes unnecessary in that case.
 -}
 
+-- See Note [Reading the input in place].
 {-| Shifts, as per [CIP-123](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0123).
 This may not actually be unsafe, but it shouldn't be used outside this module. -}
 unsafeShiftByteString :: ByteString -> Int -> ByteString
-unsafeShiftByteString bs bitMove = unsafeDupablePerformIO . BS.useAsCString bs $ \srcPtr ->
+unsafeShiftByteString bs bitMove = unsafeDupablePerformIO . BSU.unsafeUseAsCString bs $ \srcPtr ->
   BSI.create len $ \dstPtr -> do
     -- To simplify our calculations, we work only with absolute values,
     -- letting different functions control for direction, instead of
@@ -756,11 +779,12 @@ unsafeShiftByteString bs bitMove = unsafeDupablePerformIO . BS.useAsCString bs $
         !(lastByte :: Word8) <- peekByteOff dstPtr lastIx
         pokeByteOff dstPtr lastIx (lastByte `Bits.unsafeShiftL` smallShift)
 
+-- See Note [Reading the input in place].
 {-| Rotations, as per [CIP-123](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0123).
 This is definitely unsafe: calling it with bitMove = minBound::Int can cause a
 segmentation fault.  It must not be used outside this module. -}
 unsafeRotateByteString :: ByteString -> Int -> ByteString
-unsafeRotateByteString bs bitMove = unsafeDupablePerformIO . BS.useAsCString bs $ \srcPtr ->
+unsafeRotateByteString bs bitMove = unsafeDupablePerformIO . BSU.unsafeUseAsCString bs $ \srcPtr ->
   BSI.create len $ \dstPtr -> do
     -- The move is guaranteed positive and reduced already. Thus, unlike for
     -- shifts, we don't need two variants for different directions.
@@ -800,9 +824,10 @@ unsafeRotateByteString bs bitMove = unsafeDupablePerformIO . BS.useAsCString bs 
                 Bits..|. (firstOverflowBits `Bits.unsafeShiftR` invSmallRotate)
         pokeByteOff dstPtr lastIx newLastByte
 
+-- See Note [Reading the input in place].
 -- | Counting the number of set bits, as per [CIP-123](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0123).
 countSetBits :: ByteString -> Int
-countSetBits bs = unsafeDupablePerformIO . BS.useAsCString bs $ \srcPtr -> do
+countSetBits bs = unsafeDupablePerformIO . BSU.unsafeUseAsCString bs $ \srcPtr -> do
   -- See Note [Loop sectioning] for details of why we
   -- define this function the way it is. We make use of the fact that `popCount`
   -- is bit-parallel, and has a constant-time implementation for `Word64` and `Word8`.
@@ -834,9 +859,10 @@ countSetBits bs = unsafeDupablePerformIO . BS.useAsCString bs $ \srcPtr -> do
           !w8 <- peekElemOff smallSrcPtr smallIx
           goSmall smallSrcPtr (acc + Bits.popCount w8) (smallIx + 1)
 
+-- See Note [Reading the input in place].
 -- | Finding the first set bit's index, as per [CIP-123](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0123).
 findFirstSetBit :: ByteString -> Int
-findFirstSetBit bs = unsafeDupablePerformIO . BS.useAsCString bs $ \srcPtr -> do
+findFirstSetBit bs = unsafeDupablePerformIO . BSU.unsafeUseAsCString bs $ \srcPtr -> do
   let bigSrcPtr :: Ptr Word64 = castPtr srcPtr
   goBig bigSrcPtr 0 (len - 8)
   where

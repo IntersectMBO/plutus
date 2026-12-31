@@ -10,6 +10,7 @@ module Main
 
 import PlutusPrelude
 
+import Bitwise.Spec qualified as Bitwise
 import CBOR.DataStability qualified
 import Check.Spec qualified as Check
 import CostModelInterface.Spec
@@ -265,6 +266,7 @@ allTests plcFiles rwFiles typeFiles typeErrorFiles =
     , test_costModelInterface
     , test_costModelJSON
     , test_costModelSafety
+    , Bitwise.tests
     , CBOR.DataStability.tests
     , Check.tests
     , NEAT.tests
