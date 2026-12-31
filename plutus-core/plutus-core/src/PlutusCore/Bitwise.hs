@@ -1,4 +1,5 @@
 {-# LANGUAGE BangPatterns #-}
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE MagicHash #-}
 {-# LANGUAGE MultiWayIf #-}
 {-# LANGUAGE OverloadedStrings #-}
@@ -826,13 +827,37 @@ countSetBits bs = unsafeDupablePerformIO . BS.useAsCString bs $ \srcPtr -> do
       | bigIx == bigStrides = goSmall smallSrcPtr acc 0
       | otherwise = do
           !w64 <- peekElemOff bigSrcPtr bigIx
-          goBig bigSrcPtr smallSrcPtr (acc + Bits.popCount w64) (bigIx + 1)
+          goBig bigSrcPtr smallSrcPtr (acc + popCount64 w64) (bigIx + 1)
     goSmall :: Ptr Word8 -> Int -> Int -> IO Int
     goSmall !smallSrcPtr !acc !smallIx
       | smallIx == smallStrides = pure acc
       | otherwise = do
           !w8 <- peekElemOff smallSrcPtr smallIx
           goSmall smallSrcPtr (acc + Bits.popCount w8) (smallIx + 1)
+
+{- Note [Counting the set bits of a word]
+'Bits.popCount' compiles to a single instruction if GHC knows that there is one. That is the case
+on WebAssembly, and on x86-64 with @-msse4.2@, which we don't use since it breaks old processors.
+Otherwise GHC emits a call to a C function that looks up each byte in a table. Such a call also
+makes the loop save its variables, which computing the result in place avoids.
+
+This is the usual bit-parallel algorithm: we count the bits in each group of 2, then add
+neighbouring counts to get those for groups of 4 and then 8 bits. The multiplication adds up all of
+the latter in the topmost byte. -}
+
+-- | 'Bits.popCount' for 'Word64'. See Note [Counting the set bits of a word].
+popCount64 :: Word64 -> Int
+#if defined(__SSE4_2__) || defined(wasm32_HOST_ARCH)
+popCount64 = Bits.popCount
+#else
+popCount64 word = fromIntegral $ (per8 * 0x0101010101010101) `Bits.unsafeShiftR` 56
+  where
+    !per2 = word - ((word `Bits.unsafeShiftR` 1) Bits..&. 0x5555555555555555)
+    !per4 = (per2 Bits..&. mask4) + ((per2 `Bits.unsafeShiftR` 2) Bits..&. mask4)
+    !per8 = (per4 + (per4 `Bits.unsafeShiftR` 4)) Bits..&. 0x0F0F0F0F0F0F0F0F
+    mask4 = 0x3333333333333333
+#endif
+{-# INLINE popCount64 #-}
 
 -- | Finding the first set bit's index, as per [CIP-123](https://github.com/cardano-foundation/CIPs/tree/master/CIP-0123).
 findFirstSetBit :: ByteString -> Int
