@@ -105,7 +105,7 @@ instance (Bounded a, Bounded b, Ix a, Ix b) => Ix (Either a b) where
 -- See Note [Representable built-in functions over polymorphic built-in types]
 data ExtensionFun
   = Factorial
-  | ForallFortyTwo -- A builtin for @42 :: forall a. Integer@.
+  | ForallFortyTwo -- A builtin with an unused type argument: @forall a. () -> Integer@.
   | SumInteger
   | Const
   | Id
@@ -270,8 +270,8 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni ExtensionFun where
       forallFortyTwo
       whatever
     where
-      forallFortyTwo :: MetaForall ('TyNameRep @GHC.Type "a" 0) Integer
-      forallFortyTwo = MetaForall 42
+      forallFortyTwo :: () -> MetaForall ('TyNameRep @GHC.Type "a" 0) Integer
+      forallFortyTwo () = MetaForall 42
   toBuiltinMeaning _semvar SumInteger =
     makeBuiltinMeaning
       (sum :: [Integer] -> Integer)
@@ -386,7 +386,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni ExtensionFun where
         pure $ fromValueOf uniList xs
   toBuiltinMeaning _semvar Undefined =
     makeBuiltinMeaning
-      undefined
+      (\() -> undefined)
       whatever
   toBuiltinMeaning _semvar Absurd =
     makeBuiltinMeaning
@@ -394,7 +394,7 @@ instance uni ~ DefaultUni => ToBuiltinMeaning uni ExtensionFun where
       whatever
   toBuiltinMeaning _semvar ErrorPrime =
     makeBuiltinMeaning
-      (builtinResultFailure :: forall a. BuiltinResult a)
+      (\() -> builtinResultFailure :: BuiltinResult a)
       whatever
   toBuiltinMeaning _semvar Comma =
     makeBuiltinMeaning

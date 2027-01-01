@@ -1,4 +1,3 @@
--- editorconfig-checker-disable-file
 {-# LANGUAGE DataKinds #-}
 {-# LANGUAGE FlexibleInstances #-}
 {-# LANGUAGE LambdaCase #-}
@@ -9,6 +8,8 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+-- editorconfig-checker-disable-file
+{-# LANGUAGE UnboxedTuples #-}
 
 module Evaluation.Spec (test_evaluation) where
 
@@ -133,8 +134,8 @@ prop_builtinEvaluation runtimes bn mkGen f = property $ do
       :: [Term uni fun]
       -> BuiltinRuntime (Term uni fun)
       -> BuiltinResult (Term uni fun)
-    eval [] (BuiltinCostedResult _ y) =
-      y
+    eval [arg] (BuiltinExpectFinalArgument finish) = case finish arg of
+      (# _, y #) -> y
     eval (arg : args) (BuiltinExpectArgument toRuntime) =
       eval args (toRuntime arg)
     eval args (BuiltinExpectForce runtime) =

@@ -1,4 +1,3 @@
--- editorconfig-checker-disable-file
 {-# LANGUAGE BangPatterns #-}
 {-# LANGUAGE ConstraintKinds #-}
 {-# LANGUAGE DataKinds #-}
@@ -15,6 +14,8 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+-- editorconfig-checker-disable-file
+{-# LANGUAGE UnboxedTuples #-}
 {-# LANGUAGE UndecidableInstances #-}
 
 {-| The CEK machine.
@@ -233,8 +234,8 @@ returnCek (FrameCases ann env (Array cs) ctx) e = case e of
 {-| @force@ a term and proceed.
 If v is a delay then compute the body of v;
 if v is a builtin application then check that it's expecting a type argument,
-and either calculate the builtin application or stick a 'Force' on top of its 'Term'
-representation depending on whether the application is saturated or not,
+and return the partial application with a 'Force' on top of its 'Term'
+representation,
 if v is anything else, fail. -}
 forceEvaluate
   :: forall uni fun ann s
@@ -250,11 +251,7 @@ forceEvaluate !ctx builtin@(VBuiltin fun term runtime) = do
   case runtime of
     -- It's only possible to force a builtin application if the builtin expects a type
     -- argument next.
-    BuiltinExpectForce runtime' -> do
-      -- We allow a type argument to appear last in the type of a built-in function,
-      -- otherwise we could just assemble a 'VBuiltin' without trying to evaluate the
-      -- application.
-      evalBuiltinApp ctx fun term' runtime'
+    BuiltinExpectForce runtime' -> returnCek ctx $ VBuiltin fun term' runtime'
     _ ->
       throwErrorWithValue (StructuralError BuiltinTermArgumentExpectedMachineError) builtin
 forceEvaluate !_ val =
@@ -286,8 +283,9 @@ applyEvaluate !ctx builtin@(VBuiltin fun term runtime) arg = do
   case runtime of
     -- It's only possible to apply a builtin application if the builtin expects a term
     -- argument next.
-    BuiltinExpectArgument f -> evalBuiltinApp ctx fun term' $ f arg
-    _ ->
+    BuiltinExpectArgument f -> returnCek ctx $ VBuiltin fun term' (f arg)
+    BuiltinExpectFinalArgument f -> evalBuiltinApp ctx fun (f arg)
+    BuiltinExpectForce {} ->
       throwErrorWithValue (StructuralError UnexpectedBuiltinTermArgumentMachineError) builtin
 applyEvaluate !_ val _ =
   throwErrorWithValue (StructuralError NonFunctionalApplicationMachineError) val
@@ -460,37 +458,28 @@ lookupVarName varName@(NamedDeBruijn _ varIx) varEnv =
     varEnv
     (coerce varIx)
 
-{-| Take a possibly partial builtin application and
-
-- either create a 'CekValue' by evaluating the application if it's saturated (emitting logs, if
-   any, along the way), potentially failing evaluation
-- or create a partial builtin application otherwise
-
-and proceed with the returning phase of the CEK machine. -}
+-- | Charge for the saturated application before evaluating its result.
 evalBuiltinApp
   :: (ThrowableBuiltins uni fun, GivenCekReqs uni fun ann s)
   => Context uni fun ann
   -> fun
-  -> NTerm uni fun ()
-  -> BuiltinRuntime (CekValue uni fun ann)
+  -> BuiltinCostedResult (CekValue uni fun ann)
   -> CekM uni fun s (CekState uni fun ann)
-evalBuiltinApp ctx fun term runtime = case runtime of
-  BuiltinCostedResult budgets0 getFXs -> do
-    let exCat = BBuiltinApp fun
-        spendBudgets (ExBudgetLast budget) = spendBudget exCat budget
-        spendBudgets (ExBudgetCons budget budgets) =
-          spendBudget exCat budget *> spendBudgets budgets
-    spendBudgets budgets0
-    case getFXs of
-      BuiltinSuccess y ->
-        returnCek ctx y
-      BuiltinSuccessWithLogs logs y -> do
-        ?cekEmitter logs
-        returnCek ctx y
-      BuiltinFailure logs err -> do
-        ?cekEmitter logs
-        throwBuiltinErrorWithCause (Builtin () fun) err
-  _ -> returnCek ctx $ VBuiltin fun term runtime
+evalBuiltinApp ctx fun (# budgets0, getFXs #) = do
+  let exCat = BBuiltinApp fun
+      spendBudgets (ExBudgetLast budget) = spendBudget exCat budget
+      spendBudgets (ExBudgetCons budget budgets) =
+        spendBudget exCat budget *> spendBudgets budgets
+  spendBudgets budgets0
+  case getFXs of
+    BuiltinSuccess y ->
+      returnCek ctx y
+    BuiltinSuccessWithLogs logs y -> do
+      ?cekEmitter logs
+      returnCek ctx y
+    BuiltinFailure logs err -> do
+      ?cekEmitter logs
+      throwBuiltinErrorWithCause (Builtin () fun) err
 {-# INLINE evalBuiltinApp #-}
 
 spendBudget :: GivenCekSpender uni fun s => ExBudgetCategory fun -> ExBudget -> CekM uni fun s ()

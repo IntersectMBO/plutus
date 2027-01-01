@@ -7,6 +7,7 @@
 {-# LANGUAGE TypeApplications #-}
 {-# LANGUAGE TypeFamilies #-}
 {-# LANGUAGE TypeOperators #-}
+{-# LANGUAGE UnboxedTuples #-}
 
 {-| Tests to make sure that all of the CEK costs are positive and that no
 builtins have a costing function which is identically zero.  During the
@@ -254,7 +255,8 @@ testCosts semvar runtimes bn =
       runtime0 = lookupBuiltin bn runtimes
 
       eval :: [Term] -> BuiltinRuntime Term -> ExBudget
-      eval [] (BuiltinCostedResult budgetStream _) = sumExBudgetStream budgetStream
+      eval [arg] (BuiltinExpectFinalArgument finish) = case finish arg of
+        (# budgetStream, _ #) -> sumExBudgetStream budgetStream
       eval (arg : args) (BuiltinExpectArgument toRuntime) =
         eval args (toRuntime arg)
       eval args (BuiltinExpectForce runtime) =

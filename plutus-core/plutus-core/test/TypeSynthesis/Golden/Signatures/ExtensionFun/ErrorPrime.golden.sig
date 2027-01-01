@@ -1,1 +1,1 @@
-forall a. BuiltinResult (Opaque Val (TyVarRep * ('TyNameRep * "a" 0)))
+forall a. () -> BuiltinResult (Opaque Val (TyVarRep * ('TyNameRep * "a" 0)))

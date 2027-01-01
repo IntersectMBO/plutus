@@ -300,22 +300,20 @@ Here's how the type of runtime denotations is defined:
 -- Applying or type-instantiating a builtin peels off the corresponding constructor from its
 -- 'BuiltinRuntime'.
 --
--- 'BuiltinCostedResult' contains the cost (an 'ExBudgetStream') and the result (a
--- @BuiltinResult val@) of the builtin application. The cost is stored strictly, since
--- the evaluator is going to look at it and the result is stored lazily, since it's not supposed to
--- be forced before accounting for the cost of the application. If the cost exceeds the available
--- budget, the evaluator discards the result of the builtin application without ever forcing it and
--- terminates with evaluation failure. Allowing the user to compute something that they don't have
--- the budget for would be a major bug.
+-- The final callback forces the budget stream to WHNF and returns it alongside the suspended
+-- result. The evaluator spends the budget before demanding the result, so exhausting the budget
+-- can stop evaluation without running the builtin.
 data BuiltinRuntime val
-    = BuiltinResult ExBudgetStream ~(BuiltinResult val)
-    | BuiltinExpectArgument (val -> BuiltinRuntime val)
+    = BuiltinExpectArgument (val -> BuiltinRuntime val)
     | BuiltinExpectForce (BuiltinRuntime val)
+    | BuiltinExpectFinalArgument (val -> BuiltinCostedResult val)
+
+type BuiltinCostedResult val = (# ExBudgetStream, BuiltinResult val #)
 ```
 
-When a partial builtin application represented as a `BuiltinRuntime` is being forced at runtime, this results in the `BuiltinExpectForce` being peeled off of that `BuiltinRuntime` (if the outermost constructor is not `BuiltinExpectForce`, then it's an evaluation failure).
+Forcing a builtin peels off a `BuiltinExpectForce`, leaving a partial application. Applying a term argument advances the runtime stored in `BuiltinExpectArgument`. A mismatch between the operation and the expected argument is an evaluation failure.
 
-Similarly, when evaluation stumbles upon a built-in function applied to an argument, the `BuiltinExpectArgument` is peeled off of the `BuiltinRuntime` representing the possibly already partially applied builtin (giving an evaluation failure if the outermost constructor is not `BuiltinExpectArgument`) and the continuation stored in that constructor gets fed the argument. This way we collect all arguments first and only upon reaching `BuiltinResult` those arguments get unlifted and fed to the Haskell denotation of the builtin. The denotation then gets evaluated and its result gets lifted into a `val` in the `BuiltinResult` monad providing access to the error and logging effects (only these two), since built-in functions have the capacity to fail and to emit log messages.
+Applying the final term argument to `BuiltinExpectFinalArgument` produces a `BuiltinCostedResult`. This is when the collected arguments are unlifted. The evaluator charges the cost before demanding the result, which can succeed, fail, or emit logs.
 
 Each built-in function gets its own `BuiltinRuntime`, since the runtime behavior of different built-in functions is distinct. However for script evaluation we need a data type for "all built-in functions from the given set have a `BuiltinRuntime`" and for that we use this unimaginative definition:
 
