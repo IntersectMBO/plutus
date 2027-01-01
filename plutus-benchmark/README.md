@@ -42,7 +42,7 @@ A number of Plutus Core scripts that are representative for on-chain validators.
 
 These scripts were originally written in Plinth and then compiled. They are
 stored in `validation/data` in serialised form, so that changes in the compiler
-wont't affect the resulting UPLC and skew the execution benchmarks. The sources
+won't affect the resulting UPLC and skew the execution benchmarks. The sources
 are not part of the repo anymore (the original code can be browsed here:
 [`plutus-use-cases/`](https://github.com/IntersectMBO/plutus/tree/942bd8c6de6a2d5981d91c704b0258bddd9d9d7c/plutus-use-cases)
 .
