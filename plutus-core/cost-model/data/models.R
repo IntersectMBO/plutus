@@ -260,6 +260,105 @@ adjustModels <- function(models) {
     return(models2)
 }
 
+## `microToPico` (CreateBuiltinCostModel.hs) rounds every coefficient up to a whole number of
+## picoseconds.  That changes the charge by a negligible amount unless the coefficient of a
+## fast-growing term is itself a few picoseconds: a squared coefficient fitted at 0.26 ps
+## becomes 1 ps and then dominates the charge at the top of the benchmarked range.
+## `audit.rounding` measures, for every model, how much the rounding raises the charge on the
+## rows the model was fitted to.  Above 2% the R model and the rounded one can disagree by
+## more than the tolerance of `cost-model-test`, so it prints a note.  Above 5% a one-variable
+## quadratic is fitted again with its squared coefficient fixed at the rounded value, and any
+## other shape gets a warning.
+
+ps.per.us <- 1e6
+
+## The number of microseconds that `microToPico` turns into exactly `k` picoseconds.  `k / 1e6`
+## is not always it: 123 / 1e6 * 1e6 is 123.00000000000001, which rounds up to 124.
+us.from.ps <- function (k) {
+    v <- k / ps.per.us
+    for (i in 1:4) {
+        over <- ceiling (v * ps.per.us) > k
+        if (!any (over)) break
+        v[over] <- v[over] * (1 - .Machine$double.eps)
+    }
+    if (any (ceiling (v * ps.per.us) != k)) {
+        stop ("ERROR: no number of microseconds rounds up to exactly ", k, " ps")
+    }
+    v
+}
+stopifnot (ceiling (us.from.ps (123) * ps.per.us) == 123)
+
+## How much rounding raises the charge, relative to the fitted charge, on each row the model was
+## fitted to.  For a model fitted with `fit.fan` these are the rows of its last iteration.  A
+## constant that a piecewise model charges outside the fitted region is not included.
+rounding.uplift <- function (entry) {
+    m <- entry$model
+    X <- model.matrix (m)
+    fitted.coef <- coef (m)[colnames (X)]
+    if (any (!is.finite (fitted.coef))) return (numeric (0))
+    fitted <- drop (X %*% fitted.coef)
+    rounded <- drop (X %*% (ceiling (fitted.coef * ps.per.us) / ps.per.us))
+    if (!is.null (entry$minimum)) {
+        fitted <- pmax (fitted, entry$minimum)
+        rounded <- pmax (rounded, ceiling (entry$minimum * ps.per.us) / ps.per.us)
+    }
+    ok <- is.finite (fitted) & fitted > 0
+    (rounded[ok] - fitted[ok]) / fitted[ok]
+}
+
+## Fit a one-variable quadratic again with its squared coefficient k2 fixed at the rounded value.
+## The charge covers every fitted row.  The slope is the smallest one for which the line through
+## the slowest row at the smallest size covers the other rows, unless the slope that minimises
+## the worst ratio of charge to time gives a worst ratio more than 5% lower.  The intercept is
+## then the smallest that covers every row, and at least 1000 ps.  A row whose time net of the
+## call overhead is not positive is covered but left out of the ratios.  All three coefficients
+## are whole picoseconds, so this model and the one the ledger reads are the same function.
+refit.rounded.quadratic <- function (m, fname) {
+    X <- model.matrix (m)
+    stopifnot (ncol (X) == 3, grepl ("^2", colnames (X)[3], fixed = TRUE))
+    x <- X[, 2]
+    t <- model.response (model.frame (m)) * ps.per.us
+    pos <- t > 0
+    if (!any (pos & x > 0)) stop ("ERROR: no positive time at a positive size for ", fname)
+    k2 <- ceiling (coef (m)[[colnames (X)[3]]] * ps.per.us)
+    lo <- min (x)
+    rest <- x > lo
+    if (!any (rest)) stop ("ERROR: no size above the smallest in the data for ", fname)
+    t.lo <- max (t[x == lo])
+    anchored <- max (0, ceiling (max ((t[rest] - t.lo - k2 * (x[rest]^2 - lo^2)) / (x[rest] - lo))))
+    intercept <- function (b) max (1000, ceiling (max (t - b * x - k2 * x^2)))
+    worst <- function (b) max ((intercept (b) + b * x[pos] + k2 * x[pos]^2) / t[pos])
+    minimax <- ceiling (optimize (worst, c (0, max (t[pos & x > 0] / x[pos & x > 0])))$minimum)
+    b <- if (worst (minimax) < 0.95 * worst (anchored)) minimax else anchored
+    a <- intercept (b)
+    if (any (a + b * x + k2 * x^2 < t)) {
+        stop ("ERROR: the refitted model for ", fname, " charges less than a measured time")
+    }
+    cat (sprintf ("# INFO [%s]: refitted as %.0f + %.0f*x + %.0f*x^2 ps, at most %.2fx the measured time\n",
+                  fname, a, b, k2, worst (b)))
+    m$coefficients[] <- us.from.ps (c (a, b, k2))
+    m
+}
+
+audit.rounding <- function (models, threshold = 0.05) {
+    for (name in names (models)) {
+        fname <- sub ("Model$", "", name)
+        u <- rounding.uplift (models[[name]])
+        if (length (u) == 0 || max (u) <= 0.02) next
+        effect <- sprintf ("rounding to whole picoseconds raises the charge of %s by up to %.1f%% (%d of %d fitted rows above %.0f%%)",
+                           fname, 100 * max (u), sum (u > threshold), length (u), 100 * threshold)
+        if (max (u) <= threshold) {
+            cat (sprintf ("* NOTE: %s.\n", effect))
+        } else if (models[[name]]$type %in% c ("quadratic_in_x", "quadratic_in_y", "quadratic_in_z")) {
+            cat (sprintf ("* NOTE: %s; fitting it again with the squared coefficient rounded.\n", effect))
+            models[[name]]$model <- refit.rounded.quadratic (models[[name]]$model, fname)
+        } else {
+            cat (sprintf ("** WARNING: %s.\n", effect))
+        }
+    }
+    models
+}
+
 
 ## Benchmark results for some functions involving Data exhibit a fan shape where
 ## all the data points lie above the x-axis but below some sloping straight line
@@ -963,7 +1062,8 @@ modelFun <- function(path) {
     unValueDataModel   <- {
         fname <- "UnValueData"
         filtered <- data %>%
-            filter.and.check.nonempty(fname)
+            filter.and.check.nonempty(fname) %>%
+            discard.overhead ()
         m <- lm(t ~ I(x_mem) + I(x_mem^2), filtered)
         mk.result(m, "quadratic_in_x")
     }
@@ -1092,5 +1192,5 @@ modelFun <- function(path) {
         modIntegerModel                      = modIntegerModel
     )
 
-    return(c(adjustModels(models.for.adjustment), unadjusted.models))
+    return(audit.rounding(c(adjustModels(models.for.adjustment), unadjusted.models)))
 }
