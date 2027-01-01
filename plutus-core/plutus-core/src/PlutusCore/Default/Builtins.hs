@@ -2531,7 +2531,7 @@ instance Flat DefaultFun where
       go 103 = pure AssetCount
       go 104 = pure KeepPolicies
       go 105 = pure DropPolicies
-      go t = fail $ "Failed to decode builtin tag, got: " ++ show t
+      go t = fail $ "Oh no!  Failed to decode builtin tag, got: " ++ show t
 
   size _ n = n + builtinTagWidth
 
