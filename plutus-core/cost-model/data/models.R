@@ -856,37 +856,30 @@ modelFun <- function(path) {
     listToArrayModel          <- linearInX ("ListToArray")
     indexArrayModel           <- constantModel ("IndexArray")
     ## Cost depends on the number of indices (y) and not on the array size (x).
-    ## The per-index cost rises across the accepted range.  Measured on its
-    ## own, the walk over the index list does this only when the cons cells
-    ## are laid out apart, which the benchmark constructs deliberately (see
-    ## Note [Scattered index lists] in Benchmarks.Arrays); building the
-    ## result costs a length-independent amount per index on top.  A
-    ## quadratic in y follows that rise; a straight line would misprice one
-    ## end of the range or the other.
+    ## The per-index cost rises across the accepted range, because the benchmark
+    ## lays the cons cells of the index list out apart (see Note [Scattered
+    ## index lists] in Benchmarks.Arrays).  The model is a line that charges
+    ## every benchmarked input at least its measured time net of the call
+    ## overhead: the intercept is that time for the smallest index count and the
+    ## slope is the smallest one that covers every other row.  A line that covers
+    ## the largest index counts overcharges the middle of the range.  The type is
+    ## `quadratic_in_y` with a zero squared coefficient, which keeps the set of
+    ## cost model parameters unchanged.
     multiIndexArrayModel <- {
         fname <- "MultiIndexArray"
         filtered <- data %>%
             filter.and.check.nonempty (fname) %>%
             discard.overhead ()
-        m <- lm (t ~ I(y_mem) + I(y_mem^2), filtered)
-        ## The fit can pass below the data at the smallest index count, where
-        ## the fixed cost of a call is all there is.  Lift the intercept until a
-        ## single lookup is charged what it was measured at, which also keeps it
-        ## from undercutting indexArray.  Compare fit.fan, which anchors its
-        ## intercept on the same observations.
         lo <- min (filtered$y_mem)
-        shortfall <- max (filtered$t[filtered$y_mem == lo]) -
-            predict (m, data.frame (y_mem = lo))
-        if (shortfall > 0) {
-            m$coefficients[["(Intercept)"]] <-
-                m$coefficients[["(Intercept)"]] + shortfall
-        }
-        ## The squared coefficient is a few picoseconds, so the rounding to whole
-        ## picoseconds that the ledger requires changes the charge at the top of
-        ## the range by several percent.  Round here as well, so that this model
-        ## and the one the ledger reads are the same function.
-        m$coefficients <- ceiling (m$coefficients * 1e6) / 1e6
-        mk.result (m, "quadratic_in_y")
+        intercept <- max (filtered$t[filtered$y_mem == lo])
+        rest <- filtered[filtered$y_mem > lo, ]
+        slope <- max ((rest$t - intercept) / rest$y_mem)
+        m <- lm (t ~ I(y_mem) + I(y_mem^2), filtered)
+        ## ^ Supplies the coefficient names that `CreateBuiltinCostModel` looks up.
+        m$coefficients[["(Intercept)"]] <- intercept
+        m$coefficients[["I(y_mem)"]] <- slope
+        m$coefficients[["I(y_mem^2)"]] <- 0
+        mk.result (floor.intercept (m), "quadratic_in_y")
     }
 
     assetCountModel           <- constantModel ("AssetCount")
