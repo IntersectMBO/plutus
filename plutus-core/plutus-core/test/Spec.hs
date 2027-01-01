@@ -15,6 +15,8 @@ import Check.Spec qualified as Check
 import CostModelInterface.Spec
 import CostModelJSON.Spec (test_costModelJSON)
 import CostModelSafety.Spec
+import Data.Agreement (ExhaustiveBytes, LargeInputBytes)
+import Data.Spec qualified as Data
 import Evaluation.Spec (test_evaluation)
 import Flat.Spec qualified as FlatSpec
 import Generators.QuickCheck.Utils (test_utils)
@@ -66,7 +68,12 @@ main = do
     (allTests plcFiles rwFiles typeFiles typeErrorFiles)
   where
     defaultIngredientsExtra =
-      includingOptions [Option $ Proxy @NEAT.GenMode, Option $ Proxy @NEAT.GenDepth]
+      includingOptions
+        [ Option $ Proxy @NEAT.GenMode
+        , Option $ Proxy @NEAT.GenDepth
+        , Option $ Proxy @ExhaustiveBytes
+        , Option $ Proxy @LargeInputBytes
+        ]
         : defaultIngredients
 
     isGolden :: FilePath -> Bool
@@ -267,6 +274,7 @@ allTests plcFiles rwFiles typeFiles typeErrorFiles =
     , test_costModelSafety
     , CBOR.DataStability.tests
     , Check.tests
+    , Data.tests
     , NEAT.tests
     , Parser.tests
     , Value.tests

@@ -97,6 +97,9 @@ module PlutusLedgerApi.Common
 
     -- * Data
   , PLC.Data (..)
+  , PLC.decodeData
+  , PLC.decodeDataFull
+  , PLC.encodeData
   , Builtins.BuiltinData (..)
   , IsData.ToData (..)
   , IsData.FromData (..)
@@ -123,6 +126,7 @@ import PlutusTx.IsData.Class qualified as IsData
 import PlutusTx.Prelude qualified as TxPrelude
 
 import PlutusCore.Data qualified as PLC
+import PlutusCore.Data.Decode qualified as PLC
 import PlutusCore.Evaluation.Machine.CostModelInterface qualified as PLC
 import PlutusCore.Evaluation.Machine.ExBudget qualified as PLC
 import PlutusCore.Evaluation.Machine.ExMemory qualified as PLC

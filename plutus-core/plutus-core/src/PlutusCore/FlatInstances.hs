@@ -18,9 +18,12 @@ module PlutusCore.FlatInstances
 import Codec.Extras.FlatViaSerialise
 import PlutusCore.Core
 import PlutusCore.Data (Data)
+import PlutusCore.Data.Decode (decodeDataPrefix)
 import PlutusCore.DeBruijn
 import PlutusCore.Name.Unique
 
+import Codec.Serialise (deserialiseOrFail)
+import Data.ByteString.Lazy qualified as BSL (fromStrict)
 import Data.Proxy
 import PlutusCore.Flat
 import PlutusCore.Flat.Decoder
@@ -125,7 +128,19 @@ decodeConstant :: Get Word8
 decodeConstant = dBEBits8 constantWidth
 {-# INLINE decodeConstant #-}
 
-deriving via FlatViaSerialise Data instance Flat Data
+{-| The same format as that of 'FlatViaSerialise', but all of the bytes are at hand when decoding, so
+the faster parser can be used. The ordinary decoder is only needed for the error message then.
+
+Bytes after the end of the 'Data' object have always been ignored here, because that's what
+'deserialiseOrFail' does, and there may be scripts on the chain relying on that. -}
+instance Flat Data where
+  encode = encode . FlatViaSerialise
+  decode = do
+    bytes <- decode
+    case decodeDataPrefix bytes of
+      Just d -> pure d
+      Nothing -> either (fail . show) pure . deserialiseOrFail $ BSL.fromStrict bytes
+  size = size . FlatViaSerialise
 
 decodeKindedUniFlat :: Closed uni => Get (SomeTypeIn (Kinded uni))
 decodeKindedUniFlat =

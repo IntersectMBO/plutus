@@ -1,5 +1,6 @@
 # This workflow runs the plutus-core-test and plutus-ir-test test suites with a
-# large number of hedgehog tests, plus the uplc-evaluator integration tests
+# large number of hedgehog tests and with more exhaustive tests and larger inputs
+# for the decoders of Data, plus the uplc-evaluator integration tests
 # (a non-critical on-demand tool whose tests run nightly rather than gating
 # every PR).
 #
@@ -35,7 +36,7 @@ jobs:
       - name: Run Plutus Core Test
         run: |
           pushd plutus-core
-          nix run --no-warn-dirty --accept-flake-config .#plutus-core-test -- --hedgehog-tests $HEDGEHOG_TESTS --no-create
+          nix run --no-warn-dirty --accept-flake-config .#plutus-core-test -- --hedgehog-tests $HEDGEHOG_TESTS --data-exhaustive-bytes 3 --data-large-bytes 2500000 --no-create
           popd
 
       - name: Run Plutus IR Test
