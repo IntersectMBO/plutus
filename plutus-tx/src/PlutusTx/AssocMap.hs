@@ -46,6 +46,7 @@ import PlutusTx.Builtins qualified as P hiding (null)
 import PlutusTx.Builtins.Internal qualified as BI
 import PlutusTx.Foldable qualified as F
 import PlutusTx.IsData
+import PlutusTx.IsData.Match (matchDataMaybe)
 import PlutusTx.Lift (makeLift)
 import PlutusTx.List qualified as List
 import PlutusTx.Prelude hiding (mapMaybe)
@@ -116,7 +117,7 @@ encoded in the 'Data' is well-formed, i.e. 'fromBuiltinData' does not perform an
 deduplication of keys or of key-value pairs! -}
 instance (FromData k, FromData v) => FromData (Map k v) where
   fromBuiltinData d =
-    P.matchData'
+    matchDataMaybe
       d
       (\_ _ -> Nothing)
       (\es -> Map <$> traverseFromBuiltin es)

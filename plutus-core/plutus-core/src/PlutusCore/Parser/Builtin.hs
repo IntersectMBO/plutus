@@ -124,6 +124,7 @@ conDataNoParens =
     , symbol "List" *> (List <$> conList knownUni)
     , symbol "I" *> (I <$> conInteger)
     , symbol "B" *> (B <$> conBS)
+    , symbol "V" *> (V <$> conValue)
     ]
 
 conData :: ExpectParens -> Parser Data

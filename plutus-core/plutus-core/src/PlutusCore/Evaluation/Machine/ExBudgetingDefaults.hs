@@ -157,6 +157,7 @@ cekCostModelForVariant DefaultFunSemanticsVariantD = cekCostModelVariantD
 cekCostModelForVariant DefaultFunSemanticsVariantE = cekCostModelVariantE
 cekCostModelForVariant DefaultFunSemanticsVariantF = cekCostModelVariantD
 cekCostModelForVariant DefaultFunSemanticsVariantG = cekCostModelVariantE
+cekCostModelForVariant DefaultFunSemanticsVariantH = cekCostModelVariantE
 
 {-| The default cost model data.  This is exposed to the ledger, so let's not
 confuse anybody by mentioning the CEK machine -}
@@ -184,6 +185,7 @@ defaultCostModelParamsForVariant = \case
   DefaultFunSemanticsVariantE -> defaultCostModelParamsE
   DefaultFunSemanticsVariantF -> defaultCostModelParamsD
   DefaultFunSemanticsVariantG -> defaultCostModelParamsE
+  DefaultFunSemanticsVariantH -> defaultCostModelParamsE
 
 {- Note [No inlining for MachineParameters]
 We don't want this to get inlined in order for this definition not to appear
@@ -235,6 +237,12 @@ defaultCekParametersG =
   MachineParameters def $
     noinline mkMachineVariantParameters DefaultFunSemanticsVariantG cekCostModelVariantE
 
+defaultCekParametersH
+  :: Typeable ann => MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ann)
+defaultCekParametersH =
+  MachineParameters def $
+    noinline mkMachineVariantParameters DefaultFunSemanticsVariantH cekCostModelVariantE
+
 {- Note [noinline for saving on ticks]
 We use 'noinline' purely for saving on simplifier ticks for definitions, whose performance doesn't
 matter. Otherwise compilation for this module is slower and GHC may end up exhausting simplifier
@@ -256,6 +264,7 @@ defaultBuiltinsRuntimeForSemanticsVariant semvar =
       DefaultFunSemanticsVariantE -> builtinCostModelVariantE
       DefaultFunSemanticsVariantF -> builtinCostModelVariantD
       DefaultFunSemanticsVariantG -> builtinCostModelVariantE
+      DefaultFunSemanticsVariantH -> builtinCostModelVariantE
 
 defaultCekParametersForVariant
   :: Typeable ann
@@ -269,6 +278,7 @@ defaultCekParametersForVariant = \case
   DefaultFunSemanticsVariantE -> defaultCekParametersE
   DefaultFunSemanticsVariantF -> defaultCekParametersF
   DefaultFunSemanticsVariantG -> defaultCekParametersG
+  DefaultFunSemanticsVariantH -> defaultCekParametersH
 
 -- *** THE FOLLOWING SHOULD ONLY BE USED FOR TESTING ***
 

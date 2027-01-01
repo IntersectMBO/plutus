@@ -5,7 +5,16 @@ let
     = /\a r -> \(z : r) (f : a -> list a -> r) (xs : list a) -> case r xs [f, z]
   !casePair : all a b r. pair a b -> (a -> b -> r) -> r
     = /\a b r -> \(p : pair a b) (f : a -> b -> r) -> case r p [f]
-  !chooseData : all a. data -> a -> a -> a -> a -> a -> a = chooseData
+  !chooseData : all a. data -> a -> a -> a -> a -> a -> a -> a
+    = /\a ->
+        \(d : data)
+         (constr : a)
+         (map : a)
+         (list : a)
+         (integer : a)
+         (bytes : a)
+         (value : a) ->
+          chooseData {a} d constr map list integer bytes
   !equalsInteger : integer -> integer -> bool = equalsInteger
   data (Maybe :: * -> *) a | Maybe_match where
     Just : a -> Maybe a
@@ -125,6 +134,7 @@ let
             (\(ds : unit) -> Nothing {Tuple2 a b})
             (\(ds : unit) -> Nothing {Tuple2 a b})
             (\(ds : unit) -> Nothing {Tuple2 a b})
+            (\(ds : unit) -> Nothing {Tuple2 a b})
             ()
   ~`$fFromDataTuple2` :
      all a b.
@@ -167,6 +177,7 @@ let
                !ds : bytestring = unsafeDataAsB d
              in
              Nothing {integer})
+          (\(ds : unit) -> Nothing {integer})
           ()
   ~`$fFromDataInteger` : (\a -> data -> Maybe a) integer
     = `$fFromDataInteger_$cfromBuiltinData`

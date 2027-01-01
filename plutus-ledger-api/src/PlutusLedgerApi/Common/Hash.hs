@@ -30,4 +30,5 @@ plutusVersionTag = \case
   PlutusV2 -> 0x2
   PlutusV3 -> 0x3
   PlutusV4 -> 0x4
+  PlutusV5 -> 0x5
 {-# INLINEABLE plutusVersionTag #-}

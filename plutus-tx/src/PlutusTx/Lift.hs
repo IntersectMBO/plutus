@@ -232,7 +232,7 @@ safeLiftCode
 safeLiftCode v =
   fmap
     ( \(pir, uplc) ->
-        DeserializedCode (mempty <$ uplc) (Just (mempty <$ pir)) mempty
+        DeserializedCode (mempty <$ uplc) (Just (mempty <$ pir)) mempty LiftedConstant
     )
     . safeLiftProgram v
 
@@ -257,7 +257,7 @@ safeLiftCodeUnopt
 safeLiftCodeUnopt v =
   fmap
     ( \(pir, uplc) ->
-        DeserializedCode (mempty <$ uplc) (Just (mempty <$ pir)) mempty
+        DeserializedCode (mempty <$ uplc) (Just (mempty <$ pir)) mempty LiftedConstant
     )
     . safeLiftProgramUnopt v
 
@@ -458,10 +458,11 @@ typeCheckAgainst
      , Default (PIR.BuiltinsInfo uni fun)
      , Default (PIR.RewriteRules uni fun)
      )
-  => Proxy a
+  => PLC.BuiltinSemanticsVariant fun
+  -> Proxy a
   -> PLC.Program PLC.TyName PLC.Name uni fun ()
   -> m ()
-typeCheckAgainst p (PLC.Program _ v plcTerm) = do
+typeCheckAgainst variant p (PLC.Program _ v plcTerm) = do
   -- See Note [Checking the type of a term with Typeable]
   term <- PIR.embedTerm <$> PLC.rename plcTerm
   -- We need to run Def *before* applying to the term, otherwise we may refer to abstract
@@ -470,16 +471,14 @@ typeCheckAgainst p (PLC.Program _ v plcTerm) = do
     ty <- Lift.typeRep p
     pure $ TyInst () PLC.idFun ty
   let applied = Apply () idFun term
-  -- Here we use a 'Default' builtin semantics variant, because the
-  -- typechecker needs to be handed a builtin semantics variant (implementation detail).
-  -- See Note [Builtin semantics variants]
-  tcConfig <- modifyError (PLCError . PLC.TypeErrorE) $ PLC.defTypeCheckConfig (Original ())
-  -- The PIR compiler *pointfully* needs a builtin semantics variant, but in
-  -- this instance of only "lifting" it is safe to default to any builtin
-  -- semantics variant, since the 'Lift' is impervious to builtins and will
-  -- not generate code containing builtins.  See Note [Builtin semantics variants]
-  compiled <-
-    flip runReaderT (toDefaultCompilationCtx tcConfig) $ compileProgram (Program () v applied)
+  tcConfig <-
+    modifyError (PLCError . PLC.TypeErrorE) $
+      PLC.getTypeCheckConfig PLC.defKindCheckConfig variant (Original ())
+  let ctx =
+        toDefaultCompilationCtx tcConfig
+          & set (PIR.ccBuiltinsInfo . PIR.biSemanticsVariant) variant
+          & set (ccOpts . coOptimize) False
+  compiled <- flip runReaderT ctx $ compileProgram (Program () v applied)
 
   void $ modifyError (PLCError . PLC.TypeErrorE) $ PLC.inferTypeOfProgram tcConfig compiled
 
@@ -500,15 +499,16 @@ typeCode
      , Default (PIR.RewriteRules uni fun)
      , Hashable fun
      )
-  => Proxy a
+  => PLC.BuiltinSemanticsVariant fun
+  -> Proxy a
   -> PLC.Program PLC.TyName PLC.Name uni fun ()
   -> m (CompiledCodeIn uni fun a)
-typeCode p prog = do
-  _ <- typeCheckAgainst p prog
+typeCode variant p prog = do
+  typeCheckAgainst variant p prog
   compiled <-
-    flip runReaderT PLC.defaultCompilationOpts $
+    flip runReaderT (PLC.CompilationOpts UPLC.defaultOptimizeOpts variant) $
       PLC.compileProgram prog
   db <-
     modifyError (PLCError . PLC.FreeVariableErrorE) $
       traverseOf UPLC.progTerm UPLC.deBruijnTerm compiled
-  pure $ DeserializedCode (mempty <$ db) Nothing mempty
+  pure $ DeserializedCode (mempty <$ db) Nothing mempty (CompiledWith variant)

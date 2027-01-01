@@ -28,9 +28,11 @@ import PlutusCore.Crypto.BLS12_381.G1 qualified as BLS12_381.G1
 import PlutusCore.Crypto.BLS12_381.G2 qualified as BLS12_381.G2
 import PlutusCore.Crypto.BLS12_381.Pairing qualified as BLS12_381.Pairing
 import PlutusCore.Data qualified as PLC
+import PlutusCore.Default qualified as PLC
 import PlutusCore.Quote
 import PlutusCore.Value (Value)
 import PlutusIR qualified as PIR
+import PlutusIR.Analysis.Builtins qualified as PIR
 import PlutusIR.Compiler.Definitions qualified as PIR
 import PlutusIR.Compiler.Names
 import PlutusIR.Compiler.Types qualified as PIR
@@ -39,6 +41,7 @@ import PlutusIR.Purity qualified as PIR
 import PlutusTx.AsData.Internal qualified as AI
 import PlutusTx.Builtins.HasOpaque qualified as Builtins
 import PlutusTx.Builtins.Internal qualified as Builtins
+import PlutusTx.Builtins.V5 qualified as V5
 import PlutusTx.Compiler.Error
 import PlutusTx.Compiler.Names
 import PlutusTx.Compiler.Types
@@ -238,6 +241,9 @@ builtinNames =
   , 'Builtins.multiIndexArray
   , ''Builtins.BuiltinData
   , 'Builtins.caseData
+  , 'V5.chooseData
+  , 'V5.mkValue
+  , 'V5.unsafeDataAsValue
   , 'Builtins.chooseData
   , 'Builtins.equalsData
   , 'Builtins.serialiseData
@@ -397,6 +403,8 @@ defineUnitType = do
 -- | Add definitions for all the builtin terms to the environment.
 defineBuiltinTerms :: CompilingDefault uni fun m ann => m ()
 defineBuiltinTerms = do
+  nativeValues <-
+    asks ((== PLC.DefaultFunSemanticsVariantH) . PIR._biSemanticsVariant . ccBuiltinsInfo)
   datatypeStyle <- asks $ coDatatypeStyle . ccOpts
   -- Error
   -- See Note [Delaying error]
@@ -787,7 +795,25 @@ defineBuiltinTerms = do
           PLC.IndexArray -> defineBuiltinInl 'Builtins.indexArray
           PLC.MultiIndexArray -> defineBuiltinInl 'Builtins.multiIndexArray
           -- Data
-          PLC.ChooseData -> defineBuiltinInl 'Builtins.chooseData
+          PLC.ChooseData
+            | nativeValues -> defineBuiltinInl 'V5.chooseData
+            | otherwise -> do
+                defineBuiltinInl 'Builtins.chooseData
+                defineBuiltinTerm annMayInline 'V5.chooseData $
+                  fmap (const annMayInline) . runQuote $ do
+                    a <- freshTyName "a"
+                    d <- freshName "d"
+                    branches <- traverse freshName ["constr", "map", "list", "integer", "bytes"]
+                    v <- freshName "value"
+                    let ty = PLC.TyVar () a
+                        call =
+                          PIR.mkIterAppNoAnn
+                            (PIR.tyInst () (PIR.builtin () PLC.ChooseData) ty)
+                            (map (PIR.var ()) (d : branches))
+                    pure $
+                      PIR.tyAbs () a (PLC.Type ()) $
+                        PIR.lamAbs () d (PLC.mkTyBuiltin @_ @PLC.Data ()) $
+                          foldr (\name -> PIR.lamAbs () name ty) call (branches ++ [v])
           PLC.EqualsData -> defineBuiltinInl 'Builtins.equalsData
           PLC.ConstrData -> defineBuiltinInl 'Builtins.mkConstr
           PLC.MapData -> defineBuiltinInl 'Builtins.mkMap
@@ -842,8 +868,8 @@ defineBuiltinTerms = do
           PLC.LookupCoin -> defineBuiltinInl 'Builtins.lookupCoin
           PLC.UnionValue -> defineBuiltinInl 'Builtins.unionValue
           PLC.ValueContains -> defineBuiltinInl 'Builtins.valueContains
-          PLC.ValueData -> defineBuiltinInl 'Builtins.mkValue
-          PLC.UnValueData -> defineBuiltinInl 'Builtins.unsafeDataAsValue
+          PLC.ValueData -> defineBuiltinInl (if nativeValues then 'V5.mkValue else 'Builtins.mkValue)
+          PLC.UnValueData -> defineBuiltinInl (if nativeValues then 'V5.unsafeDataAsValue else 'Builtins.unsafeDataAsValue)
           PLC.ScaleValue -> defineBuiltinInl 'Builtins.scaleValue
           PLC.Policies -> defineBuiltinInl 'Builtins.policies
           PLC.AssetCount -> defineBuiltinInl 'Builtins.assetCount

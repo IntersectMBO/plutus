@@ -112,6 +112,11 @@ library
     PlutusLedgerApi.V4.Time
     PlutusLedgerApi.V4.Tx
     PlutusLedgerApi.V4.Value
+    PlutusLedgerApi.V5
+    PlutusLedgerApi.V5.Contexts
+    PlutusLedgerApi.V5.EvaluationContext
+    PlutusLedgerApi.V5.Tx
+    PlutusLedgerApi.V5.Value
 
   other-modules:
     PlutusLedgerApi.Common.Eval
@@ -260,6 +265,7 @@ test-suite plutus-ledger-api-test
     , tasty-hunit
     , tasty-quickcheck
     , text
+    , vector
 
 -- Tests for functions called by @traceToStacks@.
 test-suite traceToStacks-test

@@ -25,7 +25,7 @@ PlutusTx.IsData.Class.FromData (Plugin.Data.Spec.MyPolyData a_0 b_0) where
               , (PlutusTx.Builtins.headMaybe -> (GHC.Internal.Maybe.Just
                 (PlutusTx.IsData.Class.fromBuiltinData -> (GHC.Internal.Maybe.Just arg_0)))) )
                 = GHC.Internal.Maybe.Just (Plugin.Data.Spec.Poly2 arg_0)
-               _ = GHC.Internal.Maybe.Nothing} in PlutusTx.Builtins.matchData' d_0
+               _ = GHC.Internal.Maybe.Nothing} in PlutusTx.IsData.Match.matchDataMaybe d_0
       constrFun_0
       (GHC.Internal.Base.const GHC.Internal.Maybe.Nothing)
       (GHC.Internal.Base.const GHC.Internal.Maybe.Nothing)

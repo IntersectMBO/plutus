@@ -705,6 +705,9 @@ compileMarkedExpr _locStr codeTy origE = do
   pure $
     GHC.Var builder
       `GHC.App` GHC.Type codeTy
+      `GHC.App` GHC.mkIntExpr
+        (GHC.targetPlatform flags)
+        (fromIntegral (fromEnum (opts ^. posBuiltinSemanticsVariant)))
       `GHC.App` bsPlc
       `GHC.App` bsPir
       `GHC.App` covIdxFlat
@@ -1102,8 +1105,9 @@ stripCoreAnchors marker = \case
   other -> other
 
 -- | Helper to avoid doing too much construction of Core ourselves
-mkCompiledCode :: forall a. BS.ByteString -> BS.ByteString -> BS.ByteString -> CompiledCode a
-mkCompiledCode plcBS pirBS ci = SerializedCode plcBS (Just pirBS) (fold . unflat $ ci)
+mkCompiledCode :: forall a. Int -> BS.ByteString -> BS.ByteString -> BS.ByteString -> CompiledCode a
+mkCompiledCode variant plcBS pirBS ci =
+  SerializedCode plcBS (Just pirBS) (fold . unflat $ ci) (CompiledWith (toEnum variant))
 
 {-| Make a 'NameInfo' mapping the given set of TH names to their
 'GHC.TyThing's for later reference. -}

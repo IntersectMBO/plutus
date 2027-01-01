@@ -82,6 +82,7 @@ library
     PlutusTx.Builtins.HasBuiltin
     PlutusTx.Builtins.HasOpaque
     PlutusTx.Builtins.Internal
+    PlutusTx.Builtins.V5
     PlutusTx.Code
     PlutusTx.Coverage
     PlutusTx.Data.AssocMap
@@ -128,6 +129,7 @@ library
     PlutusTx.Enum.TH
     PlutusTx.Eq.TH
     PlutusTx.IsData.Instances
+    PlutusTx.IsData.Match
     PlutusTx.IsData.TH
     PlutusTx.Lift.Instances
     PlutusTx.Lift.TestInstances

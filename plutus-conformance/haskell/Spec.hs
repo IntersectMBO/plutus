@@ -5,11 +5,12 @@ module Main (main) where
 
 import PlutusConformance.CekEvaluator (mkCekEvaluator)
 import PlutusConformance.Common (UplcEvaluator, runUplcEvalTests)
+import PlutusCore.Default (BuiltinSemanticsVariant (DefaultFunSemanticsVariantG))
 import UntypedPlutusCore.Evaluation.Machine.Cek (runCekNoEmit)
 
 -- | Our `evaluator` for the Haskell UPLC tests is the CEK machine.
 evalUplcProg :: UplcEvaluator
-evalUplcProg = mkCekEvaluator runCekNoEmit
+evalUplcProg = mkCekEvaluator DefaultFunSemanticsVariantG runCekNoEmit
 
 {-| A list of evaluation tests which are currently expected to fail.  Once a fix
  for a test is pushed, the test will succeed and should be removed from the

@@ -574,7 +574,7 @@ dataToBuiltinData :: PLC.Data -> BuiltinData
 dataToBuiltinData = BuiltinData
 {-# OPAQUE dataToBuiltinData #-}
 
--- | Branches out depending on the structure of given data and never fails.
+-- | Branches out on the five original data constructors.
 chooseData :: forall a. BuiltinData -> a -> a -> a -> a -> a -> a
 chooseData (BuiltinData d) constrCase mapCase listCase iCase bCase = case d of
   PLC.Constr {} -> constrCase
@@ -582,6 +582,7 @@ chooseData (BuiltinData d) constrCase mapCase listCase iCase bCase = case d of
   PLC.List {} -> listCase
   PLC.I {} -> iCase
   PLC.B {} -> bCase
+  PLC.V {} -> Haskell.error "chooseData: unsupported Value constructor"
 {-# OPAQUE chooseData #-}
 
 -- | Creates 'Constr' data value with the given index and elements; never fails.

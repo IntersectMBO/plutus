@@ -177,7 +177,7 @@ data Command
   | Benchmark BenchmarkOptions
   | Convert ConvertOptions
   | Lint Input Format
-  | Optimise (OptimiseOptions UPLC.Name SrcSpan)
+  | Optimise (OptimiseOptions UPLC.Name SrcSpan) (BuiltinSemanticsVariant PLC.DefaultFun)
   | Print PrintOptions
   | Example ExampleOptions
   | Eval EvalOptions
@@ -499,7 +499,7 @@ plutusOpts =
         )
   where
     optimise desc =
-      info (Optimise <$> optimiseOpts) $
+      info (Optimise <$> optimiseOpts <*> builtinSemanticsVariant) $
         progDesc desc
           <> Help.examplesFooter
             [ Help.eg
@@ -513,14 +513,16 @@ plutusOpts =
 ---------------- Optimisation ----------------
 
 -- | Run the UPLC optimisations
-runOptimisations :: OptimiseOptions UPLC.Name SrcSpan -> IO ()
-runOptimisations (OptimiseOptions inp ifmt outp ofmt mode mcert certifierOutput sopts eopts) =
+runOptimisations
+  :: OptimiseOptions UPLC.Name SrcSpan -> BuiltinSemanticsVariant PLC.DefaultFun -> IO ()
+runOptimisations (OptimiseOptions inp ifmt outp ofmt mode mcert certifierOutput sopts eopts) variant =
   case ifmt of
-    Blueprint -> runOptimiseBlueprint inp outp ofmt mcert certifierOutput sopts eopts
-    _ -> runOptimiseSingle inp ifmt outp ofmt mode mcert certifierOutput sopts eopts
+    Blueprint -> runOptimiseBlueprint variant inp outp ofmt mcert certifierOutput sopts eopts
+    _ -> runOptimiseSingle variant inp ifmt outp ofmt mode mcert certifierOutput sopts eopts
 
 runOptimiseSingle
-  :: Input
+  :: BuiltinSemanticsVariant PLC.DefaultFun
+  -> Input
   -> Format
   -> Output
   -> Format
@@ -530,15 +532,15 @@ runOptimiseSingle
   -> UPLC.OptimizeOpts UPLC.Name SrcSpan
   -> OptimiseEvalOpts
   -> IO ()
-runOptimiseSingle inp ifmt outp ofmt mode mcert certifierOutput sopts eopts = do
+runOptimiseSingle variant inp ifmt outp ofmt mode mcert certifierOutput sopts eopts = do
   prog <- readProgram ifmt inp :: IO (UplcProg SrcSpan)
-  (simplified, optimizerTrace) <- optimiseProgram sopts prog
+  (simplified, optimizerTrace) <- optimiseProgram variant sopts prog
   writeProgram outp ofmt mode simplified
   margs <- loadArgsIfEval eopts
   let costs = case margs of
         Nothing -> []
         Just args ->
-          let evalCtx = mkDefaultEvalCtx def
+          let evalCtx = mkDefaultEvalCtx variant
            in evalOptimizerTrace evalCtx (prog ^. UPLC.progVer) optimizerTrace args
   printReport stderr (buildReport optimizerTrace costs)
   whenJust mcert $ \cert -> do
@@ -551,7 +553,8 @@ runOptimiseSingle inp ifmt outp ofmt mode mcert certifierOutput sopts eopts = do
     execCertifier optimizerTrace cert certOutput costs
 
 runOptimiseBlueprint
-  :: Input
+  :: BuiltinSemanticsVariant PLC.DefaultFun
+  -> Input
   -> Output
   -> Format
   -> Certifier
@@ -559,16 +562,16 @@ runOptimiseBlueprint
   -> UPLC.OptimizeOpts UPLC.Name SrcSpan
   -> OptimiseEvalOpts
   -> IO ()
-runOptimiseBlueprint inp outp ofmt mcert certifierOutput sopts eopts
+runOptimiseBlueprint variant inp outp ofmt mcert certifierOutput sopts eopts
   | ofmt /= Blueprint = fail "When input format is blueprint, output format must also be blueprint."
   | otherwise = do
       (validators, blueprint) <- readBlueprint inp
       optimisedWithTrace <-
         traverse
-          (optimiseProgram sopts . (topSrcSpan <$) . bvCode)
+          (optimiseProgram variant sopts . (topSrcSpan <$) . bvCode)
           validators
       let optimised = map (void . fst) optimisedWithTrace
-          evalCtx = mkDefaultEvalCtx def
+          evalCtx = mkDefaultEvalCtx variant
       writeBlueprint outp blueprint optimised
       time <- systemNanoseconds <$> getSystemTime
       for_ (zip validators (snd <$> optimisedWithTrace)) $ \(validator, optTrace) -> do
@@ -592,17 +595,16 @@ runOptimiseBlueprint inp outp ofmt mcert certifierOutput sopts eopts
 optimiseProgram
   :: forall m name a
    . (UPLC.HasUnique name UPLC.TermUnique, Monad m, Ord name, Typeable name)
-  => UPLC.OptimizeOpts name a
+  => BuiltinSemanticsVariant PLC.DefaultFun
+  -> UPLC.OptimizeOpts name a
   -> UPLC.Program name UPLC.DefaultUni UPLC.DefaultFun a
   -> m
        ( UPLC.Program name UPLC.DefaultUni UPLC.DefaultFun a
        , UPLC.OptimizerTrace name UPLC.DefaultUni UPLC.DefaultFun a
        )
-optimiseProgram opts prog = PLC.runQuoteT $ do
+optimiseProgram variant opts prog = PLC.runQuoteT $ do
   renamed <- PLC.rename prog
-  let defaultBuiltinSemanticsVariant :: BuiltinSemanticsVariant PLC.DefaultFun
-      defaultBuiltinSemanticsVariant = def
-  UPLC.optimizeProgramWithTrace opts defaultBuiltinSemanticsVariant renamed
+  UPLC.optimizeProgramWithTrace opts variant renamed
 
 execCertifier
   :: UPLC.OptimizerTrace UPLC.Name UPLC.DefaultUni UPLC.DefaultFun a
@@ -1013,7 +1015,7 @@ main = do
     Dbg opts -> runDbg opts
     Example opts -> runUplcPrintExample opts
     Lint inp fmt -> runLint inp fmt
-    Optimise opts -> runOptimisations opts
+    Optimise opts variant -> runOptimisations opts variant
     Print opts -> runPrint @UplcProg opts
     Convert opts -> runConvert @UplcProg opts
     DumpModel opts -> runDumpModel opts

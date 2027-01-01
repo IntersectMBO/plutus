@@ -5,6 +5,7 @@ module Main (main) where
 
 import PlutusConformance.CekEvaluator (mkCekEvaluator)
 import PlutusConformance.Common (UplcEvaluator, runUplcEvalTests)
+import PlutusCore.Default (BuiltinSemanticsVariant (DefaultFunSemanticsVariantG))
 import UntypedPlutusCore.Evaluation.Machine.SteppableCek (runCekNoEmit)
 
 {-| A list of evaluation tests which are currently expected to fail.  Once a fix
@@ -25,7 +26,7 @@ failingBudgetTests = []
 
 -- | The `evaluator` for the steppable-version of the CEK machine.
 evalSteppableUplcProg :: UplcEvaluator
-evalSteppableUplcProg = mkCekEvaluator runCekNoEmit
+evalSteppableUplcProg = mkCekEvaluator DefaultFunSemanticsVariantG runCekNoEmit
 
 main :: IO ()
 main =

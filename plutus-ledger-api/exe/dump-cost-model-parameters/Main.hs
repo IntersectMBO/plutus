@@ -72,6 +72,7 @@ infoFor =
         PlutusV2 -> (PLC.DefaultFunSemanticsVariantF, paramNames @V2.ParamName)
         PlutusV3 -> (PLC.DefaultFunSemanticsVariantG, paramNames @V3.ParamName)
         PlutusV4 -> (PLC.DefaultFunSemanticsVariantG, paramNames @V4.ParamName)
+        PlutusV5 -> (PLC.DefaultFunSemanticsVariantH, paramNames @V4.ParamName)
 
 -- Return the current cost model parameters for a given LL version in the form
 -- of a list of (name, value) pairs ordered by name according to the relevant

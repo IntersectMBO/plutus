@@ -8,11 +8,14 @@ module Spec.V4.Encoding (tests) where
 
 import Data.List (nub)
 import Data.Map qualified as Map
+import PlutusCore.Builtin (BuiltinResult (..))
+import PlutusCore.Value qualified as CoreValue
 import PlutusLedgerApi.Data.V4 qualified as DataV4
 import PlutusLedgerApi.V3 qualified as V3
 import PlutusLedgerApi.V3.Data.MintValue qualified as DataMintValue
 import PlutusLedgerApi.V3.MintValue qualified as MintValue
 import PlutusLedgerApi.V4 qualified as V4
+import PlutusLedgerApi.V5 qualified as V5
 import PlutusTx qualified
 import PlutusTx.AssocMap qualified as AssocMap
 import PlutusTx.Blueprint.Definition
@@ -154,6 +157,15 @@ tests =
         , encodingTest "simplified top transaction info" simplified dataSimplified (V4.List simplifiedFields)
         , encodingTest "top transaction info" topInfo dataTopInfo (V4.List topInfoFields)
         , encodingTest "script context" context dataContext (V4.List contextFields)
+        , testCase "V5 inputs, reference inputs, outputs and mint use native values" $ do
+            let wide = 2 ^ (63 :: Int)
+                nativeOut = V4.List [addressData, native 6, V4.Constr 2 [datumData], justData scriptHashData]
+                nativeInput index = V4.List [V4.List [V4.B "transaction", V4.I index], nativeOut]
+                info = V4.List (txInfoFieldsWith nativeInput nativeOut (native wide))
+                summary = V4.List (simplifiedFieldsWith nativeInput nativeOut (native wide) (native (negate wide)))
+            (PlutusTx.toData <$> PlutusTx.fromData @V5.TxInfo info) @?= Just info
+            (PlutusTx.toData <$> PlutusTx.fromData @V5.TopTxInfoSimplified summary) @?= Just summary
+            PlutusTx.fromData @V5.TxInfo (V4.List txInfoFields) @?= Nothing
         , testCase "context products reject legacy constructors" $ do
             assertProduct txInfo txInfoFields
             assertProduct simplified simplifiedFields
@@ -527,6 +539,9 @@ tests =
     dataToken = DataV4.TokenName "token"
     value = V4.singleton currency token 6
     dataValue = DataV4.singleton dataCurrency dataToken 6
+    native amount = case CoreValue.unValueData (assetMapData amount) of
+      BuiltinSuccess value' -> V4.V value'
+      _ -> error "invalid test value"
     assetMapData amount = V4.Map [(V4.B "currency", V4.Map [(V4.B "token", V4.I amount)])]
     mintValue amount = MintValue.UnsafeMintValue (AssocMap.singleton currency (AssocMap.singleton token amount))
     dataMintValue amount =
@@ -611,13 +626,14 @@ tests =
         , DataV4.txInfoCurrentTreasuryAmount = Just (DataV4.Lovelace 18)
         , DataV4.txInfoTreasuryDonation = DataV4.Lovelace 19
         }
-    txInfoFields =
+    txInfoFields = txInfoFieldsWith inputData outputData (assetMapData 11)
+    txInfoFieldsWith inputField outputField mintField =
       [ V4.B "transaction"
       , justData (V4.I 3)
-      , V4.List [inputData 2]
-      , V4.List [inputData 3]
-      , V4.List [outputData]
-      , assetMapData 11
+      , V4.List [inputField 2]
+      , V4.List [inputField 3]
+      , V4.List [outputField]
+      , mintField
       , V4.List [certificateData]
       , credentialAmountData 8
       , credentialAmountData 9
@@ -674,13 +690,14 @@ tests =
         , DataV4.ttisCurrentTreasuryAmount = Just (DataV4.Lovelace 18)
         , DataV4.ttisTreasuryDonations = DataV4.Lovelace 19
         }
-    simplifiedFields =
+    simplifiedFields = simplifiedFieldsWith inputData outputData (assetMapData 12) (assetMapData (-13))
+    simplifiedFieldsWith inputField outputField mints burns =
       [ V4.List [V4.B "transaction"]
-      , V4.List [inputData 2]
-      , V4.List [inputData 3]
-      , V4.List [outputData]
-      , assetMapData 12
-      , assetMapData (-13)
+      , V4.List [inputField 2]
+      , V4.List [inputField 3]
+      , V4.List [outputField]
+      , mints
+      , burns
       , V4.List [certificateData]
       , credentialAmountData 8
       , credentialAmountData 9

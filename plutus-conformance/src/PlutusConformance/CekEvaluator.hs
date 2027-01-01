@@ -8,7 +8,8 @@ import PlutusConformance.Common
   , UplcEvaluator (..)
   )
 import PlutusCore.Default
-  ( DefaultFun
+  ( BuiltinSemanticsVariant
+  , DefaultFun
   , DefaultUni
   )
 import PlutusCore.Evaluation.Machine.MachineParameters qualified as UPLC
@@ -17,7 +18,6 @@ import PlutusCore.Evaluation.Machine.MachineParameters.Default
   )
 import PlutusCore.Name.Unique (Name)
 import PlutusLedgerApi.Common (defaultCaserBuiltinFor, newestPV)
-import PlutusPrelude (def)
 import UntypedPlutusCore qualified as UPLC
 import UntypedPlutusCore.Evaluation.Machine.Cek
   ( CekEvaluationException
@@ -36,7 +36,8 @@ this type (the latter's haddock says it "provides the same interface to the
 original CEK machine") so this is shared between the `haskell-conformance` and
 `haskell-steppable-conformance` test suites rather than being duplicated. -}
 mkCekEvaluator
-  :: ( UPLC.MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ())
+  :: BuiltinSemanticsVariant DefaultFun
+  -> ( UPLC.MachineParameters CekMachineCosts DefaultFun (CekValue DefaultUni DefaultFun ())
        -> ExBudgetMode CountingSt DefaultUni DefaultFun
        -> UPLC.Term Name DefaultUni DefaultFun ()
        -> ( Either (CekEvaluationException Name DefaultUni DefaultFun) (UPLC.Term Name DefaultUni DefaultFun ())
@@ -44,11 +45,11 @@ mkCekEvaluator
           )
      )
   -> UplcEvaluator
-mkCekEvaluator runCekNoEmit = UplcEvaluatorWithCosting $ \modelParams (UPLC.Program a v t) ->
-  case mkMachineVariantParametersFor [def] modelParams of
+mkCekEvaluator variant runCekNoEmit = UplcEvaluatorWithCosting $ \modelParams (UPLC.Program a v t) ->
+  case mkMachineVariantParametersFor [variant] modelParams of
     Left _ -> BadMachineParameters
     Right machParamsList ->
-      case lookup def machParamsList of
+      case lookup variant machParamsList of
         Nothing -> BadMachineParameters
         Just p ->
           let params = UPLC.MachineParameters (defaultCaserBuiltinFor newestPV v) p

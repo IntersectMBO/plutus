@@ -41,6 +41,7 @@ module PlutusCore.Default.Universe
   , pattern DefaultUniPair
   , defaultUniSize
   , decodeDefaultUniValue
+  , decodeDefaultUniValueWithValues
   , noMoreTypeFunctions
   , caseBuiltinDefault
   , caseBuiltinNoData
@@ -49,6 +50,7 @@ module PlutusCore.Default.Universe
 
 import PlutusPrelude
 
+import Codec.Extras.FlatViaSerialise (FlatViaSerialise (..))
 import PlutusCore.Builtin
 import PlutusCore.Core.Type (Type (..))
 import PlutusCore.Crypto.BLS12_381.G1 qualified as BLS12_381.G1
@@ -166,10 +168,17 @@ defaultUniSize = \case
 
 -- | Build a Flat decoder from the parsed type, sharing all-unit subtrees across values.
 decodeDefaultUniValue :: DefaultUni (Esc a) -> Get a
-decodeDefaultUniValue uni = unLift (compile uni)
+decodeDefaultUniValue = decodeDefaultUniValueWithData (unFlatViaSerialise <$> decode)
+
+decodeDefaultUniValueWithValues :: DefaultUni (Esc a) -> Get a
+decodeDefaultUniValueWithValues = decodeDefaultUniValueWithData decode
+
+decodeDefaultUniValueWithData :: Get Data -> DefaultUni (Esc a) -> Get a
+decodeDefaultUniValueWithData decodeData uni = unLift (compile uni)
   where
     compile :: DefaultUni (Esc a) -> Lift Get a
     compile DefaultUniUnit = pure ()
+    compile DefaultUniData = Other decodeData
     compile (DefaultUniPair a b) =
       case (compile a, compile b) of
         -- Deserialiser behave identically without this pattern; however, having this pattern

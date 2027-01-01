@@ -15,7 +15,7 @@ instance PlutusTx.IsData.Class.FromData Plugin.Data.Spec.MyMonoRecord where
                   (PlutusTx.IsData.Class.fromBuiltinData -> (GHC.Internal.Maybe.Just
                     consArg_0)))) ))) = GHC.Internal.Maybe.Just (Plugin.Data.Spec.MyMonoRecord
                     consArg_0 consArg_0)
-               _ = GHC.Internal.Maybe.Nothing} in PlutusTx.Builtins.matchData' d_0
+               _ = GHC.Internal.Maybe.Nothing} in PlutusTx.IsData.Match.matchDataMaybe d_0
       (GHC.Internal.Base.const GHC.Internal.Base.$ (GHC.Internal.Base.const
           GHC.Internal.Maybe.Nothing))
       (GHC.Internal.Base.const GHC.Internal.Maybe.Nothing)

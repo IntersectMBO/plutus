@@ -99,6 +99,7 @@ data PlutusLedgerLanguage
     PlutusV3
   | -- | introduced in Dijkstra HF
     PlutusV4
+  | PlutusV5
   deriving stock (Eq, Ord, Show, Generic, Enum, Bounded)
   deriving anyclass (NFData, NoThunks, Serialise)
 
@@ -112,6 +113,7 @@ ledgerLanguageIntroducedIn = \case
   PlutusV2 -> vasilPV
   PlutusV3 -> changPV
   PlutusV4 -> dijkstraPV
+  PlutusV5 -> futurePV
 
 {-| Which Plutus language versions are available in the given
 'MajorProtocolVersion'?  See Note [New builtins/language versions and protocol
@@ -347,6 +349,7 @@ builtinsIntroducedIn =
           , Set.fromList (batch1 ++ batch2 ++ batch3 ++ batch4 ++ batch5 ++ batch6 ++ batch7)
           )
         ]
+    PlutusV5 -> Map.singleton futurePV (builtinsAvailableIn PlutusV4 dijkstraPV)
 
 {-| Return a set containing the builtins which are available in a given LL in a
 given PV.  All builtins are available in all LLs from `vanRossemPV` onwards. -}
@@ -381,6 +384,7 @@ plcVersionsIntroducedIn =
       Map.fromList
         [ (dijkstraPV, Set.fromList [plcVersion100, plcVersion110, plcVersion120])
         ]
+    PlutusV5 -> Map.singleton futurePV (plcVersionsAvailableIn PlutusV4 dijkstraPV)
 
 {-| Which Plutus Core language versions are available in the given 'PlutusLedgerLanguage'
 and 'MajorProtocolVersion'? -}

@@ -16,6 +16,7 @@ import PlutusExecutables.Conformance.Info
 
 import PlutusConformance.CekEvaluator (mkCekEvaluator)
 import PlutusConformance.Common (Format (..), discoverTests)
+import PlutusCore.Default (BuiltinSemanticsVariant (DefaultFunSemanticsVariantG))
 import PlutusCore.Evaluation.Machine.ExBudgetingDefaults (defaultCostModelParamsForTesting)
 import UntypedPlutusCore.Evaluation.Machine.Cek (runCekNoEmit)
 
@@ -45,7 +46,7 @@ main = withGeneratedTests $ \dir -> do
     ioError . userError $
       "expected at least 20 generated programs, found " <> show programs
   checkInfo dir
-  let evaluator = mkCekEvaluator runCekNoEmit
+  let evaluator = mkCekEvaluator DefaultFunSemanticsVariantG runCekNoEmit
       params = fromJust defaultCostModelParamsForTesting
       noneExpected _ = False
   textualTree <- discoverTests Textual evaluator params noneExpected noneExpected dir
