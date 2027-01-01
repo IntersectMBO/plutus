@@ -46,9 +46,7 @@ runBenchmarks benchmarker = do
     rolePayoutBench =
       fmap (uncurriedBench . mkBenchmarkable benchmarker rolePayoutValidator) rolePayoutMBench
 
-  -- Run each benchmark for 5 secs by default. This benchmark runs on the
-  -- longitudinal benchmarking flow so we don't want to set it higher by
-  -- default. One can change this with -L or --timeout when running locally.
+  -- Run each benchmark for 5 seconds by default. Override with -L or --timeout.
   config <- getConfig 5.0
   defaultMainWith
     config
