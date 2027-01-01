@@ -26,9 +26,9 @@ import Data.Data qualified
 import Data.Hashable
 import Data.Text.Encoding qualified as Text
 import Data.Word (Word64)
-import GHC.Exts (int2Word#, noinline, (+#))
+import GHC.Exts (int2Word#, (+#))
 import GHC.Generics
-import GHC.Num (Integer (..), integerComplement)
+import GHC.Num (Integer (IS))
 import NoThunks.Class
 import Prettyprinter
 import Prelude
@@ -164,8 +164,8 @@ Again, we need to write some manual encoders/decoders.
 encodeData :: Data -> Encoding
 encodeData = \case
   -- See Note [CBOR alternative tags]
-  Constr i ds | 0 <= i && i < 7 -> CBOR.encodeTag (121 + fromIntegral i) <> encodeList ds
-  Constr i ds | 7 <= i && i < 128 -> CBOR.encodeTag (1280 + (fromIntegral i - 7)) <> encodeList ds
+  Constr i ds | 0 <= i && i < 7 -> CBOR.encodeTag (fromIntegral (121 + i)) <> encode ds
+  Constr i ds | 7 <= i && i < 128 -> CBOR.encodeTag (fromIntegral (1280 + (i - 7))) <> encode ds
   Constr i ds
     | otherwise ->
         let tagEncoding =
@@ -175,51 +175,29 @@ encodeData = \case
                 -- we insist on a 'Word64' when we deserialise.
                 -- So this is really a "soft" failure, without using 'error' or something.
                 else CBOR.encodeInteger i
-         in CBOR.encodeTag 102 <> CBOR.encodeListLen 2 <> tagEncoding <> encodeList ds
+         in CBOR.encodeTag 102 <> CBOR.encodeListLen 2 <> tagEncoding <> encode ds
   Map es ->
     CBOR.encodeMapLen (fromIntegral $ length es)
-      <> encodeEntries es
-  List ds -> encodeList ds
+      <> mconcat [encode t <> encode t' | (t, t') <- es]
+  List ds -> encode ds
   I i -> encodeInteger i
   B b -> encodeBs b
 
--- | The same encoding as that of the 'Serialise' instance of lists.
-encodeList :: [Data] -> Encoding
-encodeList [] = CBOR.encodeListLen 0
-encodeList ds = CBOR.encodeListLenIndef <> encodeElements ds
-  where
-    encodeElements [] = CBOR.encodeBreak
-    encodeElements (x : xs) = encodeData x <> encodeElements xs
-
--- | Encode the entries of a map, without the header.
-encodeEntries :: [(Data, Data)] -> Encoding
-encodeEntries [] = mempty
-encodeEntries ((k, v) : es) = encodeData k <> encodeData v <> encodeEntries es
-
 -- Logic for choosing encoding borrowed from Codec.CBOR.Write
-
 -- | Given an integer, create a 'CBOR.Term' that encodes it, following our size restrictions.
 encodeInteger :: Integer -> Encoding
-encodeInteger i = case i of
-  -- It's less than 64 bytes for sure, so we can just send it off as a normal integer for cborg to
-  -- deal with.
-  IS _ -> CBOR.encodeInteger i
-  -- Otherwise, if it doesn't fit in a Word64, it would be encoded as a bignum anyway, so we
-  -- manually do the bignum encoding with a bytestring inside, and since we use bsToTerm, that
-  -- bytestring will get chunked up if it's too big.
-  -- See Note [Evading the 64-byte limit]
-  IP _
-    | i <= maxWord -> CBOR.encodeInteger i
-    | otherwise -> CBOR.encodeTag 2 <> encodeBs (noinline integerToBytesBE i)
-  IN _
-    | n <= maxWord -> CBOR.encodeInteger i
-    | otherwise -> CBOR.encodeTag 3 <> encodeBs (noinline integerToBytesBE n)
-    where
-      n = integerComplement i
-
-maxWord :: Integer
-maxWord = toInteger (maxBound :: Word64)
-{-# NOINLINE maxWord #-}
+-- If it fits in a Word64, then it's less than 64 bytes for sure, and we can just send it off
+-- as a normal integer for cborg to deal with
+encodeInteger i
+  | i >= 0, i <= fromIntegral (maxBound :: Word64) = CBOR.encodeInteger i
+  | i < 0, i >= -1 - fromIntegral (maxBound :: Word64) = CBOR.encodeInteger i
+-- Otherwise, it would be encoded as a bignum anyway, so we manually do the bignum
+-- encoding with a bytestring inside, and since we use bsToTerm, that bytestring will
+-- get chunked up if it's too big.
+-- See Note [Evading the 64-byte limit]
+encodeInteger i
+  | i >= 0 = CBOR.encodeTag 2 <> encodeBs (integerToBytesBE i)
+  | otherwise = CBOR.encodeTag 3 <> encodeBs (integerToBytesBE (-1 - i))
 
 -- | Given an bytestring, create a 'CBOR.Term' that encodes it, following our size restrictions.
 encodeBs :: BS.ByteString -> Encoding
@@ -227,15 +205,15 @@ encodeBs b | BS.length b <= 64 = CBOR.encodeBytes b
 -- It's a bit tricky to get cborg to emit an indefinite-length bytestring with chunks that we
 -- control, so we encode it manually
 -- See Note [Evading the 64-byte limit]
-encodeBs b = CBOR.encodeBytesIndef <> encodeChunks b <> CBOR.encodeBreak
+encodeBs b = CBOR.encodeBytesIndef <> foldMap encode (to64ByteChunks b) <> CBOR.encodeBreak
 
--- | Encode a 'BS.ByteString' as a sequence of <=64 byte chunks.
-encodeChunks :: BS.ByteString -> Encoding
-encodeChunks b
+-- | Turns a 'BS.ByteString' into a list of <=64 byte chunks.
+to64ByteChunks :: BS.ByteString -> [BS.ByteString]
+to64ByteChunks b
   | BS.length b > 64 =
       let (chunk, rest) = BS.splitAt 64 b
-       in CBOR.encodeBytes chunk <> encodeChunks rest
-encodeChunks b = CBOR.encodeBytes b
+       in chunk : to64ByteChunks rest
+to64ByteChunks b = [b]
 
 {- Note [Definite and indefinite forms of CBOR]
 CBOR is annoying and you can have both definite (with a fixed length) and indefinite lists, maps,
@@ -275,7 +253,11 @@ them as possible for each node:
   allocations.
 -}
 
--- | Turn a CBOR Term into Data if possible.
+{-| Turn a CBOR Term into Data if possible.
+
+"PlutusCore.Data.Decode" has a second decoder, which must accept the same bytes and return the same
+values. Any change to what this one accepts or returns has to be made there as well, see
+Note [Parsing Data directly] in that module. The tests in @Data.Agreement@ compare the two. -}
 decodeData :: Decoder s Data
 decodeData = CBOR.peekTokenType >>= notInlined
   where

@@ -438,6 +438,8 @@ test-suite plutus-core-test
     CostModelInterface.Spec
     CostModelJSON.Spec
     CostModelSafety.Spec
+    Data.Agreement
+    Data.Reference
     Data.Spec
     Evaluation.Machines
     Evaluation.Spec
@@ -476,6 +478,7 @@ test-suite plutus-core-test
     , QuickCheck
     , safe
     , serialise
+    , tagged
     , tasty
     , tasty-golden
     , tasty-hedgehog

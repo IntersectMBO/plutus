@@ -1,4 +1,5 @@
 {-# LANGUAGE BangPatterns #-}
+{-# LANGUAGE CPP #-}
 {-# LANGUAGE LambdaCase #-}
 {-# LANGUAGE MagicHash #-}
 {-# LANGUAGE MultiWayIf #-}
@@ -14,6 +15,16 @@ module PlutusCore.Data.Decode
   , decodeDataPrefix
   ) where
 
+#include "MachDeps.h"
+
+#if WORD_SIZE_IN_BITS < 64
+import PlutusCore.Data (Data (..), decodeData)
+
+import Codec.CBOR.Read (deserialiseFromBytes)
+import Data.ByteString (ByteString)
+import Data.ByteString qualified as BS
+import Data.ByteString.Lazy qualified as BSL
+#else
 import PlutusCore.Data (Data (..))
 
 import Codec.CBOR.Magic
@@ -23,7 +34,6 @@ import Codec.CBOR.Magic
   , grabWord8
   , uintegerFromBytes
   )
-import Data.Bits (finiteBitSize)
 import Data.ByteString (ByteString)
 import Data.ByteString qualified as BS
 import Data.ByteString.Internal qualified as BSI
@@ -36,6 +46,7 @@ import Foreign.Storable (pokeByteOff)
 import GHC.Exts
 import GHC.ForeignPtr (ForeignPtr (..), ForeignPtrContents)
 import GHC.Num (Integer (IS), integerComplement)
+#endif
 
 {- Note [Parsing Data directly]
 The ordinary decoder of 'Data' runs on cborg's 'Codec.CBOR.Decoding.Decoder', which allocates a
@@ -45,10 +56,11 @@ which is what 'decodeDataFull' and 'decodeDataPrefix' do.
 
 There is one definition of what a valid 'Data' object is, and it is the ordinary decoder. This
 parser must accept exactly the same bytes and return the same value for them. In particular, any
-change to the ordinary decoder has to be made here as well. Rejecting too much would only cost
-time, provided that the caller goes on to use the ordinary decoder, which it has to do anyway for
-getting an error message. Accepting too much or returning a different value wouldn't be noticed by
-anyone but the tests.
+change to the ordinary decoder has to be made here as well. Callers may rely on 'Nothing' meaning
+that the ordinary decoder fails too. They only need that one for getting an error message.
+
+The parser needs 64-bit words. On other platforms the same functions run the ordinary decoder
+instead, which is decided at compile time.
 
 The parsers take the 'Input', the initial byte of the data item or the number of elements, if the
 caller knows that already, and the current position. They return the position after what they have
@@ -96,9 +108,8 @@ Looking for repetitions costs more than it saves if there are none or if they ar
 items that don't repeat at least 8 times, the rest is parsed in the ordinary way.
 -}
 
-{-| Decode all of the given bytes as a single 'Data' object. Returns 'Nothing' if there is anything
-after the object, if the ordinary decoder would fail, and also on platforms without 64-bit words, so
-the caller has to use the ordinary decoder in this case. See Note [Parsing Data directly]. -}
+{-| Decode all of the given bytes as a single 'Data' object. Returns 'Nothing' if the ordinary
+decoder would fail or if there is anything after the object. See Note [Parsing Data directly]. -}
 decodeDataFull :: ByteString -> Maybe Data
 decodeDataFull bytes = decodeDataWith (== BS.length bytes) bytes
 {-# INLINE decodeDataFull #-}
@@ -111,10 +122,14 @@ decodeDataPrefix = decodeDataWith (const True)
 {-| Parse the 'Data' object that the given bytes start with, provided that its size in bytes is
 accepted by the given function. -}
 decodeDataWith :: (Int -> Bool) -> ByteString -> Maybe Data
+#if WORD_SIZE_IN_BITS < 64
+decodeDataWith acceptsSize bytes =
+  case deserialiseFromBytes decodeData $ BSL.fromStrict bytes of
+    Right (rest, d)
+      | acceptsSize (BS.length bytes - fromIntegral (BSL.length rest)) -> Just d
+    _ -> Nothing
+#else
 decodeDataWith acceptsSize (BSI.BS fp@(ForeignPtr p c) (I# n))
-  -- The code below needs 64-bit words. 'Nothing' is always safe, since callers then use
-  -- 'decodeData'.
-  | finiteBitSize (0 :: Word) < 64 = Nothing
   | env <- Input (plusAddr# p n) c =
       BSI.accursedUnutterablePerformIO $ BSI.unsafeWithForeignPtr fp $ \_ ->
         case parseStart env p of
@@ -856,3 +871,4 @@ smallObjects = createSmallArray 768 (I 0) $ \objects -> do
     !allBytes = BSI.unsafeCreate 256 $ \p ->
       for_ [0 .. 255] $ \b -> pokeByteOff p b (fromIntegral b :: Word8)
 {-# NOINLINE smallObjects #-}
+#endif
