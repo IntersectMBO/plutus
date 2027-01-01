@@ -30,11 +30,26 @@ import Hedgehog qualified as H
 numSamples :: Int
 numSamples = 150
 
+-- Sizes for CByteString inputs, evenly spaced across the full range of valid
+-- CByteString sizes (0 to 65536 bytes).  The sizes are measured in 64-bit
+-- words (the length in bytes is eight times the size).
 sampleSizes :: [Int]
-sampleSizes = [1 .. numSamples]
+sampleSizes = evenlySpacedByteStringSizes numSamples
 
--- Smallish bytestring inputs: 150 entries.  Note that the length of a
--- bytestring is eight times the size.
+-- As 'sampleSizes', but for builtins such as @readBit@ which require a
+-- non-empty bytestring in order to have a valid argument.
+nonEmptySampleSizes :: [Int]
+nonEmptySampleSizes = evenlySpacedNonEmptyByteStringSizes numSamples
+
+-- Sizes for the IntegerToByteString benchmark.  Its output is limited to 8192
+-- bytes (1024 words), so we must not use 'sampleSizes' here (which now goes up
+-- to 65536 bytes).  These sizes are also well within the CInteger bound.
+integerToByteStringSizes :: [Int]
+integerToByteStringSizes = [1 .. numSamples]
+
+-- Bytestring inputs: 150 entries evenly spaced across the full range of valid
+-- CByteString sizes (0 to 65536 bytes).  Note that the length of a bytestring
+-- is eight times the size.
 makeSample :: H.Seed -> [BS.ByteString]
 makeSample seed = makeSizedByteStrings seed sampleSizes
 
@@ -53,8 +68,10 @@ memoryUsageAsNumBytes = (8 *) . fromSatInt . sumCostStream . flattenCostRose . m
    `byteStringToInteger` conversions are very similar, with big-endian
    conversion perhaps taking a fraction longer.  We just generate a costing
    function for big-endian conversion and use that for the little-endian
-   conversion as well.  A quadratic function fitted to inputs of size up to 150
-   gives a good fit and extrapolates well to larger inputs. -}
+   conversion as well.  The benchmark spans the full range of valid CByteString
+   input sizes (0 to 65536 bytes).  The largest outputs can exceed the CInteger
+   bound, but ByteStringToInteger returns an unbounded Integer, so this is
+   allowed. -}
 benchByteStringToInteger :: Benchmark
 benchByteStringToInteger =
   createTwoTermBuiltinBenchElementwise ByteStringToInteger [] $
@@ -77,7 +94,7 @@ benchByteStringToInteger =
 benchIntegerToByteString :: Benchmark
 benchIntegerToByteString =
   let b = IntegerToByteString
-      inputs = fmap repunitOfSize sampleSizes
+      inputs = fmap repunitOfSize integerToByteStringSizes
       -- The minimum width of bytestring needed to fit the inputs into.
       widthsInBytes = fmap (fromIntegral . memoryUsageAsNumBytes) inputs
    in createThreeTermBuiltinBenchElementwiseWithWrappers
@@ -108,7 +125,7 @@ those.
 -}
 benchAndByteString :: Benchmark
 benchAndByteString =
-  let inputSizes = fmap (20 *) [1 .. 25] -- 20..400: 625 cases, which should take an hour or so.
+  let inputSizes = evenlySpacedByteStringSizes 25 -- 0..65536 bytes: 625 cases.
       xs = makeSizedByteStrings seedA inputSizes
       ys = makeSizedByteStrings seedB inputSizes
    in createTwoTermBuiltinBenchWithFlag AndByteString [] True xs ys
@@ -127,7 +144,7 @@ benchComplementByteString =
 the bit to be read. -}
 benchReadBit :: Benchmark
 benchReadBit =
-  let xs = makeSample seedA
+  let xs = makeSizedByteStrings seedA nonEmptySampleSizes
    in createTwoTermBuiltinBenchElementwise ReadBit [] $ pairWith topBitIndex xs
 
 {- The `writeBits` function takes a bytestring, a list of positions to write to,
@@ -208,13 +225,13 @@ benchRotateBytestring =
         []
         inputs
 
-{- For `countSetBits`, the time taken is linear in the length.  A model based on
-   small input sizes (up to 1280 bytes) extrapolates well to results for large
-   inputs (up to 12800 bytes).  Counting the bits in an all-0xFF bytestring may
-   take 1% or so longer than for an all-0x00 bytestring. -}
+{- For `countSetBits`, the time taken is linear in the length.  The benchmark
+   spans the full range of valid CByteString sizes (0 to 65536 bytes).
+   Counting the bits in an all-0xFF bytestring may take 1% or so longer than
+   for an all-0x00 bytestring. -}
 benchCountSetBits :: Benchmark
 benchCountSetBits =
-  let xs = fmap (\n -> BS.replicate (8 * n) 0xFF) sampleSizes -- length 8, 16, ..., 1200
+  let xs = fmap (\n -> BS.replicate (8 * n) 0xFF) sampleSizes -- length 0, 8, ..., 65536
    in createOneTermBuiltinBench CountSetBits [] xs
 
 {- For `findFirstSetBits` the time taken is pretty much linear in the length, with
@@ -223,11 +240,14 @@ benchCountSetBits =
    use 0x8000...00 just to avoid the all-zeros case in case someone attempts to
    optimise for that case at some time in the future.  For small data the worst
    case takes up to 8% longer than the best case (0x00..01) and for large data
-   it can take up to 40% longer. A model based on small input sizes extrapolates
-   well to results for large inputs. -}
+   it can take up to 40% longer.  The benchmark spans the full range of valid
+   CByteString sizes (0 to 65536 bytes). -}
 benchFindFirstSetBit :: Benchmark
 benchFindFirstSetBit =
-  let xs = fmap (\n -> BS.cons 0x80 (BS.replicate (8 * n - 1) 0x00)) sampleSizes
+  let mkInput n
+        | n == 0 = BS.empty
+        | otherwise = BS.cons 0x80 (BS.replicate (8 * n - 1) 0x00)
+      xs = fmap mkInput sampleSizes
    in createOneTermBuiltinBench FindFirstSetBit [] xs
 
 makeBenchmarks :: [Benchmark]

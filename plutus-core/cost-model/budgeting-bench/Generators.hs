@@ -2,6 +2,7 @@
 module Generators where
 
 import PlutusCore.Data
+import PlutusCore.Default (maxBoundByteString)
 import PlutusCore.Evaluation.Machine.CostStream (sumCostStream)
 import PlutusCore.Evaluation.Machine.ExMemoryUsage
   ( ExMemoryUsage (..)
@@ -77,6 +78,35 @@ makeSizedIntegers g (n : ns) =
 -- in 64-bit words we have to create a bytestring containing 8*n bytes.
 makeSizedByteString :: H.Seed -> Int -> ByteString
 makeSizedByteString seed n = genSample seed (G.bytes (R.singleton (8 * n)))
+
+{-| The maximum size of a 'CByteString', measured in 64-bit words (the unit
+used by 'makeSizedByteString' and 'makeSizedByteStrings'). -}
+maxByteStringSizeInWords :: Int
+maxByteStringSizeInWords = maxBoundByteString `div` 8
+
+{-| A list of @n@ sizes, measured in 64-bit words, evenly spaced from 0 to
+the maximum size of a 'CByteString' (inclusive).  These are suitable for
+passing to 'makeSizedByteStrings'. -}
+evenlySpacedByteStringSizes :: Int -> [Int]
+evenlySpacedByteStringSizes n
+  | n <= 0 = []
+  | n == 1 = [0]
+  | otherwise =
+      [ maxByteStringSizeInWords * i `div` (n - 1)
+      | i <- [0 .. n - 1]
+      ]
+
+{-| Like 'evenlySpacedByteStringSizes', but omits empty bytestrings.  This is
+for builtins such as @readBit@ which require a non-empty input in order to
+have a valid index. -}
+evenlySpacedNonEmptyByteStringSizes :: Int -> [Int]
+evenlySpacedNonEmptyByteStringSizes n
+  | n <= 0 = []
+  | n == 1 = [1]
+  | otherwise =
+      [ 1 + (maxByteStringSizeInWords - 1) * i `div` (n - 1)
+      | i <- [0 .. n - 1]
+      ]
 
 -- | Infinite stream of independent seeds derived from a root seed.
 splitSeeds :: H.Seed -> [H.Seed]

@@ -123,6 +123,13 @@ average number of bytes per character is 3/2).
 oneArgumentSizes :: [Integer]
 oneArgumentSizes = [0, 100 .. 10000] -- 101 entries
 
+-- Sizes for DecodeUtf8 inputs, evenly spaced across the full range of valid
+-- CByteString sizes.  makeSizedUtf8ByteString n generates at most 8*n bytes,
+-- so n <= maxBoundByteString `div` 8 keeps the encoded inputs within the
+-- CByteString bound.
+utf8ByteStringSizes :: [Integer]
+utf8ByteStringSizes = fmap fromIntegral $ evenlySpacedByteStringSizes 101
+
 twoArgumentSizes :: [Integer]
 twoArgumentSizes = [0, 250 .. 5000] -- 21 entries
 
@@ -131,7 +138,7 @@ twoArgumentSizes = [0, 250 .. 5000] -- 21 entries
    data produced by G.utf8 (see above). -}
 benchOneUtf8ByteString :: DefaultFun -> Benchmark
 benchOneUtf8ByteString name =
-  createOneTermBuiltinBench name [] $ makeSizedUtf8ByteStrings seedA oneArgumentSizes
+  createOneTermBuiltinBench name [] $ makeSizedUtf8ByteStrings seedA utf8ByteStringSizes
 
 benchOneTextString :: DefaultFun -> Benchmark
 benchOneTextString name =

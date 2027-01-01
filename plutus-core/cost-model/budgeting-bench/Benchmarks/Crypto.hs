@@ -39,16 +39,14 @@ import System.Random (StdGen)
 numSamples :: Int
 numSamples = 50
 
+-- Bytestring inputs for the hashing and signature-verification benchmarks,
+-- evenly spaced across the full range of valid CByteString sizes (0 to 65536
+-- bytes).
 byteStringSizes :: [Int]
-byteStringSizes = fmap (200 *) [0 .. numSamples - 1]
+byteStringSizes = evenlySpacedByteStringSizes numSamples
 
 mediumByteStrings :: H.Seed -> [ByteString]
 mediumByteStrings seed = makeSizedByteStrings seed byteStringSizes
-
-bigByteStrings :: H.Seed -> [ByteString]
-bigByteStrings seed = makeSizedByteStrings seed (fmap (10 *) byteStringSizes)
-
--- Up to  784,000 bytes.
 
 ---------------- Signature verification ----------------
 
@@ -92,7 +90,7 @@ mkDsignBmInputs toMsg msgSize =
     -- it's not big enough; 128 is big enough for everything here though.
     messages =
       case msgSize of
-        Arbitrary -> bigByteStrings seedA
+        Arbitrary -> mediumByteStrings seedA
         Fixed n -> listOfByteStringsOfLength numSamples n
     mkOneInput (seed, msg) =
       let signKey = genKeyDSIGN @v $ mkSeedFromBytes seed -- Signing key (private)
@@ -144,6 +142,11 @@ byteStringsA = take 100 byteStrings
 
 byteStringsB :: [ByteString]
 byteStringsB = take 100 (drop 100 byteStrings)
+
+-- Inputs for the hashToGroup benchmarks, evenly spaced across the full range
+-- of valid CByteString sizes (0 to 65536 bytes).
+hashToGroupInputs :: [ByteString]
+hashToGroupInputs = makeSizedByteStrings seedA $ evenlySpacedByteStringSizes 100
 
 -- Random elements in G1
 
@@ -225,7 +228,7 @@ benchBls12_381_G1_equal =
 benchBls12_381_G1_hashToGroup :: Benchmark
 benchBls12_381_G1_hashToGroup =
   let name = Bls12_381_G1_hashToGroup
-      inputs = listOfByteStrings 100
+      inputs = hashToGroupInputs
       -- The maximum length of a DST is 255 bytes, so let's use that for all
       -- cases (DST size shouldn't make much difference anyway).
       dsts = listOfByteStringsOfLength 100 255
@@ -288,7 +291,7 @@ benchBls12_381_G2_equal =
 benchBls12_381_G2_hashToGroup :: Benchmark
 benchBls12_381_G2_hashToGroup =
   let name = Bls12_381_G2_hashToGroup
-      inputs = listOfByteStrings 100
+      inputs = hashToGroupInputs
       dsts = listOfByteStringsOfLength 100 255
    in createTwoTermBuiltinBenchElementwise name [] $ zip inputs dsts
 
