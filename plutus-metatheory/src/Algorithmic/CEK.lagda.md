@@ -49,6 +49,7 @@ open Builtin.Signature.FromSig _⊢Nf⋆_ _⊢Ne⋆_ ne ` _·_ ^ con _⇒_   Π
     using (sig2type;⊢♯2TyNe♯;SigTy;sig2SigTy;saturatedSigTy;convSigTy)
 open SigTy
 
+import Builtin.ByteString as BS
 import Builtin.CInteger as CInt
 open CInt using (CInteger; cInt)
 ```
@@ -201,6 +202,11 @@ mkCInteger i | _ | _ = inj₁ (con-atomic aInteger)
 If a builtin returns a value, then this function produces a `Value`, otherwise it produces
 a type that could be used in constructing the error term.
 ```
+-- The result of a builtin that can fail: a constant, or an error if it is `nothing`.
+constant : {A : ∅ ⊢Nf⋆ ♯} → Maybe ⟦ A ⟧ → Either (∅ ⊢Nf⋆ *) (Value (con A))
+constant     (just x) = inj₂ (V-con x)
+constant {A} nothing  = inj₁ (con A)
+
 BUILTIN : ∀ b {A} → {Ab : saturatedSigTy (signature b) A} → BApp b A Ab → Either (∅ ⊢Nf⋆ *) (Value A)
 BUILTIN addInteger (base $ V-con i $ V-con i') = do
   i₁ ← mkCInteger i
@@ -244,45 +250,37 @@ BUILTIN lessThanEqualsInteger (base $ V-con i $ V-con i') = do
   return (V-con (CInt.lessThanEquals i₁ i₂))
 BUILTIN equalsInteger (base $ V-con i $ V-con i') =
   decIf (i ≟ i') (inj₂ (V-con true)) (inj₂ (V-con false))
-BUILTIN appendByteString (base $ V-con b $ V-con b') = inj₂ (V-con (concat b b'))
-BUILTIN lessThanByteString (base $ V-con b $ V-con b') = inj₂ (V-con (B< b b'))
-BUILTIN lessThanEqualsByteString (base $ V-con b $ V-con b') = inj₂ (V-con (B<= b b'))
-BUILTIN sha2-256 (base $ V-con b) = inj₂ (V-con (SHA2-256 b))
-BUILTIN sha3-256 (base $ V-con b) = inj₂ (V-con (SHA3-256 b))
-BUILTIN blake2b-224 (base $ V-con b) = inj₂ (V-con (BLAKE2B-224 b))
-BUILTIN blake2b-256 (base $ V-con b) = inj₂ (V-con (BLAKE2B-256 b))
-BUILTIN keccak-256 (base $ V-con b) = inj₂ (V-con (KECCAK-256 b))
-BUILTIN ripemd-160 (base $ V-con b) = inj₂ (V-con (RIPEMD-160 b))
-BUILTIN verifyEd25519Signature (base $ V-con k $ V-con d $ V-con c) with (verifyEd25519Sig k d c)
-... | just b = inj₂ (V-con b)
-... | nothing = inj₁ (con-atomic aBool)
-BUILTIN verifyEcdsaSecp256k1Signature (base $ V-con k $ V-con d $ V-con c) with (verifyEcdsaSecp256k1Sig k d c)
-... | just b = inj₂ (V-con b)
-... | nothing = inj₁ (con-atomic aBool)
-BUILTIN verifySchnorrSecp256k1Signature (base $ V-con k $ V-con d $ V-con c) with (verifySchnorrSecp256k1Sig k d c)
-... | just b = inj₂ (V-con b)
-... | nothing = inj₁ (con-atomic aBool)
+BUILTIN appendByteString (base $ V-con b $ V-con b') = constant (BS.appendByteString b b')
+BUILTIN lessThanByteString (base $ V-con b $ V-con b') =
+  constant (BS.lessThanByteString b b')
+BUILTIN lessThanEqualsByteString (base $ V-con b $ V-con b') =
+  constant (BS.lessThanEqualsByteString b b')
+BUILTIN sha2-256 (base $ V-con b) = constant (SHA2-256 b)
+BUILTIN sha3-256 (base $ V-con b) = constant (SHA3-256 b)
+BUILTIN blake2b-224 (base $ V-con b) = constant (BLAKE2B-224 b)
+BUILTIN blake2b-256 (base $ V-con b) = constant (BLAKE2B-256 b)
+BUILTIN keccak-256 (base $ V-con b) = constant (KECCAK-256 b)
+BUILTIN ripemd-160 (base $ V-con b) = constant (RIPEMD-160 b)
+BUILTIN verifyEd25519Signature (base $ V-con k $ V-con d $ V-con c) =
+  constant (verifyEd25519Sig k d c)
+BUILTIN verifyEcdsaSecp256k1Signature (base $ V-con k $ V-con d $ V-con c) =
+  constant (verifyEcdsaSecp256k1Sig k d c)
+BUILTIN verifySchnorrSecp256k1Signature (base $ V-con k $ V-con d $ V-con c) =
+  constant (verifySchnorrSecp256k1Sig k d c)
 BUILTIN encodeUtf8 (base $ V-con s) = inj₂ (V-con (ENCODEUTF8 s))
-BUILTIN decodeUtf8 (base $ V-con b) with DECODEUTF8 b
-... | nothing = inj₁ (con-atomic aString)
-... | just s  = inj₂ (V-con s)
-BUILTIN equalsByteString (base $ V-con b $ V-con b') = inj₂ (V-con (equals b b'))
+BUILTIN decodeUtf8 (base $ V-con b) = constant (DECODEUTF8 b)
+BUILTIN equalsByteString (base $ V-con b $ V-con b') = constant (BS.equalsByteString b b')
 BUILTIN ifThenElse (Λ̂ A $ V-con false $ vt $ vf) = inj₂ vf
 BUILTIN ifThenElse (Λ̂ A $ V-con true  $ vt $ vf) = inj₂ vt
 BUILTIN appendString (base $ V-con s $ V-con s') = inj₂ (V-con (primStringAppend s s'))
 BUILTIN trace (Λ̂ A $ V-con s $  v) =  inj₂ (TRACE s v)
 BUILTIN iData (base $ V-con i) = inj₂ (V-con (iDATA i))
 BUILTIN bData (base $ V-con b) = inj₂ (V-con (bDATA b))
-BUILTIN consByteString (base $ V-con i $ V-con b) with cons i b
-... | just b' = inj₂ (V-con b')
-... | nothing = inj₁ (con-atomic aBytestring)
-BUILTIN sliceByteString (base $ V-con st $ V-con n $ V-con b) = inj₂ (V-con (slice st n b))
-BUILTIN lengthOfByteString (base $ V-con b) = inj₂ (V-con (lengthBS b))
-BUILTIN indexByteString (base $ V-con b $ V-con i) with Data.Integer.ℤ.pos 0 ≤? i
-... | no  _ = inj₁ (con-atomic aInteger)
-... | yes _ with i <? lengthBS b
-... | no _  = inj₁ (con-atomic aInteger)
-... | yes _ = inj₂ (V-con (index b i))
+BUILTIN consByteString (base $ V-con i $ V-con b) = constant (BS.consByteStringV2 i b)
+BUILTIN sliceByteString (base $ V-con st $ V-con n $ V-con b) =
+  constant (BS.sliceByteString st n b)
+BUILTIN lengthOfByteString (base $ V-con b) = inj₂ (V-con (BS.lengthOfByteString b))
+BUILTIN indexByteString (base $ V-con b $ V-con i) = constant (BS.indexByteString b i)
 BUILTIN equalsString (base $ V-con s $ V-con s') = inj₂ (V-con (primStringEquality s s'))
 BUILTIN unIData (base $ V-con (iDATA i)) = inj₂ (V-con i)
 BUILTIN unIData (base $ V-con _) = inj₁ (con-atomic aData)
@@ -351,9 +349,8 @@ BUILTIN bls12-381-G1-add (base $ V-con e $ V-con e') = inj₂ (V-con (BLS12-381-
 BUILTIN bls12-381-G1-neg (base $ V-con e) = inj₂ (V-con (BLS12-381-G1-neg e))
 BUILTIN bls12-381-G1-scalarMul (base $ V-con i $ V-con e) = inj₂ (V-con (BLS12-381-G1-scalarMul i e))
 BUILTIN bls12-381-G1-equal (base $ V-con e $ V-con e') = inj₂ (V-con (BLS12-381-G1-equal e e'))
-BUILTIN bls12-381-G1-hashToGroup (base $ V-con msg $ V-con dst) with BLS12-381-G1-hashToGroup msg dst
-... | nothing = inj₁ (con-atomic aBls12-381-g1-element)
-... | just p  = inj₂ (V-con p)
+BUILTIN bls12-381-G1-hashToGroup (base $ V-con msg $ V-con dst) =
+  constant (BLS12-381-G1-hashToGroup msg dst)
 BUILTIN bls12-381-G1-compress (base $ V-con e) = inj₂ (V-con (BLS12-381-G1-compress e))
 BUILTIN bls12-381-G1-uncompress (base $ V-con b) with BLS12-381-G1-uncompress b
 ... | nothing = inj₁ (con-atomic aBls12-381-g1-element)
@@ -362,9 +359,8 @@ BUILTIN bls12-381-G2-add (base $ V-con e $ V-con e') = inj₂ (V-con (BLS12-381-
 BUILTIN bls12-381-G2-neg (base $ V-con e) = inj₂ (V-con (BLS12-381-G2-neg e))
 BUILTIN bls12-381-G2-scalarMul (base $ V-con i $ V-con e) = inj₂ (V-con (BLS12-381-G2-scalarMul i e))
 BUILTIN bls12-381-G2-equal (base $ V-con e $ V-con e') = inj₂ (V-con (BLS12-381-G2-equal e e'))
-BUILTIN bls12-381-G2-hashToGroup (base $ V-con msg $ V-con dst) with BLS12-381-G2-hashToGroup msg dst
-... | nothing = inj₁ (con-atomic aBls12-381-g2-element)
-... | just p  = inj₂ (V-con p)
+BUILTIN bls12-381-G2-hashToGroup (base $ V-con msg $ V-con dst) =
+  constant (BLS12-381-G2-hashToGroup msg dst)
 BUILTIN bls12-381-G2-compress (base $ V-con e) = inj₂ (V-con (BLS12-381-G2-compress e))
 BUILTIN bls12-381-G2-uncompress (base $ V-con b) with BLS12-381-G2-uncompress b
 ... | nothing = inj₁ (con-atomic aBls12-381-g2-element)
@@ -372,31 +368,24 @@ BUILTIN bls12-381-G2-uncompress (base $ V-con b) with BLS12-381-G2-uncompress b
 BUILTIN bls12-381-millerLoop (base $ V-con e1 $ V-con e2) = inj₂ (V-con (BLS12-381-millerLoop e1 e2))
 BUILTIN bls12-381-mulMlResult (base $ V-con r $ V-con r') = inj₂ (V-con (BLS12-381-mulMlResult r r'))
 BUILTIN bls12-381-finalVerify (base $ V-con r $ V-con r') = inj₂ (V-con (BLS12-381-finalVerify r r'))
-BUILTIN byteStringToInteger (base $ V-con e $ V-con s) = inj₂ (V-con (BStoI e s))
-BUILTIN integerToByteString (base $ V-con e $ V-con w $ V-con n) with ItoBS e w n
-... | just s = inj₂ (V-con s)
-... | nothing = inj₁ (con-atomic aBytestring)
-BUILTIN andByteString (base  $ V-con b $ V-con s $ V-con s') = inj₂ (V-con (andBYTESTRING b s s'))
-BUILTIN orByteString  (base  $ V-con b $ V-con s $ V-con s') = inj₂ (V-con (orBYTESTRING b s s'))
-BUILTIN xorByteString (base  $ V-con b $ V-con s $ V-con s') = inj₂ (V-con (xorBYTESTRING b s s'))
-BUILTIN complementByteString (base $ V-con s) = inj₂ (V-con (complementBYTESTRING s))
-BUILTIN readBit (base $ V-con s $ V-con i) with readBIT s i
-... | just r = inj₂ (V-con r)
-... | nothing  = inj₁ (con-atomic aBool)
-BUILTIN writeBits (base $ V-con s $ V-con ps $ V-con u) with writeBITS s (toList ps) u
-... | just r = inj₂ (V-con r)
-... | nothing  = inj₁ (con-atomic aBytestring)
-BUILTIN replicateByte (base  $ V-con l $ V-con w) with replicateBYTE l w
-... | just r = inj₂ (V-con r)
-... | nothing  = inj₁ (con-atomic aBytestring)
-BUILTIN shiftByteString (base $ V-con s $ V-con i) with shiftBYTESTRING s i
-... | just r = inj₂ (V-con r)
-... | nothing = inj₁ (con-atomic aBytestring)
-BUILTIN rotateByteString (base $ V-con s $ V-con i) with rotateBYTESTRING s i
-... | just r = inj₂ (V-con r)
-... | nothing = inj₁ (con-atomic aBytestring)
-BUILTIN countSetBits (base $ V-con  s) = inj₂ (V-con (countSetBITS s))
-BUILTIN findFirstSetBit (base $ V-con s) = inj₂ (V-con (findFirstSetBIT s))
+BUILTIN byteStringToInteger (base $ V-con e $ V-con b) =
+  constant (BS.byteStringToInteger e b)
+BUILTIN integerToByteString (base $ V-con e $ V-con w $ V-con n) =
+  constant (BS.integerToByteString e w n)
+BUILTIN andByteString (base $ V-con e $ V-con b $ V-con b') =
+  constant (BS.andByteString e b b')
+BUILTIN orByteString (base $ V-con e $ V-con b $ V-con b') =
+  constant (BS.orByteString e b b')
+BUILTIN xorByteString (base $ V-con e $ V-con b $ V-con b') =
+  constant (BS.xorByteString e b b')
+BUILTIN complementByteString (base $ V-con b) = constant (BS.complementByteString b)
+BUILTIN readBit (base $ V-con b $ V-con i) = constant (BS.readBit b i)
+BUILTIN writeBits (base $ V-con b $ V-con is $ V-con u) = constant (BS.writeBits b is u)
+BUILTIN replicateByte (base $ V-con l $ V-con w) = constant (BS.replicateByte l w)
+BUILTIN shiftByteString (base $ V-con b $ V-con i) = constant (BS.shiftByteString b i)
+BUILTIN rotateByteString (base $ V-con b $ V-con i) = constant (BS.rotateByteString b i)
+BUILTIN countSetBits (base $ V-con b) = constant (BS.countSetBits b)
+BUILTIN findFirstSetBit (base $ V-con b) = constant (BS.findFirstSetBit b)
 BUILTIN expModInteger (base  $ V-con b $ V-con e $ V-con m) with expModINTEGER b e m
 ... | just r = inj₂ (V-con r)
 ... | nothing  = inj₁ (con-atomic aInteger)

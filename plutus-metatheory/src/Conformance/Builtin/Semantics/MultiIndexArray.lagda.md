@@ -328,12 +328,12 @@ pending-multiIndexArray-19 = Pending (evalRaw test-multiIndexArray-19 ≡ expect
 -- builtin/semantics/multiIndexArray/multiIndexArray-20
 -- Bytestring elements retain their values, order and duplicates
 test-multiIndexArray-20 : Untyped
-test-multiIndexArray-20 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon (tagCon (array bytestring) (mkArray (((mkByteString "\NUL") ∷ (mkByteString "\255\SOH") ∷ [])))))) (UCon (tagCon (list integer) ((ℤ.pos 1) ∷ (ℤ.pos 0) ∷ (ℤ.pos 1) ∷ []))))
+test-multiIndexArray-20 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon (tagCon (array bytestring) (mkArray (((mkByteString "00") ∷ (mkByteString "ff01") ∷ [])))))) (UCon (tagCon (list integer) ((ℤ.pos 1) ∷ (ℤ.pos 0) ∷ (ℤ.pos 1) ∷ []))))
 
 expected-multiIndexArray-20 : Result
-expected-multiIndexArray-20 = success (UCon (tagCon (list bytestring) ((mkByteString "\255\SOH") ∷ (mkByteString "\NUL") ∷ (mkByteString "\255\SOH") ∷ [])))
+expected-multiIndexArray-20 = success (UCon (tagCon (list bytestring) ((mkByteString "ff01") ∷ (mkByteString "00") ∷ (mkByteString "ff01") ∷ [])))
 
--- Pending: array constant; bytestring constant; postulated builtin `multiIndexArray`.
+-- Pending: array constant; postulated builtin `multiIndexArray`.
 pending-multiIndexArray-20 : Set
 pending-multiIndexArray-20 = Pending (evalRaw test-multiIndexArray-20 ≡ expected-multiIndexArray-20)
 ```
@@ -376,12 +376,12 @@ pending-multiIndexArray-22 = Pending (evalRaw test-multiIndexArray-22 ≡ expect
 -- builtin/semantics/multiIndexArray/multiIndexArray-23
 -- Data elements retain their values, order and duplicates
 test-multiIndexArray-23 : Untyped
-test-multiIndexArray-23 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon (tagCon (array pdata) (mkArray (((ConstrDATA (ℤ.pos 1) ((iDATA (ℤ.pos 10)) ∷ [])) ∷ (ListDATA ((bDATA (mkByteString "\255")) ∷ (iDATA (ℤ.pos 20)) ∷ [])) ∷ [])))))) (UCon (tagCon (list integer) ((ℤ.pos 1) ∷ (ℤ.pos 0) ∷ (ℤ.pos 1) ∷ []))))
+test-multiIndexArray-23 = (UApp (UApp (UForce (UBuiltin multiIndexArray)) (UCon (tagCon (array pdata) (mkArray (((ConstrDATA (ℤ.pos 1) ((iDATA (ℤ.pos 10)) ∷ [])) ∷ (ListDATA ((bDATA (mkByteString "ff")) ∷ (iDATA (ℤ.pos 20)) ∷ [])) ∷ [])))))) (UCon (tagCon (list integer) ((ℤ.pos 1) ∷ (ℤ.pos 0) ∷ (ℤ.pos 1) ∷ []))))
 
 expected-multiIndexArray-23 : Result
-expected-multiIndexArray-23 = success (UCon (tagCon (list pdata) ((ListDATA ((bDATA (mkByteString "\255")) ∷ (iDATA (ℤ.pos 20)) ∷ [])) ∷ (ConstrDATA (ℤ.pos 1) ((iDATA (ℤ.pos 10)) ∷ [])) ∷ (ListDATA ((bDATA (mkByteString "\255")) ∷ (iDATA (ℤ.pos 20)) ∷ [])) ∷ [])))
+expected-multiIndexArray-23 = success (UCon (tagCon (list pdata) ((ListDATA ((bDATA (mkByteString "ff")) ∷ (iDATA (ℤ.pos 20)) ∷ [])) ∷ (ConstrDATA (ℤ.pos 1) ((iDATA (ℤ.pos 10)) ∷ [])) ∷ (ListDATA ((bDATA (mkByteString "ff")) ∷ (iDATA (ℤ.pos 20)) ∷ [])) ∷ [])))
 
--- Pending: array constant; bytestring inside a `data` constant; postulated builtin `multiIndexArray`.
+-- Pending: array constant; postulated builtin `multiIndexArray`.
 pending-multiIndexArray-23 : Set
 pending-multiIndexArray-23 = Pending (evalRaw test-multiIndexArray-23 ≡ expected-multiIndexArray-23)
 ```

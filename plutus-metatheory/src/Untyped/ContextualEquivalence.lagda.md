@@ -14,7 +14,7 @@ open import Untyped using (_⊢; case; builtin; _·_; force; `; ƛ; delay; con; 
 open import Untyped.RenamingSubstitution using (_[_])
 open import Data.Maybe using (Maybe; just; nothing)
 open import RawU using (TmCon)
-open import Builtin using (Builtin;equals;decBuiltin)
+open import Builtin using (Builtin;decBuiltin)
 open import Untyped.Reduction using (Value;_⟶_;_⟶*_;value-¬⟶;⟶-¬value;⟶-det)
 open import Data.Empty using (⊥;⊥-elim)
 open import Data.Product using (Σ; _,_; ∃; Σ-syntax; ∃-syntax; _×_; proj₁; proj₂)

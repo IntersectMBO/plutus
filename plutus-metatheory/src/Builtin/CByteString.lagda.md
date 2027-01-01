@@ -19,8 +19,7 @@ the arguments are bounded: a builtin may return a longer ByteString, for example
 ## Imports
 
 ```
-open import Data.Bool using (Bool; false)
-open import Data.Integer using (ℤ)
+open import Data.Bool using (false)
 open import Data.Maybe using (Maybe; just; nothing)
 open import Data.Empty using (⊥-elim)
 open import Data.Nat using (ℕ; zero; suc; _≤_; _<_)
@@ -33,7 +32,6 @@ import Data.Nat.Properties as ℕ
 
 open import Builtin.Binary using (Byte; fillByte)
 open import Builtin.ByteString.Base using (ByteString; []; _∷_; length; replicate)
-import Builtin.ByteString as BS
 ```
 
 ## The CByteString type
@@ -55,66 +53,14 @@ toByteString : CByteString → ByteString
 toByteString (cBS bs _) = bs
 ```
 
-`mkCByteString` checks the bound. This is where a builtin fails when one of its
-arguments is too long.
+`mkCByteString` checks the bound. The builtins, which are defined in `Builtin.ByteString`,
+take plain ByteStrings and apply it to each bounded argument.
 
 ```
 mkCByteString : ByteString → Maybe CByteString
 mkCByteString bs with length bs ℕ.≤? maxLength
 ... | yes p = just (cBS bs p)
 ... | no _ = nothing
-```
-
-## CByteString operations
-
-Each builtin forgets the bound and calls the definition in `Builtin.ByteString`.
-
-```
-appendByteString : CByteString → CByteString → ByteString
-appendByteString (cBS bs₁ _) (cBS bs₂ _) = BS.appendByteString bs₁ bs₂
-
-consByteStringV2 : ℤ → CByteString → Maybe ByteString
-consByteStringV2 c (cBS bs _) = BS.consByteStringV2 c bs
-
-sliceByteString : ℤ → ℤ → CByteString → Maybe ByteString
-sliceByteString start len (cBS bs _) = BS.sliceByteString start len bs
-
-indexByteString : CByteString → ℤ → Maybe Byte
-indexByteString (cBS bs _) = BS.indexByteString bs
-
-equalsByteString : CByteString → CByteString → Bool
-equalsByteString (cBS bs₁ _) (cBS bs₂ _) = BS.equalsByteString bs₁ bs₂
-
-lessThanByteString : CByteString → CByteString → Bool
-lessThanByteString (cBS bs₁ _) (cBS bs₂ _) = BS.lessThanByteString bs₁ bs₂
-
-lessThanEqualsByteString : CByteString → CByteString → Bool
-lessThanEqualsByteString (cBS bs₁ _) (cBS bs₂ _) =
-  BS.lessThanEqualsByteString bs₁ bs₂
-
-byteStringToInteger : Bool → CByteString → ℤ
-byteStringToInteger e (cBS bs _) = BS.byteStringToInteger e bs
-
-andByteString : Bool → CByteString → CByteString → ByteString
-andByteString e (cBS bs₁ _) (cBS bs₂ _) = BS.andByteString e bs₁ bs₂
-
-orByteString : Bool → CByteString → CByteString → ByteString
-orByteString e (cBS bs₁ _) (cBS bs₂ _) = BS.orByteString e bs₁ bs₂
-
-xorByteString : Bool → CByteString → CByteString → ByteString
-xorByteString e (cBS bs₁ _) (cBS bs₂ _) = BS.xorByteString e bs₁ bs₂
-
-complementByteString : CByteString → ByteString
-complementByteString (cBS bs _) = BS.complementByteString bs
-
-readBit : CByteString → ℤ → Maybe Bool
-readBit (cBS bs _) = BS.readBit bs
-
-countSetBits : CByteString → ℤ
-countSetBits (cBS bs _) = BS.countSetBits bs
-
-findFirstSetBit : CByteString → ℤ
-findFirstSetBit (cBS bs _) = BS.findFirstSetBit bs
 ```
 
 ## Properties
