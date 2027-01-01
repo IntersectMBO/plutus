@@ -4,7 +4,8 @@
 
 module Spec.Envelope where
 
-import PlutusLedgerApi.Envelope (writeCodeEnvelope)
+import PlutusLedgerApi.Common (PlutusLedgerLanguage (PlutusV3))
+import PlutusLedgerApi.Envelope (writeCodeEnvelopeForVersion)
 import PlutusTx qualified
 import PlutusTx.Prelude qualified as P
 import System.FilePath ((</>))
@@ -16,8 +17,9 @@ tests = testGroup "Envelope" [testTrivialEnvelope]
 
 testTrivialEnvelope :: TestTree
 testTrivialEnvelope =
-  goldenVsFile "writeCodeEnvelope produces expected JSON" golden actual $
-    writeCodeEnvelope
+  goldenVsFile "writeCodeEnvelopeForVersion produces expected JSON" golden actual $
+    writeCodeEnvelopeForVersion
+      PlutusV3
       "A trivial function that computes 2 + 2"
       $$(PlutusTx.compile [||(2 :: Integer) P.+ 2||])
       actual

@@ -4,7 +4,8 @@
 module Main where
 
 import Cardano.Constitution.Validator.Sorted (defaultConstitutionCode)
-import PlutusLedgerApi.Envelope (writeCodeEnvelope)
+import PlutusLedgerApi.Common (PlutusLedgerLanguage (PlutusV3))
+import PlutusLedgerApi.Envelope (writeCodeEnvelopeForVersion)
 import System.Environment (getArgs)
 import System.Exit (die)
 
@@ -12,7 +13,8 @@ main :: IO ()
 main =
   getArgs >>= \case
     [file] ->
-      writeCodeEnvelope
+      writeCodeEnvelopeForVersion
+        PlutusV3
         "Guardrails script for Dijkstra"
         defaultConstitutionCode
         file
