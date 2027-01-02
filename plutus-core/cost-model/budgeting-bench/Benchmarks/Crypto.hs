@@ -344,28 +344,32 @@ mkScalarsForMSM gen = foldl go ([], gen)
 
 blsBenchmarks :: StdGen -> [Benchmark]
 blsBenchmarks gen =
-  let multipliers = fst $ makeSizedIntegers gen [1 .. 100] -- Scalars for single-scalar multiplication functions
-      msmScalars = fst $ mkScalarsForMSM gen [1 .. 100] -- Scalars for multi-scalar multiplication functions
-   in [ benchBls12_381_G1_add
-      , benchBls12_381_G1_neg
-      , benchBls12_381_G1_scalarMul multipliers
-      , benchBls12_381_G1_multiScalarMul msmScalars
-      , benchBls12_381_G1_equal
-      , benchBls12_381_G1_hashToGroup
-      , benchBls12_381_G1_compress
-      , benchBls12_381_G1_uncompress
-      , benchBls12_381_G2_add
-      , benchBls12_381_G2_neg
-      , benchBls12_381_G2_scalarMul multipliers
-      , benchBls12_381_G2_multiScalarMul msmScalars
-      , benchBls12_381_G2_equal
-      , benchBls12_381_G2_hashToGroup
-      , benchBls12_381_G2_compress
-      , benchBls12_381_G2_uncompress
-      , benchBls12_381_millerLoop
-      , benchBls12_381_mulMlResult
-      , benchBls12_381_finalVerify
-      ]
+  let
+    -- Scalars for single-scalar multiplication functions.  Their sizes must
+    -- not exceed 'msmMaxScalarWords', otherwise the builtins fail.
+    multipliers = fst $ makeSizedIntegers gen [1 .. fromInteger msmMaxScalarWords]
+    msmScalars = fst $ mkScalarsForMSM gen [1 .. 100] -- Scalars for multi-scalar multiplication functions
+   in
+    [ benchBls12_381_G1_add
+    , benchBls12_381_G1_neg
+    , benchBls12_381_G1_scalarMul multipliers
+    , benchBls12_381_G1_multiScalarMul msmScalars
+    , benchBls12_381_G1_equal
+    , benchBls12_381_G1_hashToGroup
+    , benchBls12_381_G1_compress
+    , benchBls12_381_G1_uncompress
+    , benchBls12_381_G2_add
+    , benchBls12_381_G2_neg
+    , benchBls12_381_G2_scalarMul multipliers
+    , benchBls12_381_G2_multiScalarMul msmScalars
+    , benchBls12_381_G2_equal
+    , benchBls12_381_G2_hashToGroup
+    , benchBls12_381_G2_compress
+    , benchBls12_381_G2_uncompress
+    , benchBls12_381_millerLoop
+    , benchBls12_381_mulMlResult
+    , benchBls12_381_finalVerify
+    ]
 
 ---------------- Main benchmarks ----------------
 

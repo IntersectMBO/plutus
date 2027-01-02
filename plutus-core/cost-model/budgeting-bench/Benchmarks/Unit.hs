@@ -29,8 +29,8 @@ makeBenchmarks gen =
   , createChooseUnitBench bytestring bytestrings
   ]
   where
-    (numbers, _) = makeSizedIntegers gen (fmap (100 *) [1 .. 50])
-    bytestrings = fmap (makeSizedByteString seedA) (fmap (100 *) [51 .. 100])
+    numbers = fst $ makeSizedIntegers gen $ evenlySpacedIntegerSizes 50
+    bytestrings = makeSizedByteStrings seedA $ evenlySpacedNonEmptyByteStringSizes 50
 
 -- The time should be independent of the type and size of the input,
 -- but let's vary them to make sure.

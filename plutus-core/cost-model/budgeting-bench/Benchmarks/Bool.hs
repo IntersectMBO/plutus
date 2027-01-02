@@ -14,7 +14,8 @@ import System.Random (StdGen)
 benchIfThenElse :: Benchmark
 benchIfThenElse =
   let name = IfThenElse
-      resultSizes = [100, 500, 1000, 2000, 5000, 10000, 20000]
+      -- 0 to 65536 bytes, evenly spaced: the largest valid CByteString size.
+      resultSizes = evenlySpacedByteStringSizes 7
       results1 = makeSizedByteStrings seedA resultSizes
       results2 = makeSizedByteStrings seedB resultSizes
       mkBMs ty b =

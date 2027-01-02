@@ -2,7 +2,7 @@
 module Generators where
 
 import PlutusCore.Data
-import PlutusCore.Default (maxBoundByteString)
+import PlutusCore.Default (maxBoundByteString, maxBoundInteger)
 import PlutusCore.Evaluation.Machine.CostStream (sumCostStream)
 import PlutusCore.Evaluation.Machine.ExMemoryUsage
   ( ExMemoryUsage (..)
@@ -14,6 +14,7 @@ import Data.Bits
 import Data.ByteString (ByteString)
 import Data.Int (Int64)
 import Data.List as List (foldl', unfoldr)
+import Data.SatInt (fromSatInt)
 import Data.Text (Text)
 import Data.Word (Word64)
 
@@ -105,6 +106,25 @@ evenlySpacedNonEmptyByteStringSizes n
   | n == 1 = [1]
   | otherwise =
       [ 1 + (maxByteStringSizeInWords - 1) * i `div` (n - 1)
+      | i <- [0 .. n - 1]
+      ]
+
+{-| The maximum size of a 'CInteger', measured in 64-bit words (the unit used
+by 'makeSizedIntegers'). -}
+maxIntegerSizeInWords :: Int
+maxIntegerSizeInWords =
+  fromSatInt . sumCostStream . flattenCostRose . memoryUsage $
+    (maxBoundInteger :: Integer)
+
+{-| A list of @n@ non-zero sizes, measured in 64-bit words, evenly spaced from
+1 to the maximum size of a 'CInteger' (inclusive).  These are suitable for
+passing to 'makeSizedIntegers'. -}
+evenlySpacedIntegerSizes :: Int -> [Int]
+evenlySpacedIntegerSizes n
+  | n <= 0 = []
+  | n == 1 = [1]
+  | otherwise =
+      [ 1 + (maxIntegerSizeInWords - 1) * i `div` (n - 1)
       | i <- [0 .. n - 1]
       ]
 
